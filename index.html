@@ -114,7 +114,7 @@
     .word {
       cursor: pointer;
       color: rgba(255, 255, 255, 0.84);
-      transition: color 0.18s ease, text-shadow 0.18s ease;
+      transition: color 0.14s ease, text-shadow 0.14s ease;
       border-radius: 4px;
     }
 
@@ -230,7 +230,7 @@
       );
     }
 
-    /* Right-side Auto-Hide Controls (z-index: 36 — appears ABOVE both tulle and curtain for 8s) */
+    /* Right-side Auto-Hide Controls (z-index: 36) */
     .right-controls {
       position: fixed;
       right: 12px;
@@ -289,7 +289,6 @@
       background: rgba(252, 246, 186, 0.24);
     }
 
-    /* Sleek Vertical Range Slider */
     .blur-slider-wrap {
       height: 104px;
       width: 28px;
@@ -741,7 +740,7 @@
         <div class="curtain-folds"></div>
       </div>
 
-      <!-- Right-side Auto-Hide Controls (z-index: 36 — pops up for 8s on nearly closed tulle or curtain) -->
+      <!-- Right-side Auto-Hide Controls (z-index: 36) -->
       <div class="right-controls" id="rightControls" data-ui="1">
         <div class="pill-panel" id="tullePanel">
           <button class="blur-btn" id="blurPlus" title="Усилить размытие">+</button>
@@ -933,6 +932,12 @@
     let tulleHideTimer = null;
     let curtainHideTimer = null;
 
+    function detectPoemLang(text) {
+      const cyr = (text.match(/[а-яё]/gi) || []).length;
+      const lat = (text.match(/[a-z]/gi) || []).length;
+      return lat > cyr ? 'en-US' : 'ru-RU';
+    }
+
     function triggerTulleHUD() {
       if (state.menuOpen || state.tulleRatio < 0.72) {
         tullePanel.classList.remove('visible');
@@ -981,9 +986,11 @@
     function isFuzzyMatch(target, spoken) {
       if (!target || !spoken) return false;
       if (target === spoken) return true;
+      // Short words (1-2 chars: "и", "в", "на", "с", "к", "о") require exact match
+      if (target.length <= 2 || spoken.length <= 2) return false;
       if (target.length >= 4 && spoken.length >= 4 && target.slice(0, 4) === spoken.slice(0, 4)) return true;
       const dist = levenshtein(target, spoken);
-      return 1 - dist / Math.max(target.length, spoken.length) >= 0.68;
+      return 1 - dist / Math.max(target.length, spoken.length) >= 0.70;
     }
 
     function renderPoem() {
@@ -1002,7 +1009,6 @@
           const idx = wIdx;
           span.addEventListener('click', (e) => {
             e.stopPropagation();
-            // Clicking a word marks words up to and including it as spoken
             setSpokenCount(idx + 1);
           });
           poemDisplay.appendChild(span);
@@ -1263,7 +1269,7 @@
       if (!state.menuOpen) scrollContainer.scrollTop += e.deltaY;
     }, { passive: true });
 
-    // Voice & Demo Mode — Auto-restarts while holding or locked so Android never cuts off at 5s
+    // Voice & Demo Mode — Smart Word-Alignment without jumping on short prepositions/conjunctions
     let demoTimer = null;
     let recognition = null;
     let restartTimer = null;
@@ -1309,30 +1315,47 @@
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR || !state.recording) return;
 
+      // Track how many spoken tokens have already been consumed per SpeechRecognition result index
+      const consumedByResult = new Map();
+
       try {
         recognition = new SR();
-        recognition.lang = 'ru-RU';
+        recognition.lang = detectPoemLang(state.poem);
         recognition.continuous = true;
         recognition.interimResults = true;
         recognition.maxAlternatives = 1;
 
         recognition.onresult = (event) => {
-          let text = '';
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            text += ' ' + event.results[i][0].transcript;
-          }
-          const spokenTokens = text.split(/\s+/).map(normalizeWord).filter(Boolean);
           let cursor = state.spokenCount;
-          for (const sp of spokenTokens) {
-            if (cursor >= normWords.length) break;
-            const end = Math.min(normWords.length, cursor + 6);
-            for (let i = cursor; i < end; i++) {
-              if (isFuzzyMatch(normWords[i], sp)) {
-                cursor = i + 1;
-                break;
+
+          for (let r = event.resultIndex; r < event.results.length; r++) {
+            const transcript = event.results[r][0].transcript || '';
+            const tokens = transcript.split(/\s+/).map(normalizeWord).filter(Boolean);
+            const alreadyConsumed = consumedByResult.get(r) || 0;
+
+            if (tokens.length <= alreadyConsumed) continue;
+
+            const newTokens = tokens.slice(alreadyConsumed);
+            for (const sp of newTokens) {
+              if (cursor >= normWords.length) break;
+
+              // Prevent skipping across lines on 1-2 letter words ("и", "в", "на", "с", "к", "о")
+              const lookahead = sp.length <= 2 ? 1 : (sp.length === 3 ? 2 : 4);
+              const end = Math.min(normWords.length, cursor + lookahead);
+
+              for (let i = cursor; i < end; i++) {
+                // Also prevent a 3-letter spoken word from jumping onto a 1-2 letter target far ahead
+                if (normWords[i].length <= 2 && i > cursor) continue;
+                if (isFuzzyMatch(normWords[i], sp)) {
+                  cursor = i + 1;
+                  break;
+                }
               }
             }
+
+            consumedByResult.set(r, tokens.length);
           }
+
           if (cursor !== state.spokenCount) {
             setSpokenCount(cursor);
             if (state.spokenCount >= normWords.length) {
@@ -1348,7 +1371,6 @@
           }
         };
 
-        // Keep listening continuously while button is held or locked
         recognition.onend = () => {
           if (state.recording) {
             restartTimer = setTimeout(() => {
