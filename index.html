@@ -113,7 +113,7 @@
 
     .word {
       cursor: pointer;
-      color: rgba(255, 255, 255, 0.82);
+      color: rgba(255, 255, 255, 0.84);
       transition: color 0.18s ease, text-shadow 0.18s ease;
       border-radius: 4px;
     }
@@ -646,6 +646,12 @@
       border-color: #fff6c7;
       color: #140f03;
       box-shadow: 0 0 28px rgba(245, 196, 56, 0.85);
+      animation: micPulse 1.6s infinite ease-in-out;
+    }
+
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(245, 196, 56, 0.75); }
+      50% { box-shadow: 0 0 34px rgba(255, 228, 110, 1); }
     }
 
     .reset-btn {
@@ -888,7 +894,7 @@
       curtainRatio: 0.24,
       menuOpen: false,
       voiceMode: 'demo',
-      activeWord: 0,
+      spokenCount: 0,
       recording: false,
       locked: false,
     };
@@ -996,7 +1002,8 @@
           const idx = wIdx;
           span.addEventListener('click', (e) => {
             e.stopPropagation();
-            setActiveWord(idx);
+            // Clicking a word marks words up to and including it as spoken
+            setSpokenCount(idx + 1);
           });
           poemDisplay.appendChild(span);
           wordEls.push(span);
@@ -1010,14 +1017,15 @@
     }
 
     function updateWordHighlight() {
+      const lastSpokenIdx = state.spokenCount - 1;
       wordEls.forEach((el, idx) => {
-        el.classList.toggle('passed', idx < state.activeWord);
-        el.classList.toggle('current', idx === state.activeWord);
+        el.classList.toggle('passed', idx < lastSpokenIdx);
+        el.classList.toggle('current', idx === lastSpokenIdx && lastSpokenIdx >= 0);
       });
-      resetBtn.classList.toggle('visible', state.activeWord > 0 && !state.recording);
+      resetBtn.classList.toggle('visible', state.spokenCount > 0 && !state.recording);
 
-      if (state.recording && !state.menuOpen && wordEls[state.activeWord]) {
-        const el = wordEls[state.activeWord];
+      if (state.recording && !state.menuOpen && lastSpokenIdx >= 0 && wordEls[lastSpokenIdx]) {
+        const el = wordEls[lastSpokenIdx];
         const target = el.offsetTop - scrollContainer.clientHeight * 0.38;
         if (Math.abs(scrollContainer.scrollTop - target) > 36) {
           scrollContainer.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
@@ -1025,8 +1033,8 @@
       }
     }
 
-    function setActiveWord(idx) {
-      state.activeWord = idx;
+    function setSpokenCount(count) {
+      state.spokenCount = Math.max(0, Math.min(normWords.length, count));
       updateWordHighlight();
     }
 
@@ -1064,7 +1072,6 @@
       tulleLayer.style.transform = `translate3d(${tx}px, 0, 0)`;
       curtainLayer.style.transform = `translate3d(${cx}px, 0, 0)`;
 
-      // Hide HUD immediately if pulled below threshold
       if (state.tulleRatio < 0.72) {
         tullePanel.classList.remove('visible');
         clearTimeout(tulleHideTimer);
@@ -1143,7 +1150,7 @@
     poemEditor.addEventListener('input', (e) => {
       state.poem = e.target.value;
       localStorage.setItem('stihiya_poem', state.poem);
-      state.activeWord = 0;
+      state.spokenCount = 0;
       renderPoem();
     });
 
@@ -1198,7 +1205,6 @@
       gesture.startTulle = state.tulleRatio;
       gesture.startCurtain = state.curtainRatio;
 
-      // Tap on nearly closed curtain or tulle also wakes its 8s HUD
       if (gesture.layer === 'curtain' && state.curtainRatio >= 0.72) triggerCurtainHUD();
       if (gesture.layer === 'tulle' && state.tulleRatio >= 0.72) triggerTulleHUD();
 
@@ -1257,9 +1263,10 @@
       if (!state.menuOpen) scrollContainer.scrollTop += e.deltaY;
     }, { passive: true });
 
-    // Voice & Demo Mode — Single continuous session (zero periodic restart beeps)
+    // Voice & Demo Mode — Auto-restarts while holding or locked so Android never cuts off at 5s
     let demoTimer = null;
     let recognition = null;
+    let restartTimer = null;
 
     function showToast(msg) {
       toastText.textContent = msg;
@@ -1272,7 +1279,7 @@
       modeMic.classList.toggle('active', state.voiceMode === 'mic');
       micBtn.classList.toggle('recording', state.recording);
       swipeTrack.classList.toggle('visible', state.recording && !state.locked);
-      resetBtn.classList.toggle('visible', state.activeWord > 0 && !state.recording);
+      resetBtn.classList.toggle('visible', state.spokenCount > 0 && !state.recording);
 
       if (state.locked) {
         micIcon.innerHTML = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
@@ -1286,6 +1293,7 @@
       state.locked = false;
       micBtn.style.transform = 'translate3d(0,0,0)';
       if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+      if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
       if (recognition) {
         try {
           recognition.onend = null;
@@ -1297,32 +1305,9 @@
       updateVoiceUI();
     }
 
-    function startVoice() {
-      if (state.recording) return;
-      state.recording = true;
-      if (state.activeWord >= normWords.length) state.activeWord = 0;
-      updateVoiceUI();
-      updateWordHighlight();
-
-      if (state.voiceMode === 'demo') {
-        demoTimer = setInterval(() => {
-          if (!state.recording) return;
-          if (state.activeWord + 1 >= normWords.length) {
-            stopVoice();
-          } else {
-            setActiveWord(state.activeWord + 1);
-          }
-        }, 480);
-        return;
-      }
-
+    function launchSpeechSession() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        showToast('Браузер не поддерживает распознавание речи. Включён режим Демо.');
-        state.voiceMode = 'demo';
-        stopVoice();
-        return;
-      }
+      if (!SR || !state.recording) return;
 
       try {
         recognition = new SR();
@@ -1337,7 +1322,7 @@
             text += ' ' + event.results[i][0].transcript;
           }
           const spokenTokens = text.split(/\s+/).map(normalizeWord).filter(Boolean);
-          let cursor = state.activeWord;
+          let cursor = state.spokenCount;
           for (const sp of spokenTokens) {
             if (cursor >= normWords.length) break;
             const end = Math.min(normWords.length, cursor + 6);
@@ -1348,7 +1333,12 @@
               }
             }
           }
-          if (cursor !== state.activeWord) setActiveWord(cursor);
+          if (cursor !== state.spokenCount) {
+            setSpokenCount(cursor);
+            if (state.spokenCount >= normWords.length) {
+              stopVoice();
+            }
+          }
         };
 
         recognition.onerror = (e) => {
@@ -1358,10 +1348,12 @@
           }
         };
 
-        // Do NOT loop-restart recognition on silence — prevents repeated Android system chimes
+        // Keep listening continuously while button is held or locked
         recognition.onend = () => {
           if (state.recording) {
-            stopVoice();
+            restartTimer = setTimeout(() => {
+              if (state.recording) launchSpeechSession();
+            }, 140);
           }
         };
 
@@ -1372,10 +1364,40 @@
       }
     }
 
+    function startVoice() {
+      if (state.recording) return;
+      state.recording = true;
+      if (state.spokenCount >= normWords.length) state.spokenCount = 0;
+      updateVoiceUI();
+      updateWordHighlight();
+
+      if (state.voiceMode === 'demo') {
+        demoTimer = setInterval(() => {
+          if (!state.recording) return;
+          if (state.spokenCount >= normWords.length) {
+            stopVoice();
+          } else {
+            setSpokenCount(state.spokenCount + 1);
+          }
+        }, 480);
+        return;
+      }
+
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('Браузер не поддерживает распознавание речи. Включён режим Демо.');
+        state.voiceMode = 'demo';
+        stopVoice();
+        return;
+      }
+
+      launchSpeechSession();
+    }
+
     modeDemo.onclick = () => { stopVoice(); state.voiceMode = 'demo'; updateVoiceUI(); };
     modeMic.onclick = () => { stopVoice(); state.voiceMode = 'mic'; updateVoiceUI(); };
     resetBtn.onclick = () => {
-      setActiveWord(0);
+      setSpokenCount(0);
       scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
