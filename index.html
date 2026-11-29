@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Стихия" />
+  <meta name="theme-color" content="#090b10" />
+  <title>Стихия — Интерактивный тренажёр стихов</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #090b10;
+      color: #ffffff;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      overscroll-behavior: none;
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      transition: background 0.4s ease;
+    }
+
+    /* Golden Cornice */
+    .cornice {
+      position: relative;
+      z-index: 40;
+      width: 100%;
+      height: 24px;
+      padding-top: env(safe-area-inset-top, 0px);
+      background: linear-gradient(90deg, #9e741c 0%, #fcf6ba 25%, #d4af37 50%, #fcf6ba 75%, #9e741c 100%);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Stage */
+    .stage {
+      position: relative;
+      width: 100%;
+      height: calc(100dvh - 24px);
+    }
+
+    .poem-scroll {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      padding: 64px 24px 150px;
+    }
+
+    .poem-scroll::-webkit-scrollbar { width: 3px; }
+    .poem-scroll::-webkit-scrollbar-track { background: transparent; }
+    .poem-scroll::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.25); border-radius: 9999px; }
+
+    .poem-inner {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .poem-subtitle {
+      margin-bottom: 20px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      color: rgba(212, 175, 55, 0.8);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .poem-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      letter-spacing: 0.02em;
+      line-height: 1.65;
+    }
+
+    .word {
+      cursor: pointer;
+      color: rgba(255, 255, 255, 0.78);
+      transition: color 0.15s ease;
+    }
+
+    .word.passed {
+      color: #f5c438;
+    }
+
+    .word.current {
+      color: #ffe055;
+      font-weight: 600;
+      text-shadow: 0 0 14px rgba(255, 224, 85, 0.8);
+    }
+
+    /* Editor */
+    .editor-wrap {
+      display: none;
+      width: 100%;
+      height: 100%;
+      padding: 64px 24px 130px;
+      flex-direction: column;
+    }
+
+    .editor-wrap.active {
+      display: flex;
+    }
+
+    .editor-inner {
+      max-width: 560px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .editor-textarea {
+      width: 100%;
+      flex: 1;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 16px;
+      color: rgba(255, 255, 255, 0.95);
+      font-family: 'Georgia', 'Times New Roman', serif;
+      line-height: 1.65;
+      resize: none;
+      outline: none;
+      user-select: text;
+    }
+
+    .editor-textarea:focus {
+      border-color: rgba(212, 175, 55, 0.65);
+    }
+
+    /* Curtains */
+    .tulle-layer {
+      pointer-events: none;
+      position: fixed;
+      top: 24px;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      z-index: 20;
+      background-color: rgba(14, 19, 30, 0.36);
+      border-left: 1px solid rgba(252, 246, 186, 0.25);
+      will-change: transform;
+    }
+
+    .tulle-folds {
+      width: 100%;
+      height: 100%;
+      background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0) 14px, rgba(0,0,0,0.08) 28px);
+    }
+
+    .curtain-layer {
+      pointer-events: none;
+      position: fixed;
+      top: 24px;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      z-index: 30;
+      box-shadow: -12px 0 32px rgba(0, 0, 0, 0.75);
+      will-change: transform;
+    }
+
+    .menu-anim {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Fingerprint indicator */
+    .fingerprint {
+      pointer-events: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 35;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(212, 175, 55, 0.16);
+      border: 1px solid rgba(252, 246, 186, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      will-change: transform, opacity;
+    }
+
+    /* Top-left + / x button */
+    .menu-btn {
+      position: fixed;
+      top: 36px;
+      left: 16px;
+      z-index: 50;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      color: #fcf6ba;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .menu-btn.open {
+      background: #ff5252;
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+    }
+
+    .menu-btn svg {
+      transition: transform 0.3s ease;
+    }
+
+    .menu-btn.open svg {
+      transform: rotate(45deg);
+    }
+
+    /* Top Font Bar */
+    .font-bar {
+      display: none;
+      position: fixed;
+      top: 36px;
+      left: 72px;
+      right: 16px;
+      z-index: 50;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 9999px;
+      background: rgba(19, 23, 34, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .font-bar.active {
+      display: flex;
+    }
+
+    .circle-mini-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .circle-mini-btn:active {
+      transform: scale(0.92);
+    }
+
+    .font-slider {
+      flex: 1;
+      accent-color: #f5c438;
+      cursor: pointer;
+    }
+
+    .font-val {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      color: #fcf6ba;
+      width: 36px;
+      text-align: right;
+    }
+
+    /* Bottom Background Dock */
+    .bg-dock {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0.7), transparent);
+    }
+
+    .bg-dock.active {
+      display: block;
+    }
+
+    .bg-dock-inner {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 10px;
+      border-radius: 24px;
+      background: rgba(19, 23, 34, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      gap: 8px;
+    }
+
+    .bg-thumb {
+      flex: 1;
+      height: 54px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 6px;
+      cursor: pointer;
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 10px;
+      opacity: 0.8;
+      transition: transform 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .bg-thumb.selected {
+      border-color: #fcf6ba;
+      transform: scale(1.04);
+      opacity: 1;
+      box-shadow: 0 0 15px rgba(252, 246, 186, 0.35);
+    }
+
+    /* Right-side Learning Controls */
+    .right-controls {
+      position: fixed;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pill-panel {
+      padding: 10px 6px;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .blur-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fcf6ba;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .blur-btn:active { transform: scale(0.9); }
+
+    .blur-slider-wrap {
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .blur-slider {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      height: 96px;
+      width: 6px;
+      accent-color: #f5c438;
+      cursor: pointer;
+    }
+
+    .diamond {
+      width: 16px;
+      height: 16px;
+      transform: rotate(45deg);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      cursor: pointer;
+      opacity: 0.78;
+      transition: transform 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .diamond.active {
+      transform: rotate(45deg) scale(1.25);
+      border-color: #fcf6ba;
+      opacity: 1;
+      box-shadow: 0 0 8px rgba(252, 246, 186, 0.85);
+    }
+
+    /* Bottom-left Voice Controls */
+    .voice-controls {
+      position: fixed;
+      left: 16px;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .mode-pill {
+      display: flex;
+      align-items: center;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 3px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 11px;
+    }
+
+    .mode-btn {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.72);
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .mode-btn.active {
+      background: #f5c438;
+      color: #000000;
+      font-weight: 600;
+    }
+
+    .mic-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .swipe-track {
+      display: none;
+      position: absolute;
+      left: 28px;
+      height: 44px;
+      padding: 0 14px 0 36px;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      align-items: center;
+      gap: 8px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      color: rgba(252, 246, 186, 0.92);
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .swipe-track.visible {
+      display: flex;
+    }
+
+    .mic-btn {
+      position: relative;
+      z-index: 10;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid rgba(212, 175, 55, 0.65);
+      color: #fcf6ba;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .mic-btn.recording {
+      background: #f5c438;
+      border-color: #fff3b0;
+      color: #000000;
+      box-shadow: 0 0 28px rgba(245, 196, 56, 0.85);
+    }
+
+    .reset-btn {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.85);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .reset-btn.visible {
+      display: flex;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 112px;
+      left: 16px;
+      right: 16px;
+      z-index: 60;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .toast.visible {
+      opacity: 1;
+    }
+
+    .toast-inner {
+      padding: 8px 16px;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.88);
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      color: #fcf6ba;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="cornice"></div>
+
+    <div class="stage" id="stage">
+      <div class="poem-scroll" id="scrollContainer">
+        <div class="poem-inner">
+          <div class="poem-subtitle">Сэмюэл Тейлор Кольридж • Кубла Хан</div>
+          <div class="poem-text" id="poemDisplay"></div>
+        </div>
+      </div>
+
+      <div class="editor-wrap" id="editorWrap">
+        <div class="editor-inner">
+          <div class="poem-subtitle">Редактор текста стихотворения</div>
+          <textarea class="editor-textarea" id="poemEditor" placeholder="Вставьте или напишите своё стихотворение..."></textarea>
+        </div>
+      </div>
+
+      <div class="tulle-layer" id="tulleLayer">
+        <div class="tulle-folds"></div>
+      </div>
+
+      <div class="curtain-layer" id="curtainLayer"></div>
+
+      <div class="fingerprint" id="fingerprint">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fcf6ba" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+          <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+          <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+          <path d="M2 12a10 10 0 0 1 18-6"/>
+          <path d="M2 16h.01"/>
+          <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+          <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+          <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+          <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Top-Left Toggle (+ <-> x) -->
+    <button class="menu-btn" id="menuBtn" data-ui="1" aria-label="Меню">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+
+    <!-- Font Size Bar -->
+    <div class="font-bar" id="fontBar" data-ui="1">
+      <button class="circle-mini-btn" id="fontMinus">−</button>
+      <input type="range" class="font-slider" id="fontSlider" min="14" max="34" value="20" />
+      <button class="circle-mini-btn" id="fontPlus">+</button>
+      <span class="font-val" id="fontVal">20px</span>
+    </div>
+
+    <!-- Background Picker Dock -->
+    <div class="bg-dock" id="bgDock" data-ui="1">
+      <div class="bg-dock-inner" id="bgDockInner"></div>
+    </div>
+
+    <!-- Right-side Tulle Blur & Curtain Fabrics -->
+    <div class="right-controls" id="rightControls" data-ui="1">
+      <div class="pill-panel">
+        <button class="blur-btn" id="blurPlus" title="Усилить размытие">+</button>
+        <div class="blur-slider-wrap">
+          <input type="range" class="blur-slider" id="blurSlider" min="0" max="20" value="12" />
+        </div>
+        <button class="blur-btn" id="blurMinus" title="Уменьшить размытие">−</button>
+      </div>
+      <div class="pill-panel" id="fabricList"></div>
+    </div>
+
+    <!-- Bottom-left Voice Karaoke Controls -->
+    <div class="voice-controls" id="voiceControls" data-ui="1">
+      <div class="mode-pill">
+        <button class="mode-btn active" id="modeDemo">Демо</button>
+        <button class="mode-btn" id="modeMic">Микро</button>
+      </div>
+      <div class="mic-row">
+        <div class="swipe-track" id="swipeTrack">
+          <span>Свайп вправо → 🔒</span>
+        </div>
+        <button class="mic-btn" id="micBtn" aria-label="Микрофон">
+          <svg id="micIcon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </button>
+        <button class="reset-btn" id="resetBtn" title="Сначала">↺</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"><div class="toast-inner" id="toastText"></div></div>
+  </div>
+
+  <script>
+    const DEFAULT_POEM = `В стране Ксанад благословенной
+Дворец построил Кубла Хан,
+Где Альф бежит, поток священный,
+Сквозь мглу пещер гигантских, пенный,
+Впадает в сонный океан.
+
+На десять миль оградой стен и башен
+Оазис плодородный окружён,
+Садами и ручьями он украшен,
+В нём фимиам курений благовон,
+И древний лес, как холм, стоит на страже,
+Блистает там зелёный свет полян.
+
+Но между кедров, по уклону,
+Расщелина пошла до дна —
+О, никогда под небосклоном
+Так пышен не был край влюблённых,
+Где призрак ждёт, бледна луна!
+
+И из расщелины кипящей,
+Как будто бы земля в бреду
+Вздыхала тяжело и чаще,
+Фонтан взлетал, и в пенной чаще
+Кружились камни на лету.
+
+Пять миль петлял поток священный
+Среди лесов и тихих нив,
+Потом в пещерах сокровенных
+Он исчезал, в пучине пенной
+Свой буйный бег остановив.
+
+И Кубла Хан в тот миг услышал
+Из глубины глухой земли
+Зов предков — словно ветер дышит
+О том, что скоро грянет битва
+И тени войны подошли.
+
+Тень купола над волнами дрожала,
+И слышался в их плеске мерный звон
+Пещер и родников — и чудо встало:
+Дворец из солнца и из льда сложён!
+
+Деву с цитрой в дивном сне
+Я увидел в тишине —
+Абиссинская девица
+На своей играла цитре,
+О горе Абора пела,
+Струны звонкие задела...
+Если б мог я вновь воссоздать
+Эту музыку и песню,
+Так бы вспыхнула душа,
+Что построил бы в эфире
+Я дворец из солнца и льда!`;
+
+    const BACKGROUNDS = [
+      { id: 'midnight', name: 'Полночь', bg: 'radial-gradient(circle at 25% 20%, #1c2742 0%, #0d121f 55%, #06080d 100%)', thumb: 'linear-gradient(135deg, #1e2a4a 0%, #090d16 100%)' },
+      { id: 'mountain', name: 'Горный туман', bg: 'linear-gradient(180deg, #1d3244 0%, #2c4a52 42%, #142229 75%, #090e12 100%)', thumb: 'linear-gradient(180deg, #27445c 0%, #111d24 100%)' },
+      { id: 'forest', name: 'Древний лес', bg: 'radial-gradient(circle at 70% 25%, #263d29 0%, #132117 50%, #070d09 100%)', thumb: 'linear-gradient(135deg, #2b4730 0%, #0b140d 100%)' },
+      { id: 'cosmos', name: 'Звёздная ночь', bg: 'radial-gradient(circle at 50% 50%, #121524 0%, #050609 100%)', thumb: 'radial-gradient(circle at 30% 30%, #1b2038 0%, #050609 100%)' },
+    ];
+
+    const FABRICS = [
+      { id: 'obsidian', name: 'Обсидиан', color: '#111318', stripe: 'rgba(255,255,255,0.035)', edge: '#d4af37' },
+      { id: 'crimson', name: 'Бордовый бархат', color: '#2c0d14', stripe: 'rgba(255,180,180,0.04)', edge: '#e5b84b' },
+      { id: 'emerald', name: 'Изумрудный шёлк', color: '#0d261d', stripe: 'rgba(160,255,210,0.04)', edge: '#d4af37' },
+      { id: 'sapphire', name: 'Сапфир', color: '#0e1930', stripe: 'rgba(170,200,255,0.04)', edge: '#f0cb63' },
+      { id: 'plum', name: 'Аметист', color: '#21112b', stripe: 'rgba(220,170,255,0.04)', edge: '#d4af37' },
+      { id: 'bronze', name: 'Тёплая земля', color: '#241911', stripe: 'rgba(255,215,160,0.045)', edge: '#e8c05a' },
+    ];
+
+    const state = {
+      poem: localStorage.getItem('stihiya_poem') || DEFAULT_POEM,
+      fontSize: Number(localStorage.getItem('stihiya_font')) || 20,
+      bgId: localStorage.getItem('stihiya_bg') || 'midnight',
+      fabricId: localStorage.getItem('stihiya_fabric') || 'obsidian',
+      tulleBlur: Number(localStorage.getItem('stihiya_blur') ?? 12),
+      tulleRatio: 0.78,
+      curtainRatio: 0.26,
+      menuOpen: false,
+      voiceMode: 'demo',
+      activeWord: 0,
+      recording: false,
+      locked: false,
+    };
+
+    const appEl = document.getElementById('app');
+    const stageEl = document.getElementById('stage');
+    const scrollContainer = document.getElementById('scrollContainer');
+    const poemDisplay = document.getElementById('poemDisplay');
+    const editorWrap = document.getElementById('editorWrap');
+    const poemEditor = document.getElementById('poemEditor');
+    const tulleLayer = document.getElementById('tulleLayer');
+    const curtainLayer = document.getElementById('curtainLayer');
+    const fingerprint = document.getElementById('fingerprint');
+    const menuBtn = document.getElementById('menuBtn');
+    const fontBar = document.getElementById('fontBar');
+    const fontSlider = document.getElementById('fontSlider');
+    const fontVal = document.getElementById('fontVal');
+    const bgDock = document.getElementById('bgDock');
+    const bgDockInner = document.getElementById('bgDockInner');
+    const rightControls = document.getElementById('rightControls');
+    const blurSlider = document.getElementById('blurSlider');
+    const fabricList = document.getElementById('fabricList');
+    const voiceControls = document.getElementById('voiceControls');
+    const modeDemo = document.getElementById('modeDemo');
+    const modeMic = document.getElementById('modeMic');
+    const micBtn = document.getElementById('micBtn');
+    const micIcon = document.getElementById('micIcon');
+    const swipeTrack = document.getElementById('swipeTrack');
+    const resetBtn = document.getElementById('resetBtn');
+    const toast = document.getElementById('toast');
+    const toastText = document.getElementById('toastText');
+
+    let wordEls = [];
+    let normWords = [];
+
+    function normalizeWord(s) {
+      return s.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/gi, '');
+    }
+
+    function levenshtein(a, b) {
+      if (a === b) return 0;
+      const dp = Array.from({ length: a.length + 1 }, (_, i) => i);
+      for (let j = 1; j <= b.length; j++) {
+        let prev = dp[0];
+        dp[0] = j;
+        for (let i = 1; i <= a.length; i++) {
+          const temp = dp[i];
+          dp[i] = Math.min(dp[i] + 1, dp[i - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+          prev = temp;
+        }
+      }
+      return dp[a.length];
+    }
+
+    function isFuzzyMatch(target, spoken) {
+      if (!target || !spoken) return false;
+      if (target === spoken) return true;
+      if (target.length >= 4 && spoken.length >= 4 && target.slice(0, 4) === spoken.slice(0, 4)) return true;
+      const dist = levenshtein(target, spoken);
+      return 1 - dist / Math.max(target.length, spoken.length) >= 0.68;
+    }
+
+    function renderPoem() {
+      poemDisplay.innerHTML = '';
+      wordEls = [];
+      normWords = [];
+      const parts = state.poem.split(/(\s+)/);
+      let wIdx = 0;
+      for (const part of parts) {
+        if (!part) continue;
+        const norm = normalizeWord(part);
+        if (norm.length > 0) {
+          const span = document.createElement('span');
+          span.textContent = part;
+          span.className = 'word';
+          const idx = wIdx;
+          span.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setActiveWord(idx);
+          });
+          poemDisplay.appendChild(span);
+          wordEls.push(span);
+          normWords.push(norm);
+          wIdx++;
+        } else {
+          poemDisplay.appendChild(document.createTextNode(part));
+        }
+      }
+      updateWordHighlight();
+    }
+
+    function updateWordHighlight() {
+      wordEls.forEach((el, idx) => {
+        el.classList.toggle('passed', idx < state.activeWord);
+        el.classList.toggle('current', idx === state.activeWord);
+      });
+      resetBtn.classList.toggle('visible', state.activeWord > 0 && !state.recording);
+
+      if (state.recording && !state.menuOpen && wordEls[state.activeWord]) {
+        const el = wordEls[state.activeWord];
+        const target = el.offsetTop - scrollContainer.clientHeight * 0.38;
+        if (Math.abs(scrollContainer.scrollTop - target) > 36) {
+          scrollContainer.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+        }
+      }
+    }
+
+    function setActiveWord(idx) {
+      state.activeWord = idx;
+      updateWordHighlight();
+    }
+
+    function applyStyles() {
+      const bg = BACKGROUNDS.find(b => b.id === state.bgId) || BACKGROUNDS[0];
+      appEl.style.background = bg.bg;
+
+      const fab = FABRICS.find(f => f.id === state.fabricId) || FABRICS[0];
+      curtainLayer.style.backgroundColor = fab.color;
+      curtainLayer.style.backgroundImage = `repeating-linear-gradient(135deg, ${fab.stripe} 0px, ${fab.stripe} 4px, transparent 4px, transparent 12px)`;
+      curtainLayer.style.borderLeft = `2px solid ${fab.edge}`;
+
+      tulleLayer.style.backdropFilter = `blur(${state.tulleBlur}px)`;
+      tulleLayer.style.webkitBackdropFilter = `blur(${state.tulleBlur}px)`;
+
+      poemDisplay.style.fontSize = `${state.fontSize}px`;
+      poemEditor.style.fontSize = `${state.fontSize}px`;
+      fontSlider.value = state.fontSize;
+      fontVal.textContent = `${state.fontSize}px`;
+      blurSlider.value = state.tulleBlur;
+
+      document.querySelectorAll('.bg-thumb').forEach(el => {
+        el.classList.toggle('selected', el.dataset.id === state.bgId);
+      });
+      document.querySelectorAll('.diamond').forEach(el => {
+        el.classList.toggle('active', el.dataset.id === state.fabricId);
+      });
+    }
+
+    function applyCurtains(animate = false) {
+      const w = appEl.clientWidth || window.innerWidth || 390;
+      tulleLayer.classList.toggle('menu-anim', animate);
+      curtainLayer.classList.toggle('menu-anim', animate);
+      const tx = state.menuOpen ? w : Math.round((1 - state.tulleRatio) * w);
+      const cx = state.menuOpen ? w : Math.round((1 - state.curtainRatio) * w);
+      tulleLayer.style.transform = `translate3d(${tx}px, 0, 0)`;
+      curtainLayer.style.transform = `translate3d(${cx}px, 0, 0)`;
+    }
+
+    // Build Background Dock & Fabric Diamonds
+    BACKGROUNDS.forEach(bg => {
+      const btn = document.createElement('button');
+      btn.className = 'bg-thumb';
+      btn.dataset.id = bg.id;
+      btn.style.background = bg.thumb;
+      btn.textContent = bg.name;
+      btn.onclick = () => {
+        state.bgId = bg.id;
+        localStorage.setItem('stihiya_bg', bg.id);
+        applyStyles();
+      };
+      bgDockInner.appendChild(btn);
+    });
+
+    FABRICS.forEach(fab => {
+      const btn = document.createElement('button');
+      btn.className = 'diamond';
+      btn.dataset.id = fab.id;
+      btn.title = fab.name;
+      btn.style.backgroundColor = fab.color;
+      btn.onclick = () => {
+        state.fabricId = fab.id;
+        localStorage.setItem('stihiya_fabric', fab.id);
+        applyStyles();
+      };
+      fabricList.appendChild(btn);
+    });
+
+    // Menu Toggle
+    let savedScroll = 0;
+    menuBtn.onclick = () => {
+      stopVoice();
+      if (!state.menuOpen) {
+        savedScroll = scrollContainer.scrollTop;
+        state.menuOpen = true;
+        poemEditor.value = state.poem;
+        scrollContainer.classList.add('hidden');
+        editorWrap.classList.add('active');
+        menuBtn.classList.add('open');
+        fontBar.classList.add('active');
+        bgDock.classList.add('active');
+        rightControls.classList.add('hidden');
+        voiceControls.classList.add('hidden');
+        applyCurtains(true);
+        requestAnimationFrame(() => { poemEditor.scrollTop = savedScroll; });
+      } else {
+        savedScroll = poemEditor.scrollTop;
+        state.menuOpen = false;
+        scrollContainer.classList.remove('hidden');
+        editorWrap.classList.remove('active');
+        menuBtn.classList.remove('open');
+        fontBar.classList.remove('active');
+        bgDock.classList.remove('active');
+        rightControls.classList.remove('hidden');
+        voiceControls.classList.remove('hidden');
+        applyCurtains(true);
+        requestAnimationFrame(() => { scrollContainer.scrollTop = savedScroll; });
+      }
+    };
+
+    poemEditor.addEventListener('input', (e) => {
+      state.poem = e.target.value;
+      localStorage.setItem('stihiya_poem', state.poem);
+      state.activeWord = 0;
+      renderPoem();
+    });
+
+    // Font & Blur Controls
+    function setFont(val) {
+      state.fontSize = Math.max(14, Math.min(34, val));
+      localStorage.setItem('stihiya_font', state.fontSize);
+      applyStyles();
+    }
+    document.getElementById('fontMinus').onclick = () => setFont(state.fontSize - 1);
+    document.getElementById('fontPlus').onclick = () => setFont(state.fontSize + 1);
+    fontSlider.oninput = (e) => setFont(Number(e.target.value));
+
+    function setBlur(val) {
+      state.tulleBlur = Math.max(0, Math.min(20, val));
+      localStorage.setItem('stihiya_blur', state.tulleBlur);
+      applyStyles();
+    }
+    document.getElementById('blurPlus').onclick = () => setBlur(state.tulleBlur + 2);
+    document.getElementById('blurMinus').onclick = () => setBlur(state.tulleBlur - 2);
+    blurSlider.oninput = (e) => setBlur(Number(e.target.value));
+
+    // Gestures (Curtain drag & Vertical Scroll)
+    const gesture = { active: false, mode: null, layer: 'tulle', startX: 0, startY: 0, startScroll: 0, startTulle: 0, startCurtain: 0 };
+
+    stageEl.addEventListener('pointerdown', (e) => {
+      if (state.menuOpen || e.target.closest('[data-ui="1"]')) return;
+      const rect = appEl.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const w = rect.width || 390;
+      const curtainEdge = (1 - state.curtainRatio) * w;
+
+      gesture.active = true;
+      gesture.mode = null;
+      gesture.layer = x >= curtainEdge - 24 ? 'curtain' : 'tulle';
+      gesture.startX = x;
+      gesture.startY = y;
+      gesture.startScroll = scrollContainer.scrollTop;
+      gesture.startTulle = state.tulleRatio;
+      gesture.startCurtain = state.curtainRatio;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!gesture.active || state.menuOpen) return;
+      const rect = appEl.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const dx = x - gesture.startX;
+      const dy = y - gesture.startY;
+      const w = rect.width || 390;
+
+      if (!gesture.mode) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        gesture.mode = Math.abs(dy) > Math.abs(dx) * 1.15 ? 'scroll' : gesture.layer;
+      }
+
+      if (gesture.mode === 'scroll') {
+        scrollContainer.scrollTop = gesture.startScroll - dy;
+        return;
+      }
+
+      fingerprint.style.opacity = '1';
+      fingerprint.style.transform = `translate3d(${x - 22}px, ${y - 22}px, 0)`;
+
+      const delta = -dx / w;
+      if (gesture.mode === 'curtain') {
+        state.curtainRatio = Math.max(0.04, Math.min(1, gesture.startCurtain + delta));
+        state.tulleRatio = Math.max(state.tulleRatio, state.curtainRatio);
+      } else {
+        state.tulleRatio = Math.max(0.06, Math.min(1, gesture.startTulle + delta));
+        state.curtainRatio = Math.min(state.curtainRatio, state.tulleRatio);
+      }
+      applyCurtains(false);
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!gesture.active) return;
+      gesture.active = false;
+      fingerprint.style.opacity = '0';
+    });
+
+    stageEl.addEventListener('wheel', (e) => {
+      if (!state.menuOpen) scrollContainer.scrollTop += e.deltaY;
+    }, { passive: true });
+
+    // Voice & Demo Mode
+    let demoTimer = null;
+    let recognition = null;
+
+    function showToast(msg) {
+      toastText.textContent = msg;
+      toast.classList.add('visible');
+      setTimeout(() => toast.classList.remove('visible'), 3500);
+    }
+
+    function updateVoiceUI() {
+      modeDemo.classList.toggle('active', state.voiceMode === 'demo');
+      modeMic.classList.toggle('active', state.voiceMode === 'mic');
+      micBtn.classList.toggle('recording', state.recording);
+      swipeTrack.classList.toggle('visible', state.recording && !state.locked);
+      resetBtn.classList.toggle('visible', state.activeWord > 0 && !state.recording);
+
+      if (state.locked) {
+        micIcon.innerHTML = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
+      } else {
+        micIcon.innerHTML = '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>';
+      }
+    }
+
+    function stopVoice() {
+      state.recording = false;
+      state.locked = false;
+      micBtn.style.transform = 'translate3d(0,0,0)';
+      if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+      if (recognition) {
+        try { recognition.onend = null; recognition.stop(); } catch (_) {}
+        recognition = null;
+      }
+      updateVoiceUI();
+    }
+
+    function startVoice() {
+      if (state.recording) return;
+      state.recording = true;
+      if (state.activeWord >= normWords.length) state.activeWord = 0;
+      updateVoiceUI();
+      updateWordHighlight();
+
+      if (state.voiceMode === 'demo') {
+        demoTimer = setInterval(() => {
+          if (!state.recording) return;
+          if (state.activeWord + 1 >= normWords.length) {
+            stopVoice();
+          } else {
+            setActiveWord(state.activeWord + 1);
+          }
+        }, 480);
+        return;
+      }
+
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('Браузер не поддерживает распознавание речи. Включён режим Демо.');
+        state.voiceMode = 'demo';
+        stopVoice();
+        return;
+      }
+
+      try {
+        recognition = new SR();
+        recognition.lang = 'ru-RU';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onresult = (event) => {
+          let text = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            text += ' ' + event.results[i][0].transcript;
+          }
+          const spokenTokens = text.split(/\s+/).map(normalizeWord).filter(Boolean);
+          let cursor = state.activeWord;
+          for (const sp of spokenTokens) {
+            if (cursor >= normWords.length) break;
+            const end = Math.min(normWords.length, cursor + 5);
+            for (let i = cursor; i < end; i++) {
+              if (isFuzzyMatch(normWords[i], sp)) {
+                cursor = i + 1;
+                break;
+              }
+            }
+          }
+          if (cursor !== state.activeWord) setActiveWord(cursor);
+        };
+
+        recognition.onerror = (e) => {
+          if (e.error === 'not-allowed') {
+            showToast('Нет доступа к микрофону. Разрешите доступ в настройках сайта.');
+            stopVoice();
+          }
+        };
+
+        recognition.onend = () => {
+          if (state.recording) {
+            try { recognition.start(); } catch (_) { stopVoice(); }
+          }
+        };
+
+        recognition.start();
+      } catch (_) {
+        showToast('Ошибка запуска микрофона.');
+        stopVoice();
+      }
+    }
+
+    modeDemo.onclick = () => { stopVoice(); state.voiceMode = 'demo'; updateVoiceUI(); };
+    modeMic.onclick = () => { stopVoice(); state.voiceMode = 'mic'; updateVoiceUI(); };
+    resetBtn.onclick = () => {
+      setActiveWord(0);
+      scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // Telegram-style Hold & Slide-to-Lock Mic Button
+    const micDrag = { holding: false, startX: 0 };
+    micBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      micBtn.setPointerCapture?.(e.pointerId);
+      if (state.locked) { stopVoice(); return; }
+      micDrag.holding = true;
+      micDrag.startX = e.clientX;
+      startVoice();
+    });
+
+    micBtn.addEventListener('pointermove', (e) => {
+      e.stopPropagation();
+      if (!micDrag.holding || state.locked) return;
+      const dx = Math.max(0, Math.min(84, e.clientX - micDrag.startX));
+      micBtn.style.transform = `translate3d(${dx}px, 0, 0)`;
+      if (dx >= 68) {
+        state.locked = true;
+        micDrag.holding = false;
+        micBtn.style.transform = 'translate3d(0,0,0)';
+        updateVoiceUI();
+      }
+    });
+
+    const endMicHold = (e) => {
+      e.stopPropagation();
+      if (!micDrag.holding) return;
+      micDrag.holding = false;
+      micBtn.style.transform = 'translate3d(0,0,0)';
+      if (!state.locked) stopVoice();
+    };
+    micBtn.addEventListener('pointerup', endMicHold);
+    micBtn.addEventListener('pointercancel', endMicHold);
+
+    window.addEventListener('resize', () => applyCurtains(false));
+
+    // Init
+    renderPoem();
+    applyStyles();
+    applyCurtains(false);
+    updateVoiceUI();
+  </script>
+</body>
+</html>
