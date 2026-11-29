@@ -14,8 +14,8 @@
       --gold-light: #fcf6ba;
       --gold-mid: #e5c158;
       --gold-dark: #9e741c;
-      --glass-bg: rgba(14, 18, 28, 0.72);
-      --glass-border: rgba(252, 246, 186, 0.22);
+      --glass-bg: rgba(14, 18, 28, 0.78);
+      --glass-border: rgba(252, 246, 186, 0.25);
     }
 
     * {
@@ -65,7 +65,7 @@
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.78), inset 0 1px 1px rgba(255, 255, 255, 0.65);
     }
 
-    /* Stage — touch-action: none prevents browser swipe-back & scroll hijacking */
+    /* Stage */
     .stage {
       position: relative;
       width: 100%;
@@ -206,22 +206,41 @@
       );
     }
 
-    /* Right-side Learning Controls (z-index: 25 — sits UNDER the heavy curtain z-index: 30!) */
+    /* Heavy Curtain Layer (z-index: 30) */
+    .curtain-layer {
+      pointer-events: none;
+      position: fixed;
+      top: calc(22px + env(safe-area-inset-top, 0px));
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      z-index: 30;
+      box-shadow: -14px 0 38px rgba(0, 0, 0, 0.82), inset 10px 0 24px rgba(0, 0, 0, 0.45);
+      will-change: transform;
+    }
+
+    .curtain-folds {
+      width: 100%;
+      height: 100%;
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.34) 0px,
+        rgba(255, 255, 255, 0.04) 18px,
+        rgba(0, 0, 0, 0.28) 38px
+      );
+    }
+
+    /* Right-side Auto-Hide Controls (z-index: 36 — appears ABOVE both tulle and curtain for 8s) */
     .right-controls {
       position: fixed;
       right: 12px;
-      top: 52%;
+      top: 50%;
       transform: translateY(-50%);
-      z-index: 25;
+      z-index: 36;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 12px;
-      transition: opacity 0.25s ease;
-    }
-
-    .right-controls.covered {
-      opacity: 0;
       pointer-events: none;
     }
 
@@ -236,14 +255,24 @@
       flex-direction: column;
       align-items: center;
       gap: 10px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      opacity: 0;
+      transform: translateX(18px) scale(0.95);
+      pointer-events: none;
+      transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pill-panel.visible {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      pointer-events: auto;
     }
 
     .blur-btn {
       width: 30px;
       height: 30px;
       border-radius: 50%;
-      border: 1px solid rgba(252, 246, 186, 0.2);
+      border: 1px solid rgba(252, 246, 186, 0.22);
       background: rgba(255, 255, 255, 0.08);
       color: var(--gold-light);
       font-size: 16px;
@@ -257,7 +286,7 @@
 
     .blur-btn:active {
       transform: scale(0.88);
-      background: rgba(252, 246, 186, 0.2);
+      background: rgba(252, 246, 186, 0.24);
     }
 
     /* Sleek Vertical Range Slider */
@@ -275,7 +304,7 @@
       appearance: none;
       width: 104px;
       height: 6px;
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.18);
       border-radius: 9999px;
       outline: none;
       transform: rotate(-90deg);
@@ -316,7 +345,7 @@
       transform: rotate(45deg);
       border: 1.5px solid rgba(255, 255, 255, 0.34);
       cursor: pointer;
-      opacity: 0.82;
+      opacity: 0.84;
       transition: transform 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
     }
 
@@ -325,30 +354,6 @@
       border-color: var(--gold-light);
       opacity: 1;
       box-shadow: 0 0 10px rgba(252, 246, 186, 0.85);
-    }
-
-    /* Heavy Curtain Layer (z-index: 30 — slides smoothly OVER tulle & right controls) */
-    .curtain-layer {
-      pointer-events: none;
-      position: fixed;
-      top: calc(22px + env(safe-area-inset-top, 0px));
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      z-index: 30;
-      box-shadow: -14px 0 38px rgba(0, 0, 0, 0.82), inset 10px 0 24px rgba(0, 0, 0, 0.45);
-      will-change: transform;
-    }
-
-    .curtain-folds {
-      width: 100%;
-      height: 100%;
-      background-image: repeating-linear-gradient(
-        90deg,
-        rgba(0, 0, 0, 0.34) 0px,
-        rgba(255, 255, 255, 0.04) 18px,
-        rgba(0, 0, 0, 0.28) 38px
-      );
     }
 
     .menu-anim {
@@ -725,9 +730,14 @@
         <div class="tulle-folds"></div>
       </div>
 
-      <!-- Right-side Tulle Blur & Curtain Fabrics (z-index: 25 — hidden when curtain covers it!) -->
+      <!-- Heavy Curtain Layer (z-index: 30) -->
+      <div class="curtain-layer" id="curtainLayer">
+        <div class="curtain-folds"></div>
+      </div>
+
+      <!-- Right-side Auto-Hide Controls (z-index: 36 — pops up for 8s on nearly closed tulle or curtain) -->
       <div class="right-controls" id="rightControls" data-ui="1">
-        <div class="pill-panel">
+        <div class="pill-panel" id="tullePanel">
           <button class="blur-btn" id="blurPlus" title="Усилить размытие">+</button>
           <div class="blur-slider-wrap">
             <input type="range" class="blur-slider" id="blurSlider" min="0" max="20" value="12" />
@@ -735,11 +745,6 @@
           <button class="blur-btn" id="blurMinus" title="Уменьшить размытие">−</button>
         </div>
         <div class="pill-panel fabric-panel" id="fabricList"></div>
-      </div>
-
-      <!-- Heavy Curtain Layer (z-index: 30) -->
-      <div class="curtain-layer" id="curtainLayer">
-        <div class="curtain-folds"></div>
       </div>
 
       <div class="fingerprint" id="fingerprint">
@@ -879,7 +884,7 @@
       bgId: localStorage.getItem('stihiya_bg') || 'midnight',
       fabricId: localStorage.getItem('stihiya_fabric') || 'obsidian',
       tulleBlur: Number(localStorage.getItem('stihiya_blur') ?? 12),
-      tulleRatio: 0.76,
+      tulleRatio: 0.78,
       curtainRatio: 0.24,
       menuOpen: false,
       voiceMode: 'demo',
@@ -904,6 +909,7 @@
     const bgDock = document.getElementById('bgDock');
     const bgDockInner = document.getElementById('bgDockInner');
     const rightControls = document.getElementById('rightControls');
+    const tullePanel = document.getElementById('tullePanel');
     const blurSlider = document.getElementById('blurSlider');
     const fabricList = document.getElementById('fabricList');
     const voiceControls = document.getElementById('voiceControls');
@@ -918,6 +924,34 @@
 
     let wordEls = [];
     let normWords = [];
+    let tulleHideTimer = null;
+    let curtainHideTimer = null;
+
+    function triggerTulleHUD() {
+      if (state.menuOpen || state.tulleRatio < 0.72) {
+        tullePanel.classList.remove('visible');
+        clearTimeout(tulleHideTimer);
+        return;
+      }
+      tullePanel.classList.add('visible');
+      clearTimeout(tulleHideTimer);
+      tulleHideTimer = setTimeout(() => {
+        tullePanel.classList.remove('visible');
+      }, 8000);
+    }
+
+    function triggerCurtainHUD() {
+      if (state.menuOpen || state.curtainRatio < 0.72) {
+        fabricList.classList.remove('visible');
+        clearTimeout(curtainHideTimer);
+        return;
+      }
+      fabricList.classList.add('visible');
+      clearTimeout(curtainHideTimer);
+      curtainHideTimer = setTimeout(() => {
+        fabricList.classList.remove('visible');
+      }, 8000);
+    }
 
     function normalizeWord(s) {
       return s.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/gi, '');
@@ -1030,8 +1064,15 @@
       tulleLayer.style.transform = `translate3d(${tx}px, 0, 0)`;
       curtainLayer.style.transform = `translate3d(${cx}px, 0, 0)`;
 
-      // Hide right-side controls when curtain covers the right edge (cx < w - 54)
-      rightControls.classList.toggle('covered', cx < w - 54);
+      // Hide HUD immediately if pulled below threshold
+      if (state.tulleRatio < 0.72) {
+        tullePanel.classList.remove('visible');
+        clearTimeout(tulleHideTimer);
+      }
+      if (state.curtainRatio < 0.72) {
+        fabricList.classList.remove('visible');
+        clearTimeout(curtainHideTimer);
+      }
     }
 
     // Build Background Dock & Fabric Diamonds
@@ -1055,10 +1096,12 @@
       btn.dataset.id = fab.id;
       btn.title = fab.name;
       btn.style.backgroundColor = fab.color;
-      btn.onclick = () => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
         state.fabricId = fab.id;
         localStorage.setItem('stihiya_fabric', fab.id);
         applyStyles();
+        triggerCurtainHUD();
       };
       fabricList.appendChild(btn);
     });
@@ -1091,6 +1134,8 @@
         rightControls.classList.remove('hidden');
         voiceControls.classList.remove('hidden');
         applyCurtains(true);
+        triggerTulleHUD();
+        triggerCurtainHUD();
         requestAnimationFrame(() => { scrollContainer.scrollTop = savedScroll; });
       }
     };
@@ -1116,12 +1161,13 @@
       state.tulleBlur = Math.max(0, Math.min(20, val));
       localStorage.setItem('stihiya_blur', state.tulleBlur);
       applyStyles();
+      triggerTulleHUD();
     }
-    document.getElementById('blurPlus').onclick = () => setBlur(state.tulleBlur + 2);
-    document.getElementById('blurMinus').onclick = () => setBlur(state.tulleBlur - 2);
-    blurSlider.oninput = (e) => setBlur(Number(e.target.value));
+    document.getElementById('blurPlus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur + 2); };
+    document.getElementById('blurMinus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur - 2); };
+    blurSlider.oninput = (e) => { e.stopPropagation(); setBlur(Number(e.target.value)); };
 
-    // Smooth Mobile & Desktop Gestures (Pointer Capture prevents browser from cancelling drag!)
+    // Smooth Mobile & Desktop Gestures
     const gesture = {
       active: false,
       pointerId: null,
@@ -1145,13 +1191,16 @@
       gesture.active = true;
       gesture.pointerId = e.pointerId;
       gesture.mode = null;
-      // If touching on or near the heavy curtain, drag curtain; otherwise drag tulle
       gesture.layer = x >= curtainEdge - 32 ? 'curtain' : 'tulle';
       gesture.startX = x;
       gesture.startY = y;
       gesture.startScroll = scrollContainer.scrollTop;
       gesture.startTulle = state.tulleRatio;
       gesture.startCurtain = state.curtainRatio;
+
+      // Tap on nearly closed curtain or tulle also wakes its 8s HUD
+      if (gesture.layer === 'curtain' && state.curtainRatio >= 0.72) triggerCurtainHUD();
+      if (gesture.layer === 'tulle' && state.tulleRatio >= 0.72) triggerTulleHUD();
 
       try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
     });
@@ -1182,14 +1231,16 @@
       if (gesture.mode === 'curtain') {
         state.curtainRatio = Math.max(0.03, Math.min(1, gesture.startCurtain + delta));
         state.tulleRatio = Math.max(state.tulleRatio, state.curtainRatio);
+        if (state.curtainRatio >= 0.72) triggerCurtainHUD();
       } else {
         state.tulleRatio = Math.max(0.05, Math.min(1, gesture.startTulle + delta));
         state.curtainRatio = Math.min(state.curtainRatio, state.tulleRatio);
+        if (state.tulleRatio >= 0.72) triggerTulleHUD();
       }
       applyCurtains(false);
     });
 
-    function finishGesture(e) {
+    function finishGesture() {
       if (!gesture.active) return;
       if (gesture.pointerId !== null) {
         try { stageEl.releasePointerCapture(gesture.pointerId); } catch (_) {}
@@ -1206,10 +1257,9 @@
       if (!state.menuOpen) scrollContainer.scrollTop += e.deltaY;
     }, { passive: true });
 
-    // Voice & Demo Mode (Quiet Speech Recognition without rapid restart chimes)
+    // Voice & Demo Mode — Single continuous session (zero periodic restart beeps)
     let demoTimer = null;
     let recognition = null;
-    let restartTimer = null;
 
     function showToast(msg) {
       toastText.textContent = msg;
@@ -1236,7 +1286,6 @@
       state.locked = false;
       micBtn.style.transform = 'translate3d(0,0,0)';
       if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
-      if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
       if (recognition) {
         try {
           recognition.onend = null;
@@ -1248,9 +1297,32 @@
       updateVoiceUI();
     }
 
-    function initSpeechSession() {
+    function startVoice() {
+      if (state.recording) return;
+      state.recording = true;
+      if (state.activeWord >= normWords.length) state.activeWord = 0;
+      updateVoiceUI();
+      updateWordHighlight();
+
+      if (state.voiceMode === 'demo') {
+        demoTimer = setInterval(() => {
+          if (!state.recording) return;
+          if (state.activeWord + 1 >= normWords.length) {
+            stopVoice();
+          } else {
+            setActiveWord(state.activeWord + 1);
+          }
+        }, 480);
+        return;
+      }
+
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR || !state.recording) return;
+      if (!SR) {
+        showToast('Браузер не поддерживает распознавание речи. Включён режим Демо.');
+        state.voiceMode = 'demo';
+        stopVoice();
+        return;
+      }
 
       try {
         recognition = new SR();
@@ -1286,12 +1358,10 @@
           }
         };
 
-        // Gentle delayed restart only if browser closed the stream after long silence
+        // Do NOT loop-restart recognition on silence — prevents repeated Android system chimes
         recognition.onend = () => {
           if (state.recording) {
-            restartTimer = setTimeout(() => {
-              if (state.recording) initSpeechSession();
-            }, 900);
+            stopVoice();
           }
         };
 
@@ -1300,36 +1370,6 @@
         showToast('Ошибка запуска микрофона.');
         stopVoice();
       }
-    }
-
-    function startVoice() {
-      if (state.recording) return;
-      state.recording = true;
-      if (state.activeWord >= normWords.length) state.activeWord = 0;
-      updateVoiceUI();
-      updateWordHighlight();
-
-      if (state.voiceMode === 'demo') {
-        demoTimer = setInterval(() => {
-          if (!state.recording) return;
-          if (state.activeWord + 1 >= normWords.length) {
-            stopVoice();
-          } else {
-            setActiveWord(state.activeWord + 1);
-          }
-        }, 480);
-        return;
-      }
-
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        showToast('Браузер не поддерживает распознавание речи. Включён режим Демо.');
-        state.voiceMode = 'demo';
-        stopVoice();
-        return;
-      }
-
-      initSpeechSession();
     }
 
     modeDemo.onclick = () => { stopVoice(); state.voiceMode = 'demo'; updateVoiceUI(); };
@@ -1380,6 +1420,8 @@
     applyStyles();
     applyCurtains(false);
     updateVoiceUI();
+    triggerTulleHUD();
+    triggerCurtainHUD();
   </script>
 </body>
 </html>
