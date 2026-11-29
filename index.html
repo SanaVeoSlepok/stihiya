@@ -122,6 +122,12 @@
       color: #f3c64f;
     }
 
+    .word.missed {
+      color: #e28d8d;
+      text-decoration: underline dotted rgba(226, 141, 141, 0.6);
+      text-underline-offset: 4px;
+    }
+
     .word.current {
       color: #fff08a;
       font-weight: 600;
@@ -915,6 +921,7 @@
       menuOpen: false,
       voiceMode: localStorage.getItem('stihiya_voice_mode') || 'mic',
       spokenCount: 0,
+      missedIndices: new Set(),
       recording: false,
       locked: false,
     };
@@ -1029,6 +1036,7 @@
           const idx = wIdx;
           span.addEventListener('click', (e) => {
             e.stopPropagation();
+            state.missedIndices.clear();
             setSpokenCount(idx + 1);
           });
           poemDisplay.appendChild(span);
@@ -1045,7 +1053,9 @@
     function updateWordHighlight() {
       const lastSpokenIdx = state.spokenCount - 1;
       wordEls.forEach((el, idx) => {
-        el.classList.toggle('passed', idx < lastSpokenIdx);
+        const isMissed = idx < lastSpokenIdx && state.missedIndices.has(idx);
+        el.classList.toggle('missed', isMissed);
+        el.classList.toggle('passed', idx < lastSpokenIdx && !isMissed);
         el.classList.toggle('current', idx === lastSpokenIdx && lastSpokenIdx >= 0);
       });
       resetBtn.classList.toggle('visible', state.spokenCount > 0 && !state.recording);
@@ -1177,6 +1187,7 @@
       state.poem = e.target.value;
       localStorage.setItem('stihiya_poem_v2', state.poem);
       state.spokenCount = 0;
+      state.missedIndices.clear();
       renderPoem();
     });
 
@@ -1368,6 +1379,13 @@
               for (let i = cursor; i < end; i++) {
                 if (normWords[i].length <= 2 && i > cursor) continue;
                 if (isFuzzyMatch(normWords[i], sp)) {
+                  // Mark skipped meaningful words (3+ chars) as softly missed
+                  for (let m = cursor; m < i; m++) {
+                    if (normWords[m].length >= 3) {
+                      state.missedIndices.add(m);
+                    }
+                  }
+                  state.missedIndices.delete(i);
                   cursor = i + 1;
                   break;
                 }
@@ -1410,7 +1428,10 @@
     function startVoice() {
       if (state.recording) return;
       state.recording = true;
-      if (state.spokenCount >= normWords.length) state.spokenCount = 0;
+      if (state.spokenCount >= normWords.length) {
+        state.spokenCount = 0;
+        state.missedIndices.clear();
+      }
       updateVoiceUI();
       updateWordHighlight();
 
@@ -1445,59 +1466,4 @@
       updateVoiceUI();
     };
     modeMic.onclick = () => {
-      stopVoice();
-      state.voiceMode = 'mic';
-      localStorage.setItem('stihiya_voice_mode', 'mic');
-      updateVoiceUI();
-    };
-    resetBtn.onclick = () => {
-      setSpokenCount(0);
-      scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    // Telegram-style Hold & Slide-to-Lock Mic Button
-    const micDrag = { holding: false, startX: 0 };
-    micBtn.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-      try { micBtn.setPointerCapture(e.pointerId); } catch (_) {}
-      if (state.locked) { stopVoice(); return; }
-      micDrag.holding = true;
-      micDrag.startX = e.clientX;
-      startVoice();
-    });
-
-    micBtn.addEventListener('pointermove', (e) => {
-      e.stopPropagation();
-      if (!micDrag.holding || state.locked) return;
-      const dx = Math.max(0, Math.min(84, e.clientX - micDrag.startX));
-      micBtn.style.transform = `translate3d(${dx}px, 0, 0)`;
-      if (dx >= 68) {
-        state.locked = true;
-        micDrag.holding = false;
-        micBtn.style.transform = 'translate3d(0,0,0)';
-        updateVoiceUI();
-      }
-    });
-
-    const endMicHold = (e) => {
-      e.stopPropagation();
-      if (!micDrag.holding) return;
-      micDrag.holding = false;
-      micBtn.style.transform = 'translate3d(0,0,0)';
-      if (!state.locked) stopVoice();
-    };
-    micBtn.addEventListener('pointerup', endMicHold);
-    micBtn.addEventListener('pointercancel', endMicHold);
-
-    window.addEventListener('resize', () => applyCurtains(false));
-
-    // Init
-    renderPoem();
-    applyStyles();
-    applyCurtains(false);
-    updateVoiceUI();
-    triggerTulleHUD();
-    triggerCurtainHUD();
-  </script>
-</body>
-</html>
+      stop
