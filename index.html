@@ -99,7 +99,7 @@
     .word {
       cursor: pointer;
       color: rgba(255, 255, 255, 0.84);
-      transition: color 0.1s ease, text-shadow 0.1s ease;
+      transition: color 0.08s ease, text-shadow 0.08s ease;
       border-radius: 4px;
     }
 
@@ -108,7 +108,7 @@
     .word.current {
       color: #fff08a;
       font-weight: 600;
-      text-shadow: 0 0 16px rgba(255, 224, 85, 0.9);
+      text-shadow: 0 0 16px rgba(255, 224, 85, 0.92);
     }
 
     .editor-wrap {
@@ -155,7 +155,6 @@
       box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
     }
 
-    /* Safe default CSS offsets so curtains never block screen on load */
     .tulle-layer {
       pointer-events: none;
       position: fixed;
@@ -1314,6 +1313,9 @@
       if (!state.menuOpen) scrollContainer.scrollTop += e.deltaY;
     }, { passive: true });
 
+    // =========================================================================
+    // SLIDING-WINDOW MAGNET ALIGNER (Snaps to current line instantly, never lags)
+    // =========================================================================
     function processSpokenTokens(tokens) {
       let cursor = state.spokenCount;
 
@@ -1321,17 +1323,22 @@
         const sp = normalizeWord(rawTok);
         if (!sp || cursor >= normWords.length) continue;
 
-        const target0 = normWords[cursor];
-        if (isWordMatch(target0, sp)) {
+        // 1. Immediate next word
+        if (isWordMatch(normWords[cursor], sp)) {
           cursor += 1;
           continue;
         }
 
-        if (cursor + 1 < normWords.length) {
-          const target1 = normWords[cursor + 1];
-          if (target1.length >= 3 && sp.length >= 3 && isWordMatch(target1, sp)) {
-            cursor += 2;
-            continue;
+        // 2. Look ahead up to 6 words for content words (>=3 chars) so fast/expressive
+        // reading snaps immediately to the line being spoken without getting stuck on 1 missed word
+        if (sp.length >= 3) {
+          const lookaheadEnd = Math.min(normWords.length, cursor + 6);
+          for (let i = cursor + 1; i < lookaheadEnd; i++) {
+            const candidate = normWords[i];
+            if (candidate.length >= 3 && isWordMatch(candidate, sp)) {
+              cursor = i + 1;
+              break;
+            }
           }
         }
       }
@@ -1344,13 +1351,38 @@
       }
     }
 
+    // =========================================================================
+    // INSTANT LOCAL SPEECH ENGINE + SILENT AUDIO FOCUS (Zero latency, zero beeps)
+    // =========================================================================
+    let silentCtx = null;
+    let fallbackRec = null;
+    let fallbackTimer = null;
     let dgSocket = null;
     let audioCtx = null;
     let micStream = null;
     let scriptNode = null;
     let keepAliveTimer = null;
-    let fallbackRec = null;
-    let fallbackTimer = null;
+
+    function startSilentAudioFocus() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        silentCtx = new AC();
+        const osc = silentCtx.createOscillator();
+        const gain = silentCtx.createGain();
+        gain.gain.value = 0.0001; // Inaudible carrier suppresses Android SpeechRecognizer chime
+        osc.connect(gain);
+        gain.connect(silentCtx.destination);
+        osc.start();
+      } catch (_) {}
+    }
+
+    function stopSilentAudioFocus() {
+      if (silentCtx) {
+        try { silentCtx.close(); } catch (_) {}
+        silentCtx = null;
+      }
+    }
 
     function updateVoiceUI() {
       micBtn.classList.toggle('recording', state.recording);
@@ -1380,6 +1412,7 @@
       state.recording = false;
       state.locked = false;
       micBtn.style.transform = 'translate3d(0,0,0)';
+      stopSilentAudioFocus();
 
       if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
       if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
@@ -1416,6 +1449,78 @@
       updateVoiceUI();
     }
 
+    function startInstantLocalSpeech() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        if (state.dgKey.length >= 20) startDeepgramLive();
+        else stopVoice();
+        return;
+      }
+
+      startSilentAudioFocus();
+      const consumedByResult = new Map();
+
+      try {
+        fallbackRec = new SR();
+        fallbackRec.lang = detectPoemLang(state.poem) === 'en' ? 'en-US' : 'ru-RU';
+        fallbackRec.continuous = true;
+        fallbackRec.interimResults = true;
+        fallbackRec.maxAlternatives = 1;
+
+        fallbackRec.onspeechstart = () => {
+          vuRing.style.opacity = '0.85';
+          vuRing.style.transform = 'scale(1.18)';
+        };
+
+        fallbackRec.onspeechend = () => {
+          vuRing.style.opacity = '0.2';
+          vuRing.style.transform = 'scale(0.98)';
+        };
+
+        fallbackRec.onresult = (event) => {
+          vuRing.style.opacity = '0.9';
+          vuRing.style.transform = 'scale(1.24)';
+          setTimeout(() => {
+            if (state.recording) {
+              vuRing.style.transform = 'scale(1.02)';
+            }
+          }, 120);
+
+          for (let r = event.resultIndex; r < event.results.length; r++) {
+            const alt = event.results[r][0];
+            if (!alt) continue;
+            const transcript = (alt.transcript || '').trim();
+            if (!transcript) continue;
+            const tokens = transcript.split(/\s+/).filter(Boolean);
+            const prev = consumedByResult.get(r) || 0;
+            if (tokens.length > prev) {
+              consumedByResult.set(r, tokens.length);
+              processSpokenTokens(tokens.slice(prev));
+            }
+          }
+        };
+
+        fallbackRec.onerror = (e) => {
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            stopVoice();
+          }
+        };
+
+        fallbackRec.onend = () => {
+          if (state.recording) {
+            fallbackTimer = setTimeout(() => {
+              if (state.recording) startInstantLocalSpeech();
+            }, 60);
+          }
+        };
+
+        fallbackRec.start();
+      } catch (_) {
+        if (state.dgKey.length >= 20) startDeepgramLive();
+        else stopVoice();
+      }
+    }
+
     function downsampleTo16k(buffer, inputRate) {
       if (inputRate === 16000) {
         const out = new Int16Array(buffer.length);
@@ -1450,14 +1555,8 @@
     async function startDeepgramLive() {
       try {
         micStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-            channelCount: 1
-          }
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
         });
-
         if (!state.recording) { stopVoice(); return; }
 
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -1465,11 +1564,10 @@
         if (audioCtx.state === 'suspended') await audioCtx.resume();
 
         const lang = detectPoemLang(state.poem);
-        const url = `wss://api.deepgram.com/v1/listen?model=nova-2&language=${lang}&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=false&smart_format=false&endpointing=80`;
+        const url = `wss://api.deepgram.com/v1/listen?model=nova-2&language=${lang}&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=false&smart_format=false&endpointing=60`;
 
         dgSocket = new WebSocket(url, ['token', state.dgKey]);
         dgSocket.binaryType = 'arraybuffer';
-
         let utteranceConsumed = 0;
 
         dgSocket.onopen = () => {
@@ -1480,7 +1578,6 @@
           scriptNode.onaudioprocess = (e) => {
             if (!state.recording) return;
             const input = e.inputBuffer.getChannelData(0);
-
             let sum = 0;
             for (let i = 0; i < input.length; i += 8) sum += input[i] * input[i];
             const rms = Math.sqrt(sum / (input.length / 8));
@@ -1489,14 +1586,12 @@
             vuRing.style.transform = `scale(${scale.toFixed(2)})`;
 
             if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
-              const pcm = downsampleTo16k(input, audioCtx.sampleRate);
-              dgSocket.send(pcm);
+              dgSocket.send(downsampleTo16k(input, audioCtx.sampleRate));
             }
           };
 
           source.connect(scriptNode);
           scriptNode.connect(audioCtx.destination);
-
           keepAliveTimer = setInterval(() => {
             if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
               dgSocket.send(JSON.stringify({ type: 'KeepAlive' }));
@@ -1510,79 +1605,24 @@
             const data = JSON.parse(msg.data);
             const alt = data.channel && data.channel.alternatives && data.channel.alternatives[0];
             if (!alt) return;
-
             const transcript = (alt.transcript || '').trim();
             if (!transcript) {
               if (data.is_final) utteranceConsumed = 0;
               return;
             }
-
             const tokens = transcript.split(/\s+/).filter(Boolean);
             if (tokens.length > utteranceConsumed) {
               const fresh = tokens.slice(utteranceConsumed);
               utteranceConsumed = tokens.length;
               processSpokenTokens(fresh);
             }
-
-            if (data.is_final) {
-              utteranceConsumed = 0;
-            }
+            if (data.is_final) utteranceConsumed = 0;
           } catch (_) {}
-        };
-
-        dgSocket.onerror = () => {
-          if (state.recording) {
-            stopVoice();
-            state.recording = true;
-            updateVoiceUI();
-            startFallbackSpeech();
-          }
         };
 
         dgSocket.onclose = () => {
           if (state.recording) stopVoice();
         };
-      } catch (_) {
-        stopVoice();
-      }
-    }
-
-    function startFallbackSpeech() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR || !state.recording) { stopVoice(); return; }
-
-      const consumedByResult = new Map();
-      try {
-        fallbackRec = new SR();
-        fallbackRec.lang = detectPoemLang(state.poem) === 'en' ? 'en-US' : 'ru-RU';
-        fallbackRec.continuous = true;
-        fallbackRec.interimResults = true;
-        fallbackRec.maxAlternatives = 1;
-
-        fallbackRec.onresult = (event) => {
-          for (let r = event.resultIndex; r < event.results.length; r++) {
-            const alt = event.results[r][0];
-            if (!alt) continue;
-            const transcript = (alt.transcript || '').trim();
-            if (!transcript) continue;
-            const tokens = transcript.split(/\s+/).filter(Boolean);
-            const prev = consumedByResult.get(r) || 0;
-            if (tokens.length > prev) {
-              consumedByResult.set(r, tokens.length);
-              processSpokenTokens(tokens.slice(prev));
-            }
-          }
-        };
-
-        fallbackRec.onend = () => {
-          if (state.recording) {
-            fallbackTimer = setTimeout(() => {
-              if (state.recording) startFallbackSpeech();
-            }, 120);
-          }
-        };
-
-        fallbackRec.start();
       } catch (_) {
         stopVoice();
       }
@@ -1596,11 +1636,8 @@
       updateVoiceUI();
       updateWordHighlight();
 
-      if (state.dgKey.length >= 20) {
-        startDeepgramLive();
-      } else {
-        startFallbackSpeech();
-      }
+      // Use instant on-device recognition first (zero VPN roundtrip latency), fallback to Deepgram
+      startInstantLocalSpeech();
     }
 
     let echoTimers = [];
@@ -1661,11 +1698,8 @@
           const centerX = rect.left + rect.width * 0.5;
           isHidden = centerX >= curtainEdgeX;
         }
-        if (isHidden) {
-          hiddenWords.push(i);
-        } else {
-          visibleWords.push(i);
-        }
+        if (isHidden) hiddenWords.push(i);
+        else visibleWords.push(i);
       }
 
       let elapsedMs = 0;
@@ -1706,9 +1740,10 @@
         elapsedMs += wordDur;
       });
 
+      const lineBreakPause = 420;
       const nextLineTimer = setTimeout(() => {
         if (state.echoPlaying) playNextEchoLine();
-      }, elapsedMs + 420);
+      }, elapsedMs + lineBreakPause);
       echoTimers.push(nextLineTimer);
     }
 
