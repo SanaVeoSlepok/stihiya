@@ -1547,4 +1547,324 @@
         if (audioCtx.state === 'suspended') await audioCtx.resume();
 
         const lang = detectPoemLang(state.poem);
-        const url
+        const url = `wss://api.deepgram.com/v1/listen?model=nova-2&language=${lang}&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=false&smart_format=false&endpointing=80`;
+
+        dgSocket = new WebSocket(url, ['token', state.dgKey]);
+        dgSocket.binaryType = 'arraybuffer';
+
+        let utteranceConsumed = 0;
+
+        dgSocket.onopen = () => {
+          if (!state.recording || !audioCtx || !micStream) return;
+          const source = audioCtx.createMediaStreamSource(micStream);
+          scriptNode = audioCtx.createScriptProcessor(1024, 1, 1);
+
+          scriptNode.onaudioprocess = (e) => {
+            if (!state.recording) return;
+            const input = e.inputBuffer.getChannelData(0);
+
+            let sum = 0;
+            for (let i = 0; i < input.length; i += 8) sum += input[i] * input[i];
+            const rms = Math.sqrt(sum / (input.length / 8));
+            const scale = 0.96 + Math.min(0.45, rms * 3.2);
+            vuRing.style.opacity = rms > 0.015 ? '0.85' : '0.15';
+            vuRing.style.transform = `scale(${scale.toFixed(2)})`;
+
+            if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
+              const pcm = downsampleTo16k(input, audioCtx.sampleRate);
+              dgSocket.send(pcm);
+            }
+          };
+
+          source.connect(scriptNode);
+          scriptNode.connect(audioCtx.destination);
+
+          keepAliveTimer = setInterval(() => {
+            if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
+              dgSocket.send(JSON.stringify({ type: 'KeepAlive' }));
+            }
+          }, 4000);
+        };
+
+        dgSocket.onmessage = (msg) => {
+          if (!state.recording) return;
+          try {
+            const data = JSON.parse(msg.data);
+            const alt = data.channel && data.channel.alternatives && data.channel.alternatives[0];
+            if (!alt) return;
+
+            const transcript = (alt.transcript || '').trim();
+            if (!transcript) {
+              if (data.is_final) utteranceConsumed = 0;
+              return;
+            }
+
+            const tokens = transcript.split(/\s+/).filter(Boolean);
+            if (tokens.length > utteranceConsumed) {
+              const fresh = tokens.slice(utteranceConsumed);
+              utteranceConsumed = tokens.length;
+              processSpokenTokens(fresh);
+            }
+
+            if (data.is_final) {
+              utteranceConsumed = 0;
+            }
+          } catch (_) {}
+        };
+
+        dgSocket.onerror = () => {
+          if (state.recording) {
+            stopVoice();
+            state.recording = true;
+            updateVoiceUI();
+            startFallbackSpeech();
+          }
+        };
+
+        dgSocket.onclose = () => {
+          if (state.recording) stopVoice();
+        };
+      } catch (_) {
+        stopVoice();
+      }
+    }
+
+    function startFallbackSpeech() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR || !state.recording) { stopVoice(); return; }
+
+      const consumedByResult = new Map();
+      try {
+        fallbackRec = new SR();
+        fallbackRec.lang = detectPoemLang(state.poem) === 'en' ? 'en-US' : 'ru-RU';
+        fallbackRec.continuous = true;
+        fallbackRec.interimResults = true;
+        fallbackRec.maxAlternatives = 1;
+
+        fallbackRec.onresult = (event) => {
+          for (let r = event.resultIndex; r < event.results.length; r++) {
+            const alt = event.results[r][0];
+            if (!alt) continue;
+            const transcript = (alt.transcript || '').trim();
+            if (!transcript) continue;
+            const tokens = transcript.split(/\s+/).filter(Boolean);
+            const prev = consumedByResult.get(r) || 0;
+            if (tokens.length > prev) {
+              consumedByResult.set(r, tokens.length);
+              processSpokenTokens(tokens.slice(prev));
+            }
+          }
+        };
+
+        fallbackRec.onend = () => {
+          if (state.recording) {
+            fallbackTimer = setTimeout(() => {
+              if (state.recording) startFallbackSpeech();
+            }, 120);
+          }
+        };
+
+        fallbackRec.start();
+      } catch (_) {
+        stopVoice();
+      }
+    }
+
+    function startVoice() {
+      if (state.recording) return;
+      stopEcho();
+      state.recording = true;
+      if (state.spokenCount >= normWords.length) state.spokenCount = 0;
+      updateVoiceUI();
+      updateWordHighlight();
+
+      if (state.dgKey.length >= 20) {
+        startDeepgramLive();
+      } else {
+        startFallbackSpeech();
+      }
+    }
+
+    // =========================================================================
+    // SMOOTH PHRASE-BY-PHRASE ECHO-PLAYBACK (No choppy word-by-word cutting)
+    // =========================================================================
+    let echoTimers = [];
+
+    function pickBestVoice(langPrefix) {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const matching = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(langPrefix));
+      if (!matching.length) return null;
+
+      // Prefer natural/neural/male voices over robotic default female synthesizer
+      const preferred = matching.find(v => /dmitry|pavel|maxim|yuri|aleksandr|google|natural|neural|online/i.test(v.name));
+      return preferred || matching[0];
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    function clearEchoTimers() {
+      echoTimers.forEach(t => clearTimeout(t));
+      echoTimers = [];
+    }
+
+    function stopEcho() {
+      state.echoPlaying = false;
+      clearEchoTimers();
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      updateVoiceUI();
+    }
+
+    function playNextEchoLine() {
+      if (!state.echoPlaying) return;
+      if (state.spokenCount >= normWords.length) {
+        stopEcho();
+        return;
+      }
+
+      const startIdx = state.spokenCount;
+      const currentLine = wordLines[startIdx];
+      let endIdx = startIdx;
+      while (endIdx + 1 < normWords.length && wordLines[endIdx + 1] === currentLine) {
+        endIdx++;
+      }
+
+      const w = appEl.clientWidth || window.innerWidth || 390;
+      const curtainEdgeX = (1 - state.curtainRatio) * w;
+
+      const visibleWords = [];
+      const hiddenWords = [];
+
+      for (let i = startIdx; i <= endIdx; i++) {
+        const el = wordEls[i];
+        let isHidden = false;
+        if (el && state.curtainRatio > 0.12) {
+          const rect = el.getBoundingClientRect();
+          const centerX = rect.left + rect.width * 0.5;
+          isHidden = centerX >= curtainEdgeX;
+        }
+        if (isHidden) {
+          hiddenWords.push(i);
+        } else {
+          visibleWords.push(i);
+        }
+      }
+
+      // 1. Speak the entire visible portion of the line as one smooth, connected phrase
+      let elapsedMs = 0;
+      if (visibleWords.length > 0) {
+        const phraseText = visibleWords.map(i => wordEls[i].textContent).join(' ');
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const langPrefix = detectPoemLang(state.poem);
+            const utter = new SpeechSynthesisUtterance(phraseText);
+            utter.lang = langPrefix === 'en' ? 'en-US' : 'ru-RU';
+            const voice = pickBestVoice(langPrefix);
+            if (voice) utter.voice = voice;
+            utter.rate = 0.92;
+            utter.pitch = 0.92;
+            window.speechSynthesis.speak(utter);
+          } catch (_) {}
+        }
+
+        visibleWords.forEach((wordIdx) => {
+          const wordLen = Math.max(3, normWords[wordIdx].length);
+          const wordDur = 230 + wordLen * 42;
+          const t = setTimeout(() => {
+            if (state.echoPlaying) setSpokenCount(wordIdx + 1);
+          }, elapsedMs);
+          echoTimers.push(t);
+          elapsedMs += wordDur;
+        });
+      }
+
+      // 2. Keep silent on curtain-covered words so user completes them, advancing highlight at natural pace
+      hiddenWords.forEach((wordIdx) => {
+        const wordLen = Math.max(3, normWords[wordIdx].length);
+        const wordDur = 290 + wordLen * 48;
+        const t = setTimeout(() => {
+          if (state.echoPlaying) setSpokenCount(wordIdx + 1);
+        }, elapsedMs);
+        echoTimers.push(t);
+        elapsedMs += wordDur;
+      });
+
+      // 3. Natural poetic breath pause at the end of the line, then move to next line
+      const lineBreakPause = 420;
+      const nextLineTimer = setTimeout(() => {
+        if (state.echoPlaying) playNextEchoLine();
+      }, elapsedMs + lineBreakPause);
+      echoTimers.push(nextLineTimer);
+    }
+
+    echoBtn.onclick = () => {
+      if (state.echoPlaying) {
+        stopEcho();
+      } else {
+        stopVoice();
+        if (state.spokenCount >= normWords.length) state.spokenCount = 0;
+        state.echoPlaying = true;
+        updateVoiceUI();
+        playNextEchoLine();
+      }
+    };
+
+    resetBtn.onclick = () => {
+      stopVoice();
+      stopEcho();
+      setSpokenCount(0);
+      scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // Telegram-style Hold & Slide-to-Lock Mic Button
+    const micDrag = { holding: false, startX: 0 };
+    micBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      try { micBtn.setPointerCapture(e.pointerId); } catch (_) {}
+      if (state.locked) { stopVoice(); return; }
+      micDrag.holding = true;
+      micDrag.startX = e.clientX;
+      startVoice();
+    });
+
+    micBtn.addEventListener('pointermove', (e) => {
+      e.stopPropagation();
+      if (!micDrag.holding || state.locked) return;
+      const dx = Math.max(0, Math.min(84, e.clientX - micDrag.startX));
+      micBtn.style.transform = `translate3d(${dx}px, 0, 0)`;
+      if (dx >= 68) {
+        state.locked = true;
+        micDrag.holding = false;
+        micBtn.style.transform = 'translate3d(0,0,0)';
+        updateVoiceUI();
+      }
+    });
+
+    const endMicHold = (e) => {
+      e.stopPropagation();
+      if (!micDrag.holding) return;
+      micDrag.holding = false;
+      micBtn.style.transform = 'translate3d(0,0,0)';
+      if (!state.locked) stopVoice();
+    };
+    micBtn.addEventListener('pointerup', endMicHold);
+    micBtn.addEventListener('pointercancel', endMicHold);
+
+    window.addEventListener('resize', () => applyCurtains(false));
+
+    // Init
+    renderPoem();
+    applyStyles();
+    applyCurtains(false);
+    updateVoiceUI();
+    triggerTulleHUD();
+    triggerCurtainHUD();
+  </script>
+</body>
+</html>
