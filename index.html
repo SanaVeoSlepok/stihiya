@@ -135,11 +135,32 @@
     }
 
     .vowel-char {
-      transition: opacity 0.14s ease;
+      position: relative;
+      display: inline-block;
     }
 
-    .word.skeleton-on .vowel-char {
-      opacity: 0.08;
+    .vowel-char.masked {
+      color: transparent !important;
+      text-shadow: none !important;
+    }
+
+    .vowel-char.masked::after {
+      content: '·';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      text-align: center;
+      color: rgba(252, 246, 186, 0.55);
+      pointer-events: none;
+    }
+
+    .word.passed .vowel-char.masked::after {
+      color: rgba(243, 198, 79, 0.65);
+    }
+
+    .word.missed .vowel-char.masked::after {
+      color: rgba(226, 141, 141, 0.65);
     }
 
     /* Editor */
@@ -993,6 +1014,8 @@
 
     let wordEls = [];
     let normWords = [];
+    let vowelNodes = [];
+    let lastTulleEdgeX = -1;
     let tulleHideTimer = null;
     let curtainHideTimer = null;
 
@@ -1057,24 +1080,49 @@
     }
 
     function buildWordHTML(wordText) {
-      return wordText.replace(/([аеёиоуыэюяaeiouy]+)/gi, '<span class="vowel-char">$1</span>');
+      return wordText.replace(/([аеёиоуыэюяaeiouy])/gi, '<span class="vowel-char">$1</span>');
     }
 
-    function updateSkeletonMask() {
-      if (!wordEls.length) return;
+    function measureVowelPositions() {
+      vowelNodes = [];
+      if (state.menuOpen) return;
+      const spans = poemDisplay.querySelectorAll('.vowel-char');
+      for (let i = 0; i < spans.length; i++) {
+        const el = spans[i];
+        const rect = el.getBoundingClientRect();
+        vowelNodes.push({
+          el,
+          centerX: rect.left + rect.width * 0.5,
+          masked: false
+        });
+      }
+      lastTulleEdgeX = -1;
+    }
+
+    function updateSkeletonMask(force = false) {
+      if (!vowelNodes.length) return;
       if (!state.skeletonMode || state.menuOpen) {
-        for (let i = 0; i < wordEls.length; i++) {
-          wordEls[i].classList.remove('skeleton-on');
+        for (let i = 0; i < vowelNodes.length; i++) {
+          if (vowelNodes[i].masked) {
+            vowelNodes[i].el.classList.remove('masked');
+            vowelNodes[i].masked = false;
+          }
         }
+        lastTulleEdgeX = -1;
         return;
       }
       const w = appEl.clientWidth || window.innerWidth || 390;
-      const tulleEdgeX = (1 - state.tulleRatio) * w;
-      for (let i = 0; i < wordEls.length; i++) {
-        const el = wordEls[i];
-        const rect = el.getBoundingClientRect();
-        const wordCenterX = rect.left + rect.width * 0.5;
-        el.classList.toggle('skeleton-on', wordCenterX >= tulleEdgeX);
+      const tulleEdgeX = Math.round((1 - state.tulleRatio) * w);
+      if (!force && tulleEdgeX === lastTulleEdgeX) return;
+      lastTulleEdgeX = tulleEdgeX;
+
+      for (let i = 0; i < vowelNodes.length; i++) {
+        const item = vowelNodes[i];
+        const shouldMask = item.centerX >= tulleEdgeX;
+        if (shouldMask !== item.masked) {
+          item.el.classList.toggle('masked', shouldMask);
+          item.masked = shouldMask;
+        }
       }
     }
 
@@ -1106,7 +1154,10 @@
         }
       }
       updateWordHighlight();
-      updateSkeletonMask();
+      requestAnimationFrame(() => {
+        measureVowelPositions();
+        updateSkeletonMask(true);
+      });
     }
 
     function updateWordHighlight() {
@@ -1157,7 +1208,7 @@
       document.querySelectorAll('.diamond').forEach(el => {
         el.classList.toggle('active', el.dataset.id === state.fabricId);
       });
-      updateSkeletonMask();
+      updateSkeletonMask(true);
     }
 
     function applyCurtains(animate = false) {
@@ -1177,7 +1228,7 @@
         fabricList.classList.remove('visible');
         clearTimeout(curtainHideTimer);
       }
-      updateSkeletonMask();
+      updateSkeletonMask(false);
     }
 
     // Build Background Dock & Fabric Diamonds
@@ -1241,7 +1292,11 @@
         applyCurtains(true);
         triggerTulleHUD();
         triggerCurtainHUD();
-        requestAnimationFrame(() => { scrollContainer.scrollTop = savedScroll; });
+        requestAnimationFrame(() => {
+          scrollContainer.scrollTop = savedScroll;
+          measureVowelPositions();
+          updateSkeletonMask(true);
+        });
       }
     };
 
@@ -1258,6 +1313,10 @@
       state.fontSize = Math.max(14, Math.min(34, val));
       localStorage.setItem('stihiya_font', state.fontSize);
       applyStyles();
+      requestAnimationFrame(() => {
+        measureVowelPositions();
+        updateSkeletonMask(true);
+      });
     }
     document.getElementById('fontMinus').onclick = () => setFont(state.fontSize - 1);
     document.getElementById('fontPlus').onclick = () => setFont(state.fontSize + 1);
@@ -1277,6 +1336,7 @@
       e.stopPropagation();
       state.skeletonMode = !state.skeletonMode;
       localStorage.setItem('stihiya_skeleton', state.skeletonMode ? '1' : '0');
+      if (state.skeletonMode && !vowelNodes.length) measureVowelPositions();
       applyStyles();
       triggerTulleHUD();
     };
@@ -1580,7 +1640,10 @@
     micBtn.addEventListener('pointerup', endMicHold);
     micBtn.addEventListener('pointercancel', endMicHold);
 
-    window.addEventListener('resize', () => applyCurtains(false));
+    window.addEventListener('resize', () => {
+      measureVowelPositions();
+      applyCurtains(false);
+    });
 
     // Init
     renderPoem();
