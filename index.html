@@ -134,6 +134,14 @@
       text-shadow: 0 0 16px rgba(255, 224, 85, 0.85);
     }
 
+    .vowel-char {
+      transition: opacity 0.14s ease;
+    }
+
+    .word.skeleton-on .vowel-char {
+      opacity: 0.08;
+    }
+
     /* Editor */
     .editor-wrap {
       display: none;
@@ -289,12 +297,25 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .blur-btn:active {
       transform: scale(0.88);
       background: rgba(252, 246, 186, 0.24);
+    }
+
+    .skeleton-btn {
+      margin-top: 2px;
+      border-color: rgba(252, 246, 186, 0.25);
+      color: rgba(252, 246, 186, 0.72);
+    }
+
+    .skeleton-btn.active {
+      background: linear-gradient(135deg, rgba(248, 212, 99, 0.32), rgba(217, 167, 46, 0.22));
+      border-color: var(--gold-light);
+      color: var(--gold-light);
+      box-shadow: 0 0 12px rgba(245, 196, 56, 0.55);
     }
 
     .blur-slider-wrap {
@@ -756,6 +777,15 @@
             <input type="range" class="blur-slider" id="blurSlider" min="0" max="20" value="12" />
           </div>
           <button class="blur-btn" id="blurMinus" title="Уменьшить размытие">−</button>
+          <button class="blur-btn skeleton-btn" id="skeletonBtn" title="Скелет согласных под тюлью" aria-label="Скелет согласных">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+              <circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+              <path d="M8 20v-2a2 2 0 0 1-2-2v-3a6 6 0 0 1 12 0v3a2 2 0 0 1-2 2v2"/>
+              <line x1="10" y1="18" x2="10" y2="20"/>
+              <line x1="14" y1="18" x2="14" y2="20"/>
+            </svg>
+          </button>
         </div>
         <div class="pill-panel fabric-panel" id="fabricList"></div>
       </div>
@@ -920,6 +950,7 @@
       bgId: localStorage.getItem('stihiya_bg') || 'midnight',
       fabricId: localStorage.getItem('stihiya_fabric') || 'obsidian',
       tulleBlur: Number(localStorage.getItem('stihiya_blur') || 12),
+      skeletonMode: localStorage.getItem('stihiya_skeleton') === '1',
       tulleRatio: 0.78,
       curtainRatio: 0.24,
       menuOpen: false,
@@ -948,6 +979,7 @@
     const rightControls = document.getElementById('rightControls');
     const tullePanel = document.getElementById('tullePanel');
     const blurSlider = document.getElementById('blurSlider');
+    const skeletonBtn = document.getElementById('skeletonBtn');
     const fabricList = document.getElementById('fabricList');
     const voiceControls = document.getElementById('voiceControls');
     const modeDemo = document.getElementById('modeDemo');
@@ -1024,6 +1056,28 @@
       return 1 - dist / Math.max(target.length, spoken.length) >= 0.70;
     }
 
+    function buildWordHTML(wordText) {
+      return wordText.replace(/([аеёиоуыэюяaeiouy]+)/gi, '<span class="vowel-char">$1</span>');
+    }
+
+    function updateSkeletonMask() {
+      if (!wordEls.length) return;
+      if (!state.skeletonMode || state.menuOpen) {
+        for (let i = 0; i < wordEls.length; i++) {
+          wordEls[i].classList.remove('skeleton-on');
+        }
+        return;
+      }
+      const w = appEl.clientWidth || window.innerWidth || 390;
+      const tulleEdgeX = (1 - state.tulleRatio) * w;
+      for (let i = 0; i < wordEls.length; i++) {
+        const el = wordEls[i];
+        const rect = el.getBoundingClientRect();
+        const wordCenterX = rect.left + rect.width * 0.5;
+        el.classList.toggle('skeleton-on', wordCenterX >= tulleEdgeX);
+      }
+    }
+
     function renderPoem() {
       poemDisplay.innerHTML = '';
       wordEls = [];
@@ -1035,7 +1089,7 @@
         const norm = normalizeWord(part);
         if (norm.length > 0) {
           const span = document.createElement('span');
-          span.textContent = part;
+          span.innerHTML = buildWordHTML(part);
           span.className = 'word';
           const idx = wIdx;
           span.addEventListener('click', (e) => {
@@ -1052,6 +1106,7 @@
         }
       }
       updateWordHighlight();
+      updateSkeletonMask();
     }
 
     function updateWordHighlight() {
@@ -1094,6 +1149,7 @@
       fontSlider.value = state.fontSize;
       fontVal.textContent = `${state.fontSize}px`;
       blurSlider.value = state.tulleBlur;
+      skeletonBtn.classList.toggle('active', state.skeletonMode);
 
       document.querySelectorAll('.bg-thumb').forEach(el => {
         el.classList.toggle('selected', el.dataset.id === state.bgId);
@@ -1101,6 +1157,7 @@
       document.querySelectorAll('.diamond').forEach(el => {
         el.classList.toggle('active', el.dataset.id === state.fabricId);
       });
+      updateSkeletonMask();
     }
 
     function applyCurtains(animate = false) {
@@ -1120,6 +1177,7 @@
         fabricList.classList.remove('visible');
         clearTimeout(curtainHideTimer);
       }
+      updateSkeletonMask();
     }
 
     // Build Background Dock & Fabric Diamonds
@@ -1214,6 +1272,14 @@
     document.getElementById('blurPlus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur + 2); };
     document.getElementById('blurMinus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur - 2); };
     blurSlider.oninput = (e) => { e.stopPropagation(); setBlur(Number(e.target.value)); };
+
+    skeletonBtn.onclick = (e) => {
+      e.stopPropagation();
+      state.skeletonMode = !state.skeletonMode;
+      localStorage.setItem('stihiya_skeleton', state.skeletonMode ? '1' : '0');
+      applyStyles();
+      triggerTulleHUD();
+    };
 
     // Smooth Mobile & Desktop Gestures
     const gesture = {
