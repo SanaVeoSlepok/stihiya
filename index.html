@@ -45,27 +45,20 @@
       width: 100%;
       height: 100dvh;
       overflow: hidden;
+      background: radial-gradient(circle at 25% 20%, #1c2742 0%, #0d121f 55%, #06080d 100%);
       transition: background 0.45s ease;
     }
 
-    /* Golden Cornice */
     .cornice {
       position: relative;
       z-index: 45;
       width: 100%;
       height: calc(22px + env(safe-area-inset-top, 0px));
       padding-top: env(safe-area-inset-top, 0px);
-      background: linear-gradient(
-        180deg,
-        #b88928 0%,
-        #fcf6ba 28%,
-        #d4af37 62%,
-        #7a5710 100%
-      );
+      background: linear-gradient(180deg, #b88928 0%, #fcf6ba 28%, #d4af37 62%, #7a5710 100%);
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.78), inset 0 1px 1px rgba(255, 255, 255, 0.65);
     }
 
-    /* Stage */
     .stage {
       position: relative;
       width: 100%;
@@ -100,6 +93,7 @@
       word-break: break-word;
       letter-spacing: 0.018em;
       line-height: 1.72;
+      font-size: 20px;
     }
 
     .word {
@@ -109,9 +103,7 @@
       border-radius: 4px;
     }
 
-    .word.passed {
-      color: #f3c64f;
-    }
+    .word.passed { color: #f3c64f; }
 
     .word.current {
       color: #fff08a;
@@ -119,7 +111,6 @@
       text-shadow: 0 0 16px rgba(255, 224, 85, 0.9);
     }
 
-    /* Editor */
     .editor-wrap {
       display: none;
       width: 100%;
@@ -129,9 +120,7 @@
       touch-action: auto;
     }
 
-    .editor-wrap.active {
-      display: flex;
-    }
+    .editor-wrap.active { display: flex; }
 
     .editor-inner {
       max-width: 540px;
@@ -166,7 +155,7 @@
       box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
     }
 
-    /* Tulle Layer (z-index: 20) */
+    /* Safe default CSS offsets so curtains never block screen on load */
     .tulle-layer {
       pointer-events: none;
       position: fixed;
@@ -175,11 +164,10 @@
       left: 0;
       width: 100%;
       z-index: 20;
-      background: linear-gradient(
-        90deg,
-        rgba(18, 24, 38, 0.42) 0%,
-        rgba(12, 17, 28, 0.34) 100%
-      );
+      transform: translate3d(22%, 0, 0);
+      background: linear-gradient(90deg, rgba(18, 24, 38, 0.42) 0%, rgba(12, 17, 28, 0.34) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-left: 1px solid rgba(252, 246, 186, 0.32);
       box-shadow: -6px 0 22px rgba(0, 0, 0, 0.35);
       will-change: transform;
@@ -197,7 +185,6 @@
       );
     }
 
-    /* Heavy Curtain Layer (z-index: 30) */
     .curtain-layer {
       pointer-events: none;
       position: fixed;
@@ -206,6 +193,9 @@
       left: 0;
       width: 100%;
       z-index: 30;
+      transform: translate3d(76%, 0, 0);
+      background-color: #111318;
+      border-left: 2px solid #d4af37;
       box-shadow: -14px 0 38px rgba(0, 0, 0, 0.82), inset 10px 0 24px rgba(0, 0, 0, 0.45);
       will-change: transform;
     }
@@ -221,7 +211,6 @@
       );
     }
 
-    /* Right-side Auto-Hide Controls (z-index: 36) */
     .right-controls {
       position: fixed;
       right: 12px;
@@ -350,7 +339,6 @@
       transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Fingerprint touch indicator */
     .fingerprint {
       pointer-events: none;
       position: fixed;
@@ -371,7 +359,6 @@
       will-change: transform, opacity;
     }
 
-    /* Top-left + / x button */
     .menu-btn {
       position: fixed;
       top: calc(34px + env(safe-area-inset-top, 0px));
@@ -393,9 +380,7 @@
       transition: background 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
     }
 
-    .menu-btn:active {
-      transform: scale(0.92);
-    }
+    .menu-btn:active { transform: scale(0.92); }
 
     .menu-btn.open {
       background: rgba(220, 58, 58, 0.9);
@@ -403,15 +388,9 @@
       color: #ffffff;
     }
 
-    .menu-btn svg {
-      transition: transform 0.3s ease;
-    }
+    .menu-btn svg { transition: transform 0.3s ease; }
+    .menu-btn.open svg { transform: rotate(45deg); }
 
-    .menu-btn.open svg {
-      transform: rotate(45deg);
-    }
-
-    /* Top Font Bar */
     .font-bar {
       display: none;
       position: fixed;
@@ -431,11 +410,8 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
     }
 
-    .font-bar.active {
-      display: flex;
-    }
+    .font-bar.active { display: flex; }
 
-    /* API Key Pill Bar (icon-only, right under font bar) */
     .key-bar {
       display: none;
       position: fixed;
@@ -457,13 +433,8 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
     }
 
-    .key-bar.active {
-      display: flex;
-    }
-
-    .key-bar.connected {
-      border-color: rgba(110, 231, 160, 0.55);
-    }
+    .key-bar.active { display: flex; }
+    .key-bar.connected { border-color: rgba(110, 231, 160, 0.55); }
 
     .key-icon {
       color: var(--gold-light);
@@ -473,9 +444,7 @@
       flex-shrink: 0;
     }
 
-    .key-bar.connected .key-icon {
-      color: #6ee7a0;
-    }
+    .key-bar.connected .key-icon { color: #6ee7a0; }
 
     .key-input {
       flex: 1;
@@ -490,9 +459,7 @@
       touch-action: auto;
     }
 
-    .key-input::placeholder {
-      color: rgba(255, 255, 255, 0.35);
-    }
+    .key-input::placeholder { color: rgba(255, 255, 255, 0.35); }
 
     .key-dot {
       width: 8px;
@@ -522,9 +489,7 @@
       flex-shrink: 0;
     }
 
-    .circle-mini-btn:active {
-      transform: scale(0.9);
-    }
+    .circle-mini-btn:active { transform: scale(0.9); }
 
     .font-slider {
       -webkit-appearance: none;
@@ -555,7 +520,6 @@
       text-align: right;
     }
 
-    /* Bottom Background Dock (icon-only swatches) */
     .bg-dock {
       display: none;
       position: fixed;
@@ -567,9 +531,7 @@
       background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.65), transparent);
     }
 
-    .bg-dock.active {
-      display: block;
-    }
+    .bg-dock.active { display: block; }
 
     .bg-dock-inner {
       max-width: 440px;
@@ -601,7 +563,6 @@
       box-shadow: 0 0 16px rgba(252, 246, 186, 0.45);
     }
 
-    /* Bottom-left Icon-Only Controls */
     .voice-controls {
       position: fixed;
       left: 16px;
@@ -636,9 +597,7 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
     }
 
-    .swipe-track.visible {
-      display: flex;
-    }
+    .swipe-track.visible { display: flex; }
 
     .mic-btn {
       position: relative;
@@ -673,7 +632,6 @@
       50% { box-shadow: 0 0 34px rgba(255, 228, 110, 1); }
     }
 
-    /* Live Audio Level Ring inside Mic Button */
     .vu-ring {
       position: absolute;
       inset: -6px;
@@ -702,9 +660,7 @@
       transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
     }
 
-    .round-icon-btn:active {
-      transform: scale(0.92);
-    }
+    .round-icon-btn:active { transform: scale(0.92); }
 
     .round-icon-btn.active {
       background: linear-gradient(135deg, #f8d463, #d9a72e);
@@ -712,17 +668,9 @@
       color: #140f03;
     }
 
-    .reset-btn {
-      display: none;
-    }
-
-    .reset-btn.visible {
-      display: flex;
-    }
-
-    .hidden {
-      display: none !important;
-    }
+    .reset-btn { display: none; }
+    .reset-btn.visible { display: flex; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -742,17 +690,14 @@
         </div>
       </div>
 
-      <!-- Tulle Layer (z-index: 20) -->
       <div class="tulle-layer" id="tulleLayer">
         <div class="tulle-folds"></div>
       </div>
 
-      <!-- Heavy Curtain Layer (z-index: 30) -->
       <div class="curtain-layer" id="curtainLayer">
         <div class="curtain-folds"></div>
       </div>
 
-      <!-- Right-side Auto-Hide Controls (z-index: 36) -->
       <div class="right-controls" id="rightControls" data-ui="1">
         <div class="pill-panel" id="tullePanel">
           <button class="blur-btn" id="blurPlus">+</button>
@@ -779,7 +724,6 @@
       </div>
     </div>
 
-    <!-- Top-Left Toggle (+ <-> x) -->
     <button class="menu-btn" id="menuBtn" data-ui="1" aria-label="Menu">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
         <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -787,7 +731,6 @@
       </svg>
     </button>
 
-    <!-- Font Size Bar -->
     <div class="font-bar" id="fontBar" data-ui="1">
       <button class="circle-mini-btn" id="fontMinus">−</button>
       <input type="range" class="font-slider" id="fontSlider" min="14" max="34" value="20" />
@@ -795,7 +738,6 @@
       <span class="font-val" id="fontVal">20</span>
     </div>
 
-    <!-- Deepgram API Key Bar (icon-only) -->
     <div class="key-bar" id="keyBar" data-ui="1">
       <div class="key-icon">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -808,12 +750,10 @@
       <div class="key-dot" id="keyDot"></div>
     </div>
 
-    <!-- Background Picker Dock -->
     <div class="bg-dock" id="bgDock" data-ui="1">
       <div class="bg-dock-inner" id="bgDockInner"></div>
     </div>
 
-    <!-- Bottom-left Icon-Only Controls -->
     <div class="voice-controls" id="voiceControls" data-ui="1">
       <div class="mic-row">
         <div class="swipe-track" id="swipeTrack">
@@ -835,14 +775,12 @@
           </svg>
         </button>
 
-        <!-- Reference Echo-Playback Button (Play / Pause) -->
         <button class="round-icon-btn" id="echoBtn" aria-label="Play">
           <svg id="echoIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="6 4 20 12 6 20 6 4"/>
           </svg>
         </button>
 
-        <!-- Reset Progress Button -->
         <button class="round-icon-btn reset-btn" id="resetBtn" aria-label="Reset">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
@@ -854,86 +792,88 @@
   </div>
 
   <script>
-    const DEFAULT_POEM = `В стране Ксанад благословенной
-Дворец построил Кубла Хан,
-Где Альф бежит, поток священный,
-Сквозь мглу пещер гигантских, пенный,
-Впадает в сонный океан.
-
-На десять миль оградой стен и башен
-Оазис плодородный окружен,
-Садами и ручьями он украшен.
-В нем фимиам цветы струят сквозь сон,
-И древний лес, роскошен и печален,
-Блистает там воздушностью прогалин.
-
-Но между кедров, полных тишиной,
-Расщелина по склону ниспадала.
-О, никогда под бледною луной
-Так пышен не был тот уют лесной,
-
-Где женщина о демоне рыдала.
-Пленительное место! Из него,
-В кипенье беспрерывного волненья,
-Земля, как бы не в силах своего
-Сдержать неумолимого мученья,
-Роняла вниз обломки, точно звенья
-Тяжелой цепи: между этих скал,
-Где камень с камнем бешено плясал,
-Рождалося внезапное теченье,
-Поток священный быстро воды мчал,
-И на пять миль, изгибами излучин,
-Поток бежал, пронзив лесной туман,
-И вдруг, как бы усилием замучен,
-Сквозь мглу пещер, где мрак от влаги звучен,
-В безжизненный впадал он океан.
-И из пещер, где человек не мерял
-Ни призрачный объем, ни глубину,
-Рождались крики: вняв им, Кубла верил,
-Что возвещают праотцы войну.
-
-И тень чертогов наслажденья
-Плыла по глади влажных сфер,
-И стройный гул вставал от пенья,
-И странно-слитен был размер
-В напеве влаги и пещер.
-Какое странное виденье --
-Дворец любви и наслажденья
-Меж вечных льдов и влажных сфер.
-
-Стройно-звучные напевы
-Раз услышал я во сне,
-Абиссинской нежной девы,
-Певшей в ясной тишине,
-Под созвучья гуслей сонных,
-Многопевных, многозвонных,
-Ливших зов струны к струне.
-О, когда б я вспомнил взоры
-Девы, певшей мне во сне
-О Горе святой Аборы,
-Дух мой вспыхнул бы в огне,
-Все возможно было б мне.
-В полнозвучные размеры
-Заключить тогда б я мог
-Эти льдистые пещеры,
-Этот солнечный чертог
-
-Их все бы ясно увидали
-Над зыбью, полной звонов, дали,
-И крик пронесся б, как гроза:
-Сюда, скорей сюда, глядите,
-О, как горят его глаза!
-Пред песнопевцем взор склоните,
-И этой грезы слыша звон,
-Сомкнемся тесным хороводом,
-Затем что он воскормлен медом
-И млеком рая напоен!`;
+    const DEFAULT_POEM = [
+      'В стране Ксанад благословенной',
+      'Дворец построил Кубла Хан,',
+      'Где Альф бежит, поток священный,',
+      'Сквозь мглу пещер гигантских, пенный,',
+      'Впадает в сонный океан.',
+      '',
+      'На десять миль оградой стен и башен',
+      'Оазис плодородный окружен,',
+      'Садами и ручьями он украшен.',
+      'В нем фимиам цветы струят сквозь сон,',
+      'И древний лес, роскошен и печален,',
+      'Блистает там воздушностью прогалин.',
+      '',
+      'Но между кедров, полных тишиной,',
+      'Расщелина по склону ниспадала.',
+      'О, никогда под бледною луной',
+      'Так пышен не был тот уют лесной,',
+      '',
+      'Где женщина о демоне рыдала.',
+      'Пленительное место! Из него,',
+      'В кипенье беспрерывного волненья,',
+      'Земля, как бы не в силах своего',
+      'Сдержать неумолимого мученья,',
+      'Роняла вниз обломки, точно звенья',
+      'Тяжелой цепи: между этих скал,',
+      'Где камень с камнем бешено плясал,',
+      'Рождалося внезапное теченье,',
+      'Поток священный быстро воды мчал,',
+      'И на пять миль, изгибами излучин,',
+      'Поток бежал, пронзив лесной туман,',
+      'И вдруг, как бы усилием замучен,',
+      'Сквозь мглу пещер, где мрак от влаги звучен,',
+      'В безжизненный впадал он океан.',
+      'И из пещер, где человек не мерял',
+      'Ни призрачный объем, ни глубину,',
+      'Рождались крики: вняв им, Кубла верил,',
+      'Что возвещают праотцы войну.',
+      '',
+      'И тень чертогов наслажденья',
+      'Плыла по глади влажных сфер,',
+      'И стройный гул вставал от пенья,',
+      'И странно-слитен был размер',
+      'В напеве влаги и пещер.',
+      'Какое странное виденье --',
+      'Дворец любви и наслажденья',
+      'Меж вечных льдов и влажных сфер.',
+      '',
+      'Стройно-звучные напевы',
+      'Раз услышал я во сне,',
+      'Абиссинской нежной девы,',
+      'Певшей в ясной тишине,',
+      'Под созвучья гуслей сонных,',
+      'Многопевных, многозвонных,',
+      'Ливших зов струны к струне.',
+      'О, когда б я вспомнил взоры',
+      'Девы, певшей мне во сне',
+      'О Горе святой Аборы,',
+      'Дух мой вспыхнул бы в огне,',
+      'Все возможно было б мне.',
+      'В полнозвучные размеры',
+      'Заключить тогда б я мог',
+      'Эти льдистые пещеры,',
+      'Этот солнечный чертог',
+      '',
+      'Их все бы ясно увидали',
+      'Над зыбью, полной звонов, дали,',
+      'И крик пронесся б, как гроза:',
+      'Сюда, скорей сюда, глядите,',
+      'О, как горят его глаза!',
+      'Пред песнопевцем взор склоните,',
+      'И этой грезы слыша звон,',
+      'Сомкнемся тесным хороводом,',
+      'Затем что он воскормлен медом',
+      'И млеком рая напоен!'
+    ].join('\n');
 
     const BACKGROUNDS = [
       { id: 'midnight', bg: 'radial-gradient(circle at 25% 20%, #1c2742 0%, #0d121f 55%, #06080d 100%)', thumb: 'linear-gradient(135deg, #1e2a4a 0%, #090d16 100%)' },
       { id: 'mountain', bg: 'linear-gradient(180deg, #1d3244 0%, #2c4a52 42%, #142229 75%, #090e12 100%)', thumb: 'linear-gradient(180deg, #27445c 0%, #111d24 100%)' },
       { id: 'forest', bg: 'radial-gradient(circle at 70% 25%, #263d29 0%, #132117 50%, #070d09 100%)', thumb: 'linear-gradient(135deg, #2b4730 0%, #0b140d 100%)' },
-      { id: 'cosmos', bg: 'radial-gradient(circle at 50% 50%, #121524 0%, #050609 100%)', thumb: 'radial-gradient(circle at 30% 30%, #1b2038 0%, #050609 100%)' },
+      { id: 'cosmos', bg: 'radial-gradient(circle at 50% 50%, #121524 0%, #050609 100%)', thumb: 'radial-gradient(circle at 30% 30%, #1b2038 0%, #050609 100%)' }
     ];
 
     const FABRICS = [
@@ -942,7 +882,7 @@
       { id: 'emerald', color: '#0d291f', edge: '#d4af37' },
       { id: 'sapphire', color: '#0f1d38', edge: '#f0cb63' },
       { id: 'plum', color: '#241230', edge: '#d4af37' },
-      { id: 'bronze', color: '#291c12', edge: '#e8c05a' },
+      { id: 'bronze', color: '#291c12', edge: '#e8c05a' }
     ];
 
     const state = {
@@ -958,7 +898,7 @@
       spokenCount: 0,
       recording: false,
       locked: false,
-      echoPlaying: false,
+      echoPlaying: false
     };
 
     const appEl = document.getElementById('app');
@@ -1065,27 +1005,18 @@
     function isWordMatch(target, spoken) {
       if (!target || !spoken) return false;
       if (target === spoken) return true;
-
-      // Short prepositions/conjunctions ("и", "в", "на", "с", "к", "о", "по")
       if (target.length <= 2 || spoken.length <= 2) {
         return target === spoken || (target.length === 2 && spoken.length === 2 && phoneticKey(target) === phoneticKey(spoken));
       }
-
-      // Root/prefix match
       const minLen = Math.min(target.length, spoken.length);
       if (minLen >= 4) {
         const stemLen = Math.min(4, minLen - 1);
         if (target.slice(0, stemLen) === spoken.slice(0, stemLen)) return true;
       }
-
-      // Suffix/core match (handles dropped leading consonant like "впадает" -> "падает")
       if (target.length >= 5 && spoken.length >= 4 && target.endsWith(spoken)) return true;
-
-      // Phonetic similarity
       const pt = phoneticKey(target);
       const ps = phoneticKey(spoken);
       if (pt === ps) return true;
-
       const dist = levenshtein(pt, ps);
       const maxLen = Math.max(pt.length, ps.length);
       return 1 - dist / maxLen >= 0.58;
@@ -1199,7 +1130,6 @@
       }
     }
 
-    // Build Background Dock & Fabric Diamonds
     BACKGROUNDS.forEach(bg => {
       const btn = document.createElement('button');
       btn.className = 'bg-thumb';
@@ -1228,7 +1158,6 @@
       fabricList.appendChild(btn);
     });
 
-    // Menu Toggle
     let savedScroll = 0;
     menuBtn.onclick = () => {
       stopVoice();
@@ -1278,7 +1207,6 @@
       keyBar.classList.toggle('connected', state.dgKey.length >= 20);
     });
 
-    // Font & Blur Controls
     function setFont(val) {
       state.fontSize = Math.max(14, Math.min(34, val));
       localStorage.setItem('stihiya_font', state.fontSize);
@@ -1298,7 +1226,6 @@
     document.getElementById('blurMinus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur - 2); };
     blurSlider.oninput = (e) => { e.stopPropagation(); setBlur(Number(e.target.value)); };
 
-    // Smooth Mobile & Desktop Gestures
     const gesture = {
       active: false,
       pointerId: null,
@@ -1308,7 +1235,7 @@
       startY: 0,
       startScroll: 0,
       startTulle: 0,
-      startCurtain: 0,
+      startCurtain: 0
     };
 
     stageEl.addEventListener('pointerdown', (e) => {
@@ -1387,9 +1314,6 @@
       if (!state.menuOpen) scrollContainer.scrollTop += e.deltaY;
     }, { passive: true });
 
-    // =========================================================================
-    // FAST RESPONSIVE WORD ALIGNER (Immediate match, zero sluggish lag)
-    // =========================================================================
     function processSpokenTokens(tokens) {
       let cursor = state.spokenCount;
 
@@ -1398,14 +1322,11 @@
         if (!sp || cursor >= normWords.length) continue;
 
         const target0 = normWords[cursor];
-
-        // 1. Direct match with expected next word
         if (isWordMatch(target0, sp)) {
           cursor += 1;
           continue;
         }
 
-        // 2. If 1 non-short word was slightly swallowed, allow matching cursor+1 immediately
         if (cursor + 1 < normWords.length) {
           const target1 = normWords[cursor + 1];
           if (target1.length >= 3 && sp.length >= 3 && isWordMatch(target1, sp)) {
@@ -1423,9 +1344,6 @@
       }
     }
 
-    // =========================================================================
-    // LIVE VOICE RECOGNITION: Deepgram WebSocket PCM 16kHz (Low-Latency)
-    // =========================================================================
     let dgSocket = null;
     let audioCtx = null;
     let micStream = null;
@@ -1536,7 +1454,7 @@
             echoCancellation: true,
             noiseSuppression: true,
             autoGainControl: true,
-            channelCount: 1,
+            channelCount: 1
           }
         });
 
@@ -1685,9 +1603,6 @@
       }
     }
 
-    // =========================================================================
-    // SMOOTH PHRASE-BY-PHRASE ECHO-PLAYBACK (No choppy word-by-word cutting)
-    // =========================================================================
     let echoTimers = [];
 
     function pickBestVoice(langPrefix) {
@@ -1695,8 +1610,6 @@
       const voices = window.speechSynthesis.getVoices() || [];
       const matching = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(langPrefix));
       if (!matching.length) return null;
-
-      // Prefer natural/neural/male voices over robotic default female synthesizer
       const preferred = matching.find(v => /dmitry|pavel|maxim|yuri|aleksandr|google|natural|neural|online/i.test(v.name));
       return preferred || matching[0];
     }
@@ -1755,7 +1668,6 @@
         }
       }
 
-      // 1. Speak the entire visible portion of the line as one smooth, connected phrase
       let elapsedMs = 0;
       if (visibleWords.length > 0) {
         const phraseText = visibleWords.map(i => wordEls[i].textContent).join(' ');
@@ -1784,7 +1696,6 @@
         });
       }
 
-      // 2. Keep silent on curtain-covered words so user completes them, advancing highlight at natural pace
       hiddenWords.forEach((wordIdx) => {
         const wordLen = Math.max(3, normWords[wordIdx].length);
         const wordDur = 290 + wordLen * 48;
@@ -1795,11 +1706,9 @@
         elapsedMs += wordDur;
       });
 
-      // 3. Natural poetic breath pause at the end of the line, then move to next line
-      const lineBreakPause = 420;
       const nextLineTimer = setTimeout(() => {
         if (state.echoPlaying) playNextEchoLine();
-      }, elapsedMs + lineBreakPause);
+      }, elapsedMs + 420);
       echoTimers.push(nextLineTimer);
     }
 
@@ -1822,7 +1731,6 @@
       scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // Telegram-style Hold & Slide-to-Lock Mic Button
     const micDrag = { holding: false, startX: 0 };
     micBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
@@ -1858,7 +1766,6 @@
 
     window.addEventListener('resize', () => applyCurtains(false));
 
-    // Init
     renderPoem();
     applyStyles();
     applyCurtains(false);
