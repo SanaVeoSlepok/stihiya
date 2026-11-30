@@ -1018,7 +1018,7 @@
       if (pt === ps) return true;
       const dist = levenshtein(pt, ps);
       const maxLen = Math.max(pt.length, ps.length);
-      return 1 - dist / maxLen >= 0.58;
+      return 1 - dist / maxLen >= 0.65;
     }
 
     function renderPoem() {
@@ -1314,7 +1314,7 @@
     }, { passive: true });
 
     // =========================================================================
-    // SLIDING-WINDOW MAGNET ALIGNER (Snaps to current line instantly, never lags)
+    // STRICT STEP-BY-STEP ALIGNER (Max +1 word slip, never jumps to next line)
     // =========================================================================
     function processSpokenTokens(tokens) {
       let cursor = state.spokenCount;
@@ -1323,22 +1323,18 @@
         const sp = normalizeWord(rawTok);
         if (!sp || cursor >= normWords.length) continue;
 
-        // 1. Immediate next word
+        // 1. Exact next word (cursor)
         if (isWordMatch(normWords[cursor], sp)) {
           cursor += 1;
           continue;
         }
 
-        // 2. Look ahead up to 6 words for content words (>=3 chars) so fast/expressive
-        // reading snaps immediately to the line being spoken without getting stuck on 1 missed word
-        if (sp.length >= 3) {
-          const lookaheadEnd = Math.min(normWords.length, cursor + 6);
-          for (let i = cursor + 1; i < lookaheadEnd; i++) {
-            const candidate = normWords[i];
-            if (candidate.length >= 3 && isWordMatch(candidate, sp)) {
-              cursor = i + 1;
-              break;
-            }
+        // 2. Allow skipping at most ONE slurred word (cursor + 1) ONLY on the same line
+        if (cursor + 1 < normWords.length && wordLines[cursor + 1] === wordLines[cursor]) {
+          const nextWord = normWords[cursor + 1];
+          if (nextWord.length >= 4 && sp.length >= 4 && isWordMatch(nextWord, sp)) {
+            cursor += 2;
+            continue;
           }
         }
       }
@@ -1352,7 +1348,7 @@
     }
 
     // =========================================================================
-    // INSTANT LOCAL SPEECH ENGINE + SILENT AUDIO FOCUS (Zero latency, zero beeps)
+    // VOICE RECOGNITION: Deepgram Streaming + Local Fallback with Duplicate Guard
     // =========================================================================
     let silentCtx = null;
     let fallbackRec = null;
@@ -1370,7 +1366,7 @@
         silentCtx = new AC();
         const osc = silentCtx.createOscillator();
         const gain = silentCtx.createGain();
-        gain.gain.value = 0.0001; // Inaudible carrier suppresses Android SpeechRecognizer chime
+        gain.gain.value = 0.0001;
         osc.connect(gain);
         gain.connect(silentCtx.destination);
         osc.start();
@@ -1451,14 +1447,11 @@
 
     function startInstantLocalSpeech() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        if (state.dgKey.length >= 20) startDeepgramLive();
-        else stopVoice();
-        return;
-      }
+      if (!SR) { stopVoice(); return; }
 
       startSilentAudioFocus();
-      const consumedByResult = new Map();
+      // Keep track of the full normalized token stream in current session to prevent Android duplicate replays
+      let sessionConsumedCount = 0;
 
       try {
         fallbackRec = new SR();
@@ -1481,22 +1474,22 @@
           vuRing.style.opacity = '0.9';
           vuRing.style.transform = 'scale(1.24)';
           setTimeout(() => {
-            if (state.recording) {
-              vuRing.style.transform = 'scale(1.02)';
-            }
+            if (state.recording) vuRing.style.transform = 'scale(1.02)';
           }, 120);
 
-          for (let r = event.resultIndex; r < event.results.length; r++) {
+          // Combine entire active session transcript to avoid Android resultIndex shifts
+          let fullTokens = [];
+          for (let r = 0; r < event.results.length; r++) {
             const alt = event.results[r][0];
-            if (!alt) continue;
-            const transcript = (alt.transcript || '').trim();
-            if (!transcript) continue;
-            const tokens = transcript.split(/\s+/).filter(Boolean);
-            const prev = consumedByResult.get(r) || 0;
-            if (tokens.length > prev) {
-              consumedByResult.set(r, tokens.length);
-              processSpokenTokens(tokens.slice(prev));
-            }
+            if (!alt || !alt.transcript) continue;
+            const parts = alt.transcript.trim().split(/\s+/).filter(Boolean);
+            fullTokens = fullTokens.concat(parts);
+          }
+
+          if (fullTokens.length > sessionConsumedCount) {
+            const fresh = fullTokens.slice(sessionConsumedCount);
+            sessionConsumedCount = fullTokens.length;
+            processSpokenTokens(fresh);
           }
         };
 
@@ -1516,8 +1509,7 @@
 
         fallbackRec.start();
       } catch (_) {
-        if (state.dgKey.length >= 20) startDeepgramLive();
-        else stopVoice();
+        stopVoice();
       }
     }
 
@@ -1564,7 +1556,7 @@
         if (audioCtx.state === 'suspended') await audioCtx.resume();
 
         const lang = detectPoemLang(state.poem);
-        const url = `wss://api.deepgram.com/v1/listen?model=nova-2&language=${lang}&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=false&smart_format=false&endpointing=60`;
+        const url = `wss://api.deepgram.com/v1/listen?model=nova-2&language=${lang}&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=false&smart_format=false&endpointing=50`;
 
         dgSocket = new WebSocket(url, ['token', state.dgKey]);
         dgSocket.binaryType = 'arraybuffer';
@@ -1620,11 +1612,20 @@
           } catch (_) {}
         };
 
+        dgSocket.onerror = () => {
+          if (state.recording) {
+            stopVoice();
+            state.recording = true;
+            updateVoiceUI();
+            startInstantLocalSpeech();
+          }
+        };
+
         dgSocket.onclose = () => {
           if (state.recording) stopVoice();
         };
       } catch (_) {
-        stopVoice();
+        startInstantLocalSpeech();
       }
     }
 
@@ -1636,8 +1637,11 @@
       updateVoiceUI();
       updateWordHighlight();
 
-      // Use instant on-device recognition first (zero VPN roundtrip latency), fallback to Deepgram
-      startInstantLocalSpeech();
+      if (state.dgKey.length >= 20) {
+        startDeepgramLive();
+      } else {
+        startInstantLocalSpeech();
+      }
     }
 
     let echoTimers = [];
