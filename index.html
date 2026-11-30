@@ -1317,7 +1317,7 @@
 
       const fab = FABRICS.find(f => f.id === state.fabricId) || FABRICS[0];
       curtainLayer.style.backgroundColor = fab.color;
-      curtainLayer.style.borderLeft = `2px solid ${fab.edge}`;
+      curtainLayer.style.borderLeft = 'none';
 
       tulleLayer.style.backdropFilter = `blur(${state.tulleBlur}px)`;
       tulleLayer.style.webkitBackdropFilter = `blur(${state.tulleBlur}px)`;
