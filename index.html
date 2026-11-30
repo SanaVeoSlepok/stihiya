@@ -45,6 +45,10 @@
       width: 100%;
       height: 100dvh;
       overflow: hidden;
+      background-color: #090b10;
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
       transition: background 0.45s ease;
     }
 
@@ -100,7 +104,8 @@
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.22em;
-      color: rgba(235, 198, 88, 0.85);
+      color: rgba(235, 198, 88, 0.9);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
 
@@ -109,11 +114,12 @@
       word-break: break-word;
       letter-spacing: 0.018em;
       line-height: 1.72;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
     }
 
     .word {
       cursor: pointer;
-      color: rgba(255, 255, 255, 0.84);
+      color: rgba(255, 255, 255, 0.9);
       transition: color 0.14s ease, text-shadow 0.14s ease;
       border-radius: 4px;
     }
@@ -189,7 +195,7 @@
     .editor-textarea {
       width: 100%;
       flex: 1;
-      background: rgba(8, 11, 18, 0.55);
+      background: rgba(8, 11, 18, 0.58);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(252, 246, 186, 0.22);
@@ -585,20 +591,25 @@
     }
 
     .bg-thumb {
+      position: relative;
       flex: 1;
       height: 54px;
       border-radius: 16px;
       border: 1.5px solid rgba(255, 255, 255, 0.18);
+      background-size: cover;
+      background-position: center;
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      padding: 6px;
+      padding: 6px 4px;
       cursor: pointer;
       color: #fff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       font-size: 10px;
       font-weight: 500;
-      opacity: 0.82;
+      opacity: 0.86;
+      overflow: hidden;
       transition: transform 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
     }
 
@@ -607,6 +618,28 @@
       transform: scale(1.04);
       opacity: 1;
       box-shadow: 0 0 16px rgba(252, 246, 186, 0.35);
+    }
+
+    .bg-thumb-plus {
+      position: absolute;
+      top: 9px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 18px;
+      line-height: 1;
+      font-weight: 400;
+      color: rgba(252, 246, 186, 0.88);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+    }
+
+    .bg-thumb.has-custom .bg-thumb-plus {
+      opacity: 0.35;
+      font-size: 13px;
+      top: 5px;
+      left: auto;
+      right: 7px;
+      transform: none;
     }
 
     /* Bottom-left Voice Controls */
@@ -879,24 +912,17 @@
             <circle cx="62" cy="60" r="46"/>
           </clipPath>
         </defs>
-        <!-- Subtle outer rim shadow -->
         <circle cx="62" cy="62.5" r="46" fill="rgba(120, 125, 138, 0.55)"/>
-        <!-- Color wheel orb -->
         <g clip-path="url(#orbClip)">
           <circle cx="62" cy="60" r="46" fill="#8b6cf6"/>
           <circle cx="62" cy="60" r="46" fill="url(#kritaMag)"/>
           <circle cx="62" cy="60" r="46" fill="url(#kritaCyan)"/>
           <circle cx="62" cy="60" r="46" fill="url(#kritaYel)"/>
-          <!-- Soft brush paint trail -->
           <path d="M29 66C42 75 61 77 77 71L81 86C61 95 38 86 29 66Z" fill="url(#strokeTrail)"/>
-          <!-- Brush cast shadow on orb -->
           <path d="M18 24C29 37 44 53 56 61L61 56C49 46 33 32 20 21Z" fill="rgba(42, 24, 72, 0.28)"/>
         </g>
-        <!-- Brush handle -->
         <path d="M10.5 11.5C13.2 8.8 18.2 10.6 26.5 17.5C37.5 26.6 51.5 40.5 61.5 51.5L53.5 59.5C42.5 49.5 28.6 35.5 19.5 24.5C12.6 16.2 8.2 13.8 10.5 11.5Z" fill="#3a3b3e"/>
-        <!-- Metal ferrule -->
         <path d="M61.2 51.2L71.8 61.8L63.8 69.8L53.2 59.2Z" fill="url(#ferruleGrad)"/>
-        <!-- Brush tip -->
         <path d="M71.5 61.5C78.8 63.2 84.5 69.5 84.2 77.5C83.9 84.5 79.2 90.2 73.5 93.8C75.8 88.2 75.5 82.2 71.2 78.2C67.5 74.8 64.5 72.2 63.8 69.5L71.5 61.5Z" fill="#232427"/>
       </svg>
       <svg class="close-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
@@ -916,6 +942,7 @@
     <!-- Background Picker Dock -->
     <div class="bg-dock" id="bgDock" data-ui="1">
       <div class="bg-dock-inner" id="bgDockInner"></div>
+      <input type="file" id="bgFileInput" accept="image/*" class="hidden" />
     </div>
 
     <!-- Bottom-left Voice Karaoke Controls -->
@@ -1021,10 +1048,38 @@
     ].join("\n");
 
     const BACKGROUNDS = [
-      { id: 'midnight', name: 'Полночь', bg: 'radial-gradient(circle at 25% 20%, #1c2742 0%, #0d121f 55%, #06080d 100%)', thumb: 'linear-gradient(135deg, #1e2a4a 0%, #090d16 100%)' },
-      { id: 'mountain', name: 'Горный туман', bg: 'linear-gradient(180deg, #1d3244 0%, #2c4a52 42%, #142229 75%, #090e12 100%)', thumb: 'linear-gradient(180deg, #27445c 0%, #111d24 100%)' },
-      { id: 'forest', name: 'Древний лес', bg: 'radial-gradient(circle at 70% 25%, #263d29 0%, #132117 50%, #070d09 100%)', thumb: 'linear-gradient(135deg, #2b4730 0%, #0b140d 100%)' },
-      { id: 'cosmos', name: 'Звёздная ночь', bg: 'radial-gradient(circle at 50% 50%, #121524 0%, #050609 100%)', thumb: 'radial-gradient(circle at 30% 30%, #1b2038 0%, #050609 100%)' }
+      {
+        id: 'midnight',
+        name: 'Полночь',
+        defaultFile: 'bg-midnight.webp',
+        tint: 'linear-gradient(180deg, rgba(6, 9, 16, 0.42) 0%, rgba(7, 10, 18, 0.56) 50%, rgba(5, 7, 13, 0.72) 100%)',
+        fallbackBg: 'radial-gradient(circle at 25% 20%, #1c2742 0%, #0d121f 55%, #06080d 100%)',
+        fallbackThumb: 'linear-gradient(135deg, #1e2a4a 0%, #090d16 100%)'
+      },
+      {
+        id: 'mountain',
+        name: 'Горный туман',
+        defaultFile: 'bg-mountain.webp',
+        tint: 'linear-gradient(180deg, rgba(8, 14, 20, 0.40) 0%, rgba(9, 15, 22, 0.55) 50%, rgba(6, 10, 15, 0.72) 100%)',
+        fallbackBg: 'linear-gradient(180deg, #1d3244 0%, #2c4a52 42%, #142229 75%, #090e12 100%)',
+        fallbackThumb: 'linear-gradient(180deg, #27445c 0%, #111d24 100%)'
+      },
+      {
+        id: 'forest',
+        name: 'Древний лес',
+        defaultFile: 'bg-forest.webp',
+        tint: 'linear-gradient(180deg, rgba(6, 13, 9, 0.38) 0%, rgba(7, 14, 10, 0.54) 50%, rgba(4, 9, 6, 0.70) 100%)',
+        fallbackBg: 'radial-gradient(circle at 70% 25%, #263d29 0%, #132117 50%, #070d09 100%)',
+        fallbackThumb: 'linear-gradient(135deg, #2b4730 0%, #0b140d 100%)'
+      },
+      {
+        id: 'cosmos',
+        name: 'Свой фон',
+        hasPlus: true,
+        tint: 'linear-gradient(180deg, rgba(6, 8, 14, 0.40) 0%, rgba(6, 8, 14, 0.56) 50%, rgba(4, 5, 10, 0.72) 100%)',
+        fallbackBg: 'radial-gradient(circle at 50% 50%, #121524 0%, #050609 100%)',
+        fallbackThumb: 'radial-gradient(circle at 30% 30%, #1b2038 0%, #050609 100%)'
+      }
     ];
 
     const FABRICS = [
@@ -1036,12 +1091,21 @@
       { id: 'bronze', name: 'Тёплая земля', color: '#291c12', edge: '#e8c05a' }
     ];
 
+    function loadCustomBgs() {
+      try {
+        return JSON.parse(localStorage.getItem('stihiya_custom_bgs') || '{}');
+      } catch (_) {
+        return {};
+      }
+    }
+
     const savedMaskMode = localStorage.getItem('stihiya_tulle_mask') || (localStorage.getItem('stihiya_skeleton') === '1' ? 'skeleton' : 'none');
 
     const state = {
       poem: localStorage.getItem('stihiya_poem_v2') || DEFAULT_POEM,
       fontSize: Number(localStorage.getItem('stihiya_font')) || 20,
       bgId: localStorage.getItem('stihiya_bg') || 'midnight',
+      customBgs: loadCustomBgs(),
       fabricId: localStorage.getItem('stihiya_fabric') || 'obsidian',
       tulleBlur: Number(localStorage.getItem('stihiya_blur') || 12),
       tulleMaskMode: savedMaskMode,
@@ -1071,6 +1135,7 @@
     const fontVal = document.getElementById('fontVal');
     const bgDock = document.getElementById('bgDock');
     const bgDockInner = document.getElementById('bgDockInner');
+    const bgFileInput = document.getElementById('bgFileInput');
     const rightControls = document.getElementById('rightControls');
     const tullePanel = document.getElementById('tullePanel');
     const blurSlider = document.getElementById('blurSlider');
@@ -1096,6 +1161,8 @@
     let lastAppliedMaskMode = 'none';
     let tulleHideTimer = null;
     let curtainHideTimer = null;
+    let pendingUploadBgId = null;
+    const defaultFileAvailable = {};
 
     function detectPoemLang(text) {
       const cyr = (text.match(/[а-яё]/gi) || []).length;
@@ -1311,9 +1378,29 @@
       updateWordHighlight();
     }
 
+    function resolveBgLayers(bg) {
+      const customUrl = state.customBgs[bg.id];
+      const activeSrc = customUrl || (defaultFileAvailable[bg.id] ? bg.defaultFile : null);
+      if (activeSrc) {
+        return {
+          hasImage: true,
+          main: `${bg.tint}, url('${activeSrc}'), ${bg.fallbackBg}`,
+          thumb: `linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.62) 100%), url('${activeSrc}'), ${bg.fallbackThumb}`
+        };
+      }
+      return {
+        hasImage: false,
+        main: bg.fallbackBg,
+        thumb: bg.fallbackThumb
+      };
+    }
+
     function applyStyles() {
       const bg = BACKGROUNDS.find(b => b.id === state.bgId) || BACKGROUNDS[0];
-      appEl.style.background = bg.bg;
+      const resolvedMain = resolveBgLayers(bg);
+      appEl.style.backgroundImage = resolvedMain.main;
+      appEl.style.backgroundSize = 'cover';
+      appEl.style.backgroundPosition = 'center center';
 
       const fab = FABRICS.find(f => f.id === state.fabricId) || FABRICS[0];
       curtainLayer.style.backgroundColor = fab.color;
@@ -1332,6 +1419,12 @@
       initialsBtn.classList.toggle('active', state.tulleMaskMode === 'initials');
 
       document.querySelectorAll('.bg-thumb').forEach(el => {
+        const item = BACKGROUNDS.find(b => b.id === el.dataset.id);
+        if (item) {
+          const res = resolveBgLayers(item);
+          el.style.backgroundImage = res.thumb;
+          el.classList.toggle('has-custom', res.hasImage);
+        }
         el.classList.toggle('selected', el.dataset.id === state.bgId);
       });
       document.querySelectorAll('.diamond').forEach(el => {
@@ -1360,14 +1453,102 @@
       updateTulleMask(false);
     }
 
+    function openGalleryForBg(bgId) {
+      pendingUploadBgId = bgId;
+      bgFileInput.value = '';
+      bgFileInput.click();
+    }
+
+    function compressImageToDataURL(file, maxSide = 960, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('read_error'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('img_error'));
+          img.onload = () => {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w >= h) {
+                h = Math.round((h * maxSide) / w);
+                w = maxSide;
+              } else {
+                w = Math.round((w * maxSide) / h);
+                h = maxSide;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            let dataUrl = canvas.toDataURL('image/webp', quality);
+            if (!dataUrl.startsWith('data:image/webp')) {
+              dataUrl = canvas.toDataURL('image/jpeg', quality);
+            }
+            resolve(dataUrl);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    bgFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      const targetId = pendingUploadBgId || state.bgId;
+      pendingUploadBgId = null;
+      if (!file) return;
+
+      try {
+        const compressed = await compressImageToDataURL(file, 960, 0.8);
+        state.customBgs[targetId] = compressed;
+        localStorage.setItem('stihiya_custom_bgs', JSON.stringify(state.customBgs));
+        state.bgId = targetId;
+        localStorage.setItem('stihiya_bg', targetId);
+        applyStyles();
+        showToast('Фон установлен из галереи');
+      } catch (_) {
+        showToast('Не удалось сохранить картинку (слишком большой файл)');
+      }
+    });
+
+    // Probe optional static files if uploaded to GitHub
+    BACKGROUNDS.forEach(bg => {
+      if (!bg.defaultFile) return;
+      const probe = new Image();
+      probe.onload = () => {
+        defaultFileAvailable[bg.id] = true;
+        applyStyles();
+      };
+      probe.src = bg.defaultFile;
+    });
+
     // Build Background Dock & Fabric Diamonds
     BACKGROUNDS.forEach(bg => {
       const btn = document.createElement('button');
       btn.className = 'bg-thumb';
       btn.dataset.id = bg.id;
-      btn.style.background = bg.thumb;
-      btn.textContent = bg.name;
+      btn.style.backgroundImage = bg.fallbackThumb;
+      btn.style.backgroundSize = 'cover';
+      btn.style.backgroundPosition = 'center';
+
+      const plus = document.createElement('span');
+      plus.className = 'bg-thumb-plus';
+      plus.textContent = '+';
+      btn.appendChild(plus);
+
+      const label = document.createElement('span');
+      label.textContent = bg.name;
+      btn.appendChild(label);
+
       btn.onclick = () => {
+        const hasImage = resolveBgLayers(bg).hasImage;
+        if (!hasImage || state.bgId === bg.id) {
+          openGalleryForBg(bg.id);
+          return;
+        }
         state.bgId = bg.id;
         localStorage.setItem('stihiya_bg', bg.id);
         applyStyles();
