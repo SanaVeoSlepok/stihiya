@@ -105,7 +105,7 @@
     .word {
       cursor: pointer;
       color: rgba(255, 255, 255, 0.84);
-      transition: color 0.12s ease, text-shadow 0.12s ease;
+      transition: color 0.1s ease, text-shadow 0.1s ease;
       border-radius: 4px;
     }
 
@@ -1033,7 +1033,6 @@
       return s.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/gi, '');
     }
 
-    // Phonetic skeleton for Russian/English so minor vowel/ending shifts still match accurately
     function phoneticKey(s) {
       return s
         .replace(/[оа]/g, 'а')
@@ -1067,17 +1066,20 @@
       if (!target || !spoken) return false;
       if (target === spoken) return true;
 
-      // Exact or phonetic match for 1-2 letter prepositions/conjunctions ("и", "в", "на", "с", "к", "о", "по")
+      // Short prepositions/conjunctions ("и", "в", "на", "с", "к", "о", "по")
       if (target.length <= 2 || spoken.length <= 2) {
         return target === spoken || (target.length === 2 && spoken.length === 2 && phoneticKey(target) === phoneticKey(spoken));
       }
 
-      // Root/prefix match for inflected endings ("благословенной" vs "благословенный")
+      // Root/prefix match
       const minLen = Math.min(target.length, spoken.length);
       if (minLen >= 4) {
-        const stemLen = Math.min(5, minLen - 1);
+        const stemLen = Math.min(4, minLen - 1);
         if (target.slice(0, stemLen) === spoken.slice(0, stemLen)) return true;
       }
+
+      // Suffix/core match (handles dropped leading consonant like "впадает" -> "падает")
+      if (target.length >= 5 && spoken.length >= 4 && target.endsWith(spoken)) return true;
 
       // Phonetic similarity
       const pt = phoneticKey(target);
@@ -1086,7 +1088,7 @@
 
       const dist = levenshtein(pt, ps);
       const maxLen = Math.max(pt.length, ps.length);
-      return 1 - dist / maxLen >= 0.66;
+      return 1 - dist / maxLen >= 0.58;
     }
 
     function renderPoem() {
@@ -1386,10 +1388,8 @@
     }, { passive: true });
 
     // =========================================================================
-    // STRICT SEQUENTIAL WORD ALIGNER (Zero skipped words, zero jumping ahead)
+    // FAST RESPONSIVE WORD ALIGNER (Immediate match, zero sluggish lag)
     // =========================================================================
-    let pendingSkipCandidate = null;
-
     function processSpokenTokens(tokens) {
       let cursor = state.spokenCount;
 
@@ -1399,37 +1399,20 @@
 
         const target0 = normWords[cursor];
 
-        // 1. Primary check: exact next expected word
+        // 1. Direct match with expected next word
         if (isWordMatch(target0, sp)) {
           cursor += 1;
-          pendingSkipCandidate = null;
           continue;
         }
 
-        // 2. Two-step confirmation if 1 word was slightly slurred:
-        // Only advance past cursor if BOTH (cursor+1) AND (cursor+2) are spoken in sequence
+        // 2. If 1 non-short word was slightly swallowed, allow matching cursor+1 immediately
         if (cursor + 1 < normWords.length) {
           const target1 = normWords[cursor + 1];
-          if (target1.length >= 3 && isWordMatch(target1, sp)) {
-            if (pendingSkipCandidate === cursor + 1) {
-              // Already saw cursor+1, wait for cursor+2
-              continue;
-            }
-            pendingSkipCandidate = cursor + 1;
+          if (target1.length >= 3 && sp.length >= 3 && isWordMatch(target1, sp)) {
+            cursor += 2;
             continue;
           }
         }
-
-        if (pendingSkipCandidate === cursor + 1 && cursor + 2 < normWords.length) {
-          const target2 = normWords[cursor + 2];
-          if (isWordMatch(target2, sp)) {
-            cursor += 3;
-            pendingSkipCandidate = null;
-            continue;
-          }
-        }
-
-        pendingSkipCandidate = null;
       }
 
       if (cursor !== state.spokenCount) {
@@ -1441,7 +1424,7 @@
     }
 
     // =========================================================================
-    // LIVE VOICE RECOGNITION: Deepgram WebSocket PCM 16kHz (Silent, Zero Beeps)
+    // LIVE VOICE RECOGNITION: Deepgram WebSocket PCM 16kHz (Low-Latency)
     // =========================================================================
     let dgSocket = null;
     let audioCtx = null;
@@ -1478,7 +1461,6 @@
     function stopVoice() {
       state.recording = false;
       state.locked = false;
-      pendingSkipCandidate = null;
       micBtn.style.transform = 'translate3d(0,0,0)';
 
       if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
@@ -1547,16 +1529,6 @@
       return out.buffer;
     }
 
-    // Extract unique poetic/rare words from the poem to boost Deepgram recognition accuracy
-    function buildPoemKeywords() {
-      const unique = new Set();
-      for (const w of normWords) {
-        if (w.length >= 5) unique.add(w);
-        if (unique.size >= 45) break;
-      }
-      return Array.from(unique).map(w => `${encodeURIComponent(w)}:2`).join('&keywords=');
-    }
-
     async function startDeepgramLive() {
       try {
         micStream = await navigator.mediaDevices.getUserMedia({
@@ -1575,263 +1547,4 @@
         if (audioCtx.state === 'suspended') await audioCtx.resume();
 
         const lang = detectPoemLang(state.poem);
-        const kw = buildPoemKeywords();
-        const url = `wss://api.deepgram.com/v1/listen?model=nova-2&language=${lang}&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=false&smart_format=false&endpointing=150${kw ? '&keywords=' + kw : ''}`;
-
-        dgSocket = new WebSocket(url, ['token', state.dgKey]);
-        dgSocket.binaryType = 'arraybuffer';
-
-        // Track consumed words per utterance so interim updates never duplicate words
-        let utteranceConsumed = 0;
-
-        dgSocket.onopen = () => {
-          if (!state.recording || !audioCtx || !micStream) return;
-          const source = audioCtx.createMediaStreamSource(micStream);
-          scriptNode = audioCtx.createScriptProcessor(2048, 1, 1);
-
-          scriptNode.onaudioprocess = (e) => {
-            if (!state.recording) return;
-            const input = e.inputBuffer.getChannelData(0);
-
-            // Live visual voice pulse ring
-            let sum = 0;
-            for (let i = 0; i < input.length; i += 8) sum += input[i] * input[i];
-            const rms = Math.sqrt(sum / (input.length / 8));
-            const scale = 0.96 + Math.min(0.45, rms * 3.2);
-            vuRing.style.opacity = rms > 0.015 ? '0.85' : '0.15';
-            vuRing.style.transform = `scale(${scale.toFixed(2)})`;
-
-            if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
-              const pcm = downsampleTo16k(input, audioCtx.sampleRate);
-              dgSocket.send(pcm);
-            }
-          };
-
-          source.connect(scriptNode);
-          scriptNode.connect(audioCtx.destination);
-
-          keepAliveTimer = setInterval(() => {
-            if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
-              dgSocket.send(JSON.stringify({ type: 'KeepAlive' }));
-            }
-          }, 4000);
-        };
-
-        dgSocket.onmessage = (msg) => {
-          if (!state.recording) return;
-          try {
-            const data = JSON.parse(msg.data);
-            const alt = data.channel && data.channel.alternatives && data.channel.alternatives[0];
-            if (!alt) return;
-
-            const transcript = (alt.transcript || '').trim();
-            if (!transcript) {
-              if (data.is_final) utteranceConsumed = 0;
-              return;
-            }
-
-            const tokens = transcript.split(/\s+/).filter(Boolean);
-            if (tokens.length > utteranceConsumed) {
-              const fresh = tokens.slice(utteranceConsumed);
-              utteranceConsumed = tokens.length;
-              processSpokenTokens(fresh);
-            }
-
-            if (data.is_final) {
-              utteranceConsumed = 0;
-            }
-          } catch (_) {}
-        };
-
-        dgSocket.onerror = () => {
-          // Fallback to browser recognition if Deepgram socket fails (e.g. bad key or network block)
-          if (state.recording) {
-            stopVoice();
-            state.recording = true;
-            updateVoiceUI();
-            startFallbackSpeech();
-          }
-        };
-
-        dgSocket.onclose = () => {
-          if (state.recording) stopVoice();
-        };
-      } catch (_) {
-        stopVoice();
-      }
-    }
-
-    function startFallbackSpeech() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR || !state.recording) { stopVoice(); return; }
-
-      const consumedByResult = new Map();
-      try {
-        fallbackRec = new SR();
-        fallbackRec.lang = detectPoemLang(state.poem) === 'en' ? 'en-US' : 'ru-RU';
-        fallbackRec.continuous = true;
-        fallbackRec.interimResults = true;
-        fallbackRec.maxAlternatives = 1;
-
-        fallbackRec.onresult = (event) => {
-          for (let r = event.resultIndex; r < event.results.length; r++) {
-            const alt = event.results[r][0];
-            if (!alt) continue;
-            const transcript = (alt.transcript || '').trim();
-            if (!transcript) continue;
-            const tokens = transcript.split(/\s+/).filter(Boolean);
-            const prev = consumedByResult.get(r) || 0;
-            if (tokens.length > prev) {
-              consumedByResult.set(r, tokens.length);
-              processSpokenTokens(tokens.slice(prev));
-            }
-          }
-        };
-
-        fallbackRec.onend = () => {
-          if (state.recording) {
-            fallbackTimer = setTimeout(() => {
-              if (state.recording) startFallbackSpeech();
-            }, 120);
-          }
-        };
-
-        fallbackRec.start();
-      } catch (_) {
-        stopVoice();
-      }
-    }
-
-    function startVoice() {
-      if (state.recording) return;
-      stopEcho();
-      state.recording = true;
-      pendingSkipCandidate = null;
-      if (state.spokenCount >= normWords.length) state.spokenCount = 0;
-      updateVoiceUI();
-      updateWordHighlight();
-
-      if (state.dgKey.length >= 20) {
-        startDeepgramLive();
-      } else {
-        startFallbackSpeech();
-      }
-    }
-
-    // =========================================================================
-    // REFERENCE ECHO-PLAYBACK (Reads open portion of line, pauses on curtain)
-    // =========================================================================
-    let echoTimer = null;
-
-    function stopEcho() {
-      state.echoPlaying = false;
-      if (echoTimer) { clearTimeout(echoTimer); echoTimer = null; }
-      if ('speechSynthesis' in window) {
-        try { window.speechSynthesis.cancel(); } catch (_) {}
-      }
-      updateVoiceUI();
-    }
-
-    function stepEcho() {
-      if (!state.echoPlaying) return;
-      if (state.spokenCount >= normWords.length) {
-        stopEcho();
-        return;
-      }
-
-      const idx = state.spokenCount;
-      const wordEl = wordEls[idx];
-      const w = appEl.clientWidth || window.innerWidth || 390;
-      const curtainEdgeX = (1 - state.curtainRatio) * w;
-
-      // Determine if current word sits under the heavy curtain
-      let isHiddenByCurtain = false;
-      if (wordEl && state.curtainRatio > 0.12) {
-        const rect = wordEl.getBoundingClientRect();
-        const wordCenterX = rect.left + rect.width * 0.5;
-        isHiddenByCurtain = wordCenterX >= curtainEdgeX;
-      }
-
-      setSpokenCount(idx + 1);
-
-      // Speak open words softly via SpeechSynthesis; stay silent on hidden curtain words so user completes them
-      if (!isHiddenByCurtain && 'speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(wordEl ? wordEl.textContent : normWords[idx]);
-          utter.lang = detectPoemLang(state.poem) === 'en' ? 'en-US' : 'ru-RU';
-          utter.rate = 1.05;
-          window.speechSynthesis.speak(utter);
-        } catch (_) {}
-      }
-
-      const nextLinePause = (idx + 1 < wordLines.length && wordLines[idx + 1] !== wordLines[idx]) ? 340 : 0;
-      const baseDelay = isHiddenByCurtain ? 540 : 460;
-      echoTimer = setTimeout(stepEcho, baseDelay + nextLinePause);
-    }
-
-    echoBtn.onclick = () => {
-      if (state.echoPlaying) {
-        stopEcho();
-      } else {
-        stopVoice();
-        if (state.spokenCount >= normWords.length) state.spokenCount = 0;
-        state.echoPlaying = true;
-        updateVoiceUI();
-        stepEcho();
-      }
-    };
-
-    resetBtn.onclick = () => {
-      stopVoice();
-      stopEcho();
-      setSpokenCount(0);
-      scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    // Telegram-style Hold & Slide-to-Lock Mic Button
-    const micDrag = { holding: false, startX: 0 };
-    micBtn.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-      try { micBtn.setPointerCapture(e.pointerId); } catch (_) {}
-      if (state.locked) { stopVoice(); return; }
-      micDrag.holding = true;
-      micDrag.startX = e.clientX;
-      startVoice();
-    });
-
-    micBtn.addEventListener('pointermove', (e) => {
-      e.stopPropagation();
-      if (!micDrag.holding || state.locked) return;
-      const dx = Math.max(0, Math.min(84, e.clientX - micDrag.startX));
-      micBtn.style.transform = `translate3d(${dx}px, 0, 0)`;
-      if (dx >= 68) {
-        state.locked = true;
-        micDrag.holding = false;
-        micBtn.style.transform = 'translate3d(0,0,0)';
-        updateVoiceUI();
-      }
-    });
-
-    const endMicHold = (e) => {
-      e.stopPropagation();
-      if (!micDrag.holding) return;
-      micDrag.holding = false;
-      micBtn.style.transform = 'translate3d(0,0,0)';
-      if (!state.locked) stopVoice();
-    };
-    micBtn.addEventListener('pointerup', endMicHold);
-    micBtn.addEventListener('pointercancel', endMicHold);
-
-    window.addEventListener('resize', () => applyCurtains(false));
-
-    // Init
-    renderPoem();
-    applyStyles();
-    applyCurtains(false);
-    updateVoiceUI();
-    triggerTulleHUD();
-    triggerCurtainHUD();
-  </script>
-</body>
-</html>
+        const url
