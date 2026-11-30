@@ -985,6 +985,7 @@
       curtainRatio: 0.24,
       menuOpen: false,
       voiceMode: localStorage.getItem('stihiya_voice_mode') || 'mic',
+      anchorStart: 0,
       spokenCount: 0,
       missedIndices: new Set(),
       recording: false,
@@ -1024,6 +1025,8 @@
 
     let wordEls = [];
     let normWords = [];
+    let lineStarts = [];
+    let wordLineIndex = [];
     let maskNodes = [];
     let lastTulleEdgeX = -1;
     let lastAppliedMaskMode = 'none';
@@ -1176,18 +1179,29 @@
       poemDisplay.innerHTML = '';
       wordEls = [];
       normWords = [];
+      lineStarts = [];
+      wordLineIndex = [];
       const parts = state.poem.split(/(\s+)/);
       let wIdx = 0;
+      let atLineStart = true;
+
       for (const part of parts) {
         if (!part) continue;
         const norm = normalizeWord(part);
         if (norm.length > 0) {
+          if (atLineStart) {
+            lineStarts.push(wIdx);
+            atLineStart = false;
+          }
+          wordLineIndex.push(lineStarts.length - 1);
+
           const span = document.createElement('span');
           span.innerHTML = buildWordHTML(part);
           span.className = 'word';
           const idx = wIdx;
           span.addEventListener('click', (e) => {
             e.stopPropagation();
+            state.anchorStart = 0;
             state.missedIndices.clear();
             setSpokenCount(idx + 1);
           });
@@ -1196,6 +1210,7 @@
           normWords.push(norm);
           wIdx++;
         } else {
+          if (part.includes('\n')) atLineStart = true;
           poemDisplay.appendChild(document.createTextNode(part));
         }
       }
@@ -1208,11 +1223,13 @@
 
     function updateWordHighlight() {
       const lastSpokenIdx = state.spokenCount - 1;
+      const startIdx = state.anchorStart;
       wordEls.forEach((el, idx) => {
-        const isMissed = idx < lastSpokenIdx && state.missedIndices.has(idx);
+        const inRange = idx >= startIdx && idx < lastSpokenIdx;
+        const isMissed = inRange && state.missedIndices.has(idx);
         el.classList.toggle('missed', isMissed);
-        el.classList.toggle('passed', idx < lastSpokenIdx && !isMissed);
-        el.classList.toggle('current', idx === lastSpokenIdx && lastSpokenIdx >= 0);
+        el.classList.toggle('passed', inRange && !isMissed);
+        el.classList.toggle('current', idx === lastSpokenIdx && lastSpokenIdx >= startIdx);
       });
       resetBtn.classList.toggle('visible', state.spokenCount > 0 && !state.recording);
 
@@ -1351,6 +1368,7 @@
     poemEditor.addEventListener('input', (e) => {
       state.poem = e.target.value;
       localStorage.setItem('stihiya_poem_v2', state.poem);
+      state.anchorStart = 0;
       state.spokenCount = 0;
       state.missedIndices.clear();
       renderPoem();
@@ -1529,11 +1547,54 @@
       updateVoiceUI();
     }
 
+    function findPhraseAnchor(recentTokens, preferLineStartsOnly = false) {
+      if (recentTokens.length < 2 || !normWords.length) return null;
+
+      for (let len = Math.min(3, recentTokens.length); len >= 2; len--) {
+        const seq = recentTokens.slice(-len);
+        const hasSubstantialWord = seq.some(w => w.length >= 4) || len >= 3;
+        if (!hasSubstantialWord) continue;
+
+        for (let l = 0; l < lineStarts.length; l++) {
+          const start = lineStarts[l];
+          if (start + len > normWords.length) continue;
+          let matched = true;
+          for (let k = 0; k < len; k++) {
+            if (!isFuzzyMatch(normWords[start + k], seq[k])) {
+              matched = false;
+              break;
+            }
+          }
+          if (matched) {
+            return { start, end: start + len };
+          }
+        }
+
+        if (!preferLineStartsOnly && len >= 3) {
+          for (let i = 0; i <= normWords.length - len; i++) {
+            let matched = true;
+            for (let k = 0; k < len; k++) {
+              if (!isFuzzyMatch(normWords[i + k], seq[k])) {
+                matched = false;
+                break;
+              }
+            }
+            if (matched) {
+              return { start: i, end: i + len };
+            }
+          }
+        }
+      }
+      return null;
+    }
+
     function launchSpeechSession() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR || !state.recording) return;
 
       const consumedByResult = new Map();
+      let recentBuffer = [];
+      let missStreak = 0;
 
       try {
         recognition = new SR();
@@ -1545,6 +1606,7 @@
         recognition.onresult = (event) => {
           if (!state.recording || state.voiceMode !== 'mic') return;
           let cursor = state.spokenCount;
+          let needVisualSync = false;
 
           for (let r = event.resultIndex; r < event.results.length; r++) {
             const alt = event.results[r][0];
@@ -1560,20 +1622,68 @@
             for (const sp of newTokens) {
               if (cursor >= normWords.length) break;
 
+              recentBuffer.push(sp);
+              if (recentBuffer.length > 5) recentBuffer.shift();
+
+              // 1. Холодный старт: пользователь ещё ничего не сказал (cursor === 0)
+              if (cursor === 0) {
+                if (isFuzzyMatch(normWords[0], sp)) {
+                  state.anchorStart = 0;
+                  state.missedIndices.delete(0);
+                  cursor = 1;
+                  missStreak = 0;
+                  continue;
+                }
+                const anchor = findPhraseAnchor(recentBuffer, false);
+                if (anchor) {
+                  state.anchorStart = anchor.start;
+                  state.missedIndices.clear();
+                  cursor = anchor.end;
+                  missStreak = 0;
+                  needVisualSync = true;
+                  continue;
+                }
+                continue;
+              }
+
+              // 2. Обычный последовательный поиск в ближайшем окне
               const lookahead = sp.length <= 2 ? 1 : (sp.length === 3 ? 2 : 4);
               const end = Math.min(normWords.length, cursor + lookahead);
+              let matchedIdx = -1;
 
               for (let i = cursor; i < end; i++) {
                 if (normWords[i].length <= 2 && i > cursor) continue;
                 if (isFuzzyMatch(normWords[i], sp)) {
-                  for (let m = cursor; m < i; m++) {
-                    if (normWords[m].length >= 3) {
-                      state.missedIndices.add(m);
-                    }
-                  }
-                  state.missedIndices.delete(i);
-                  cursor = i + 1;
+                  matchedIdx = i;
                   break;
+                }
+              }
+
+              if (matchedIdx !== -1) {
+                for (let m = cursor; m < matchedIdx; m++) {
+                  if (normWords[m].length >= 3) {
+                    state.missedIndices.add(m);
+                  }
+                }
+                state.missedIndices.delete(matchedIdx);
+                cursor = matchedIdx + 1;
+                missStreak = 0;
+              } else {
+                // 3. Проверка на возврат к началу строки или перепрыгивание на другую строфу
+                missStreak++;
+                if (missStreak >= 2) {
+                  const jumpAnchor = findPhraseAnchor(recentBuffer, true);
+                  if (jumpAnchor) {
+                    if (jumpAnchor.start < state.anchorStart) {
+                      state.anchorStart = jumpAnchor.start;
+                    }
+                    for (let c = jumpAnchor.start; c < jumpAnchor.end; c++) {
+                      state.missedIndices.delete(c);
+                    }
+                    cursor = jumpAnchor.end;
+                    missStreak = 0;
+                    needVisualSync = true;
+                  }
                 }
               }
             }
@@ -1581,7 +1691,7 @@
             consumedByResult.set(r, tokens.length);
           }
 
-          if (cursor !== state.spokenCount) {
+          if (cursor !== state.spokenCount || needVisualSync) {
             setSpokenCount(cursor);
             if (state.spokenCount >= normWords.length) {
               stopVoice();
@@ -1615,6 +1725,7 @@
       if (state.recording) return;
       state.recording = true;
       if (state.spokenCount >= normWords.length) {
+        state.anchorStart = 0;
         state.spokenCount = 0;
         state.missedIndices.clear();
       }
@@ -1658,6 +1769,7 @@
       updateVoiceUI();
     };
     resetBtn.onclick = () => {
+      state.anchorStart = 0;
       state.missedIndices.clear();
       setSpokenCount(0);
       scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
