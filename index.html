@@ -1886,7 +1886,6 @@
 
       // 6. Индикация нижних кнопок (Play и Микрофон)
       const btnY = h - 50;
-      // Кнопка Play слева
       ctx.beginPath();
       ctx.arc(38, btnY, 22, 0, Math.PI * 2);
       ctx.fillStyle = state.echoPlaying ? '#e5b232' : 'rgba(14, 18, 28, 0.82)';
@@ -1903,7 +1902,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Кнопка Микрофон по центру
       const micX = w * 0.5;
       ctx.beginPath();
       ctx.arc(micX, btnY, 28, 0, Math.PI * 2);
@@ -1978,8 +1976,9 @@
         const w = appEl.clientWidth || 390;
         const h = appEl.clientHeight || 844;
         compositeCanvas = document.createElement('canvas');
-        compositeCanvas.width = Math.min(720, Math.round(w * 1.5));
-        compositeCanvas.height = Math.round(compositeCanvas.width * (h / w));
+        // Размеры кадра должны быть строго чётными для аппаратных видеокодеков
+        compositeCanvas.width = Math.min(720, Math.round(w * 1.5)) & ~1;
+        compositeCanvas.height = Math.round(compositeCanvas.width * (h / w)) & ~1;
         const ctx = compositeCanvas.getContext('2d');
 
         const drawLoop = () => {
@@ -1996,11 +1995,18 @@
         }
 
         liveChunks = [];
-        const mimeTypes = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+        const mimeTypes = [
+          'video/mp4;codecs=avc1,mp4a.40.2',
+          'video/mp4',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
         const supportedMime = mimeTypes.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m));
         liveRecorder = supportedMime
           ? new MediaRecorder(canvasStream, { mimeType: supportedMime })
           : new MediaRecorder(canvasStream);
+
+        const actualMime = liveRecorder.mimeType || supportedMime || 'video/webm';
 
         liveRecorder.ondataavailable = (e) => {
           if (e.data && e.data.size > 0) liveChunks.push(e.data);
@@ -2008,9 +2014,9 @@
 
         liveRecorder.onstop = () => {
           if (!liveChunks.length) return;
-          const mime = (liveRecorder && liveRecorder.mimeType) || 'video/mp4';
-          const ext = mime.includes('webm') ? 'webm' : 'mp4';
-          const blob = new Blob(liveChunks, { type: mime });
+          const isMp4 = actualMime.toLowerCase().includes('mp4');
+          const ext = isMp4 ? 'mp4' : 'webm';
+          const blob = new Blob(liveChunks, { type: actualMime });
           liveChunks = [];
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -2022,7 +2028,7 @@
           setTimeout(() => URL.revokeObjectURL(url), 4000);
         };
 
-        liveRecorder.start(500);
+        liveRecorder.start(250);
       } catch (_) {
         stopLiveVideo();
       }
@@ -2038,17 +2044,25 @@
         compositeRaf = null;
       }
 
-      if (liveRecorder && liveRecorder.state !== 'inactive') {
-        try { liveRecorder.stop(); } catch (_) {}
-      }
+      const rec = liveRecorder;
+      const stream = liveStream;
       liveRecorder = null;
-
-      if (liveStream) {
-        try { liveStream.getTracks().forEach(t => t.stop()); } catch (_) {}
-        liveStream = null;
-      }
+      liveStream = null;
       liveVideoPreview.srcObject = null;
       compositeCanvas = null;
+
+      if (rec && rec.state !== 'inactive') {
+        const origOnStop = rec.onstop;
+        rec.onstop = (ev) => {
+          if (origOnStop) origOnStop(ev);
+          if (stream) {
+            try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+          }
+        };
+        try { rec.stop(); } catch (_) {}
+      } else if (stream) {
+        try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+      }
     }
 
     liveVideoOrb.onclick = (e) => {
