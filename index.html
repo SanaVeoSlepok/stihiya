@@ -478,6 +478,31 @@
       transform: rotate(45deg);
     }
 
+    .profile-btn {
+      position: fixed;
+      top: calc(24px + env(safe-area-inset-top, 0px));
+      right: 16px;
+      z-index: 50;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      color: var(--gold-light);
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .profile-btn:active {
+      transform: scale(0.92);
+    }
+
     .font-bar {
       display: none;
       position: fixed;
@@ -745,6 +770,17 @@
       gap: 10px;
     }
 
+    /* Bottom-right symmetrical Action button */
+    .right-bottom-controls {
+      position: fixed;
+      right: 16px;
+      bottom: max(28px, env(safe-area-inset-bottom));
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
     /* Bottom-center Mic with upward swipe-to-lock */
     .mic-controls {
       position: fixed;
@@ -997,6 +1033,8 @@
       </svg>
     </button>
 
+    <button class="profile-btn" id="profileBtn" data-ui="1" aria-label="Profile"></button>
+
     <div class="font-bar" id="fontBar" data-ui="1">
       <button class="circle-mini-btn" id="fontMinus">−</button>
       <input type="range" class="font-slider" id="fontSlider" min="11" max="22" step="1" value="16" />
@@ -1057,6 +1095,10 @@
           <path d="M3 3v5h5"/>
         </svg>
       </button>
+    </div>
+
+    <div class="right-bottom-controls" id="rightBottomControls" data-ui="1">
+      <button class="round-icon-btn" id="extraBtn" aria-label="Action"></button>
     </div>
 
     <div class="mic-controls" id="micControls" data-ui="1">
@@ -1260,6 +1302,7 @@
     const curtainLayer = document.getElementById('curtainLayer');
     const fingerprint = document.getElementById('fingerprint');
     const menuBtn = document.getElementById('menuBtn');
+    const profileBtn = document.getElementById('profileBtn');
     const fontBar = document.getElementById('fontBar');
     const fontSlider = document.getElementById('fontSlider');
     const fontVal = document.getElementById('fontVal');
@@ -1280,6 +1323,8 @@
     const initialsBtn = document.getElementById('initialsBtn');
     const fabricList = document.getElementById('fabricList');
     const playControls = document.getElementById('playControls');
+    const rightBottomControls = document.getElementById('rightBottomControls');
+    const extraBtn = document.getElementById('extraBtn');
     const micControls = document.getElementById('micControls');
     const micBtn = document.getElementById('micBtn');
     const micIcon = document.getElementById('micIcon');
@@ -1881,6 +1926,7 @@
         scrollContainer.classList.add('hidden');
         editorWrap.classList.add('active');
         menuBtn.classList.add('open');
+        profileBtn.classList.add('hidden');
         fontBar.classList.add('active');
         keyBarStt.classList.add('active');
         keyBarLlm.classList.add('active');
@@ -1888,6 +1934,7 @@
         bgDock.classList.add('active');
         rightControls.classList.add('hidden');
         playControls.classList.add('hidden');
+        rightBottomControls.classList.add('hidden');
         micControls.classList.add('hidden');
         applyCurtains(true);
         requestAnimationFrame(() => { poemEditor.scrollTop = savedScroll; });
@@ -1898,6 +1945,7 @@
         scrollContainer.classList.remove('hidden');
         editorWrap.classList.remove('active');
         menuBtn.classList.remove('open');
+        profileBtn.classList.remove('hidden');
         fontBar.classList.remove('active');
         keyBarStt.classList.remove('active');
         keyBarLlm.classList.remove('active');
@@ -1905,6 +1953,7 @@
         bgDock.classList.remove('active');
         rightControls.classList.remove('hidden');
         playControls.classList.remove('hidden');
+        rightBottomControls.classList.remove('hidden');
         micControls.classList.remove('hidden');
         applyCurtains(true);
         triggerTulleHUD();
