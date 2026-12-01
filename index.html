@@ -102,7 +102,7 @@
       word-break: break-word;
       letter-spacing: 0.018em;
       line-height: 1.72;
-      font-size: 20px;
+      font-size: 16px;
       text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
     }
 
@@ -208,8 +208,8 @@
         rgba(18, 24, 38, 0.42) 0%,
         rgba(12, 17, 28, 0.34) 100%
       );
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       border-left: 1px solid rgba(252, 246, 186, 0.32);
       box-shadow: -6px 0 22px rgba(0, 0, 0, 0.35);
       will-change: transform;
@@ -323,9 +323,10 @@
       box-shadow: 0 0 12px rgba(245, 196, 56, 0.55);
     }
 
+    /* Тонкий изящный трек блюра с широкой зоной захвата пальцем */
     .blur-slider-wrap {
-      height: 98px;
-      width: 28px;
+      height: 102px;
+      width: 30px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -335,34 +336,52 @@
     .blur-slider {
       -webkit-appearance: none;
       appearance: none;
-      width: 98px;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.18);
-      border-radius: 9999px;
+      width: 102px;
+      height: 28px;
+      background: transparent;
       outline: none;
       transform: rotate(-90deg);
       cursor: pointer;
     }
 
+    .blur-slider::-webkit-slider-runnable-track {
+      height: 2px;
+      border-radius: 9999px;
+      background: rgba(252, 246, 186, 0.24);
+    }
+
+    .blur-slider::-moz-range-track {
+      height: 2px;
+      border-radius: 9999px;
+      background: rgba(252, 246, 186, 0.24);
+    }
+
     .blur-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 18px;
-      height: 18px;
+      width: 11px;
+      height: 11px;
+      margin-top: -4.5px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fff7c2, #e5b83b);
-      border: 2px solid #1a1405;
-      box-shadow: 0 0 10px rgba(245, 196, 56, 0.75);
+      background: rgba(244, 232, 194, 0.92);
+      border: 1px solid rgba(18, 22, 34, 0.85);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
       cursor: pointer;
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .blur-slider:active::-webkit-slider-thumb {
+      transform: scale(1.22);
+      background: #fcf6ba;
     }
 
     .blur-slider::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fff7c2, #e5b83b);
-      border: 2px solid #1a1405;
-      box-shadow: 0 0 10px rgba(245, 196, 56, 0.75);
+      background: rgba(244, 232, 194, 0.92);
+      border: 1px solid rgba(18, 22, 34, 0.85);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
       cursor: pointer;
     }
 
@@ -594,32 +613,57 @@
 
     .circle-mini-btn:active { transform: scale(0.9); }
 
+    /* Тонкий изящный ползунок размера шрифта (11..22) */
     .font-slider {
       -webkit-appearance: none;
       appearance: none;
       flex: 1;
-      height: 5px;
-      border-radius: 9999px;
-      background: rgba(255, 255, 255, 0.18);
+      height: 28px;
+      background: transparent;
       outline: none;
       cursor: pointer;
+    }
+
+    .font-slider::-webkit-slider-runnable-track {
+      height: 2px;
+      border-radius: 9999px;
+      background: rgba(252, 246, 186, 0.24);
+    }
+
+    .font-slider::-moz-range-track {
+      height: 2px;
+      border-radius: 9999px;
+      background: rgba(252, 246, 186, 0.24);
     }
 
     .font-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 18px;
-      height: 18px;
+      width: 12px;
+      height: 12px;
+      margin-top: -5px;
       border-radius: 50%;
-      background: #f5c438;
-      box-shadow: 0 0 8px rgba(245, 196, 56, 0.7);
+      background: rgba(244, 232, 194, 0.92);
+      border: 1px solid rgba(18, 22, 34, 0.85);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+    }
+
+    .font-slider::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(244, 232, 194, 0.92);
+      border: 1px solid rgba(18, 22, 34, 0.85);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
     }
 
     .font-val {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       font-size: 12px;
       color: var(--gold-light);
-      width: 34px;
+      width: 28px;
       text-align: right;
     }
 
@@ -864,7 +908,7 @@
           </button>
           <button class="blur-btn" id="blurPlus">+</button>
           <div class="blur-slider-wrap">
-            <input type="range" class="blur-slider" id="blurSlider" min="0" max="20" value="12" />
+            <input type="range" class="blur-slider" id="blurSlider" min="0" max="10" step="0.5" value="6" />
           </div>
           <button class="blur-btn" id="blurMinus">−</button>
           <button class="blur-btn tulle-mode-btn" id="skeletonBtn" aria-label="Consonants">
@@ -955,9 +999,9 @@
 
     <div class="font-bar" id="fontBar" data-ui="1">
       <button class="circle-mini-btn" id="fontMinus">−</button>
-      <input type="range" class="font-slider" id="fontSlider" min="14" max="34" value="20" />
+      <input type="range" class="font-slider" id="fontSlider" min="11" max="22" step="1" value="16" />
       <button class="circle-mini-btn" id="fontPlus">+</button>
-      <span class="font-val" id="fontVal">20</span>
+      <span class="font-val" id="fontVal">16</span>
     </div>
 
     <div class="key-bar stt" id="keyBarStt" data-ui="1">
@@ -1175,6 +1219,10 @@
     const savedMaskMode = localStorage.getItem('stihiya_tulle_mask') || 'none';
     const savedVoice = (localStorage.getItem('stihiya_vsellm_voice') || 'onyx').trim();
     const savedCutoff = localStorage.getItem('stihiya_tulle_cutoff');
+    const rawSavedFont = Number(localStorage.getItem('stihiya_font'));
+    const initialFont = rawSavedFont ? Math.max(11, Math.min(22, rawSavedFont)) : 16;
+    const rawSavedBlur = localStorage.getItem('stihiya_blur_v2');
+    const initialBlur = rawSavedBlur !== null ? Math.max(0, Math.min(10, Number(rawSavedBlur))) : 6;
 
     const state = {
       poem: localStorage.getItem('stihiya_poem_v4') || DEFAULT_POEM,
@@ -1183,11 +1231,11 @@
       voiceId: VOICE_PRESETS.some(v => v.id === savedVoice) ? savedVoice : 'onyx',
       tulleVoiceCutoff: savedCutoff === null ? true : savedCutoff === '1',
       ttsWarn: false,
-      fontSize: Number(localStorage.getItem('stihiya_font')) || 20,
+      fontSize: initialFont,
       bgId: localStorage.getItem('stihiya_bg') || 'midnight',
       customBgs: loadCustomBgs(),
       fabricId: localStorage.getItem('stihiya_fabric') || 'obsidian',
-      tulleBlur: Number(localStorage.getItem('stihiya_blur') ?? 12),
+      tulleBlur: initialBlur,
       tulleMaskMode: savedMaskMode,
       tulleRatio: 0.78,
       curtainRatio: 0.24,
@@ -1307,7 +1355,6 @@
       return lat > cyr ? 'en' : 'ru';
     }
 
-    // Капсулы появляются при ~15% до левого края (ratio >= 0.85)
     function triggerTulleHUD() {
       if (state.menuOpen || state.tulleRatio < 0.85) {
         tullePanel.classList.remove('visible');
@@ -1880,7 +1927,7 @@
     });
 
     function setFont(val) {
-      state.fontSize = Math.max(14, Math.min(34, val));
+      state.fontSize = Math.max(11, Math.min(22, Math.round(val)));
       localStorage.setItem('stihiya_font', state.fontSize);
       applyStyles();
       requestAnimationFrame(() => {
@@ -1893,13 +1940,14 @@
     fontSlider.oninput = (e) => setFont(Number(e.target.value));
 
     function setBlur(val) {
-      state.tulleBlur = Math.max(0, Math.min(20, val));
-      localStorage.setItem('stihiya_blur', state.tulleBlur);
+      const clamped = Math.max(0, Math.min(10, Math.round(val * 2) / 2));
+      state.tulleBlur = clamped;
+      localStorage.setItem('stihiya_blur_v2', state.tulleBlur);
       applyStyles();
       triggerTulleHUD();
     }
-    document.getElementById('blurPlus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur + 2); };
-    document.getElementById('blurMinus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur - 2); };
+    document.getElementById('blurPlus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur + 0.5); };
+    document.getElementById('blurMinus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur - 0.5); };
     blurSlider.oninput = (e) => { e.stopPropagation(); setBlur(Number(e.target.value)); };
 
     tulleCutoffBtn.onclick = (e) => {
@@ -2422,9 +2470,6 @@
       }
     }
 
-    // =========================================================================
-    // AUDIO PLAYBACK WITH TULLE CUTOFF & LIVE WORD-CLICK JUMP
-    // =========================================================================
     let studioAudio = null;
     let studioBlobUrl = null;
     let currentStudioTimings = null;
@@ -2523,7 +2568,6 @@
       return data.audio_base64;
     }
 
-    // Обрезка речи по кромке ТЮЛЯ (если включена кнопка в капсуле тюля)
     function isWordCutoffByTulle(wordIdx) {
       if (!state.tulleVoiceCutoff || state.tulleRatio <= 0.12) return false;
       const el = wordEls[wordIdx];
@@ -2789,7 +2833,6 @@
       scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // Свайп ВВЕРХ от микрофона в центре для постановки на замочек
     const micDrag = { holding: false, startY: 0 };
     micBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
