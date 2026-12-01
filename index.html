@@ -1772,13 +1772,15 @@
       closeVoiceDock();
     }, true);
 
-    /* Композитный рендер: посимвольные координаты + аппаратно-лёгкое размытие тюля */
+    /* Композитный рендер с повышенной чёткостью, кэшем фона и защитой слабых устройств */
     let liveStream = null;
     let liveRecorder = null;
     let liveChunks = [];
     let compositeTimer = null;
     let compositeCanvas = null;
     let blurBufferCanvas = null;
+    let bgCacheCanvas = null;
+    let bgCacheKey = '';
     let mixAudioCtx = null;
     let mixDestination = null;
     let pointerViz = { active: false, x: 0, y: 0 };
@@ -1791,6 +1793,45 @@
         src.connect(mixAudioCtx.destination);
         src.connect(mixDestination);
       } catch (_) {}
+    }
+
+    function getCachedBackground(w, h) {
+      const key = `${state.bgId}_${w}_${h}_${!!bgImageCache[state.bgId]}`;
+      if (bgCacheCanvas && bgCacheKey === key) return bgCacheCanvas;
+
+      bgCacheCanvas = document.createElement('canvas');
+      bgCacheCanvas.width = w;
+      bgCacheCanvas.height = h;
+      const bctx = bgCacheCanvas.getContext('2d', { alpha: false });
+
+      const bg = BACKGROUNDS.find(b => b.id === state.bgId) || BACKGROUNDS[0];
+      const grad = bctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, bg.c1);
+      grad.addColorStop(1, bg.c2);
+      bctx.fillStyle = grad;
+      bctx.fillRect(0, 0, w, h);
+
+      const bgImg = bgImageCache[bg.id];
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        try {
+          const ir = bgImg.naturalWidth / bgImg.naturalHeight;
+          const sr = w / h;
+          let dw = w, dh = h, dx = 0, dy = 0;
+          if (ir > sr) {
+            dw = h * ir;
+            dx = (w - dw) * 0.5;
+          } else {
+            dh = w / ir;
+            dy = (h - dh) * 0.5;
+          }
+          bctx.drawImage(bgImg, dx, dy, dw, dh);
+          bctx.fillStyle = 'rgba(6, 9, 16, 0.52)';
+          bctx.fillRect(0, 0, w, h);
+        } catch (_) {}
+      }
+
+      bgCacheKey = key;
+      return bgCacheCanvas;
     }
 
     function rebuildWordLayoutCache() {
@@ -1877,32 +1918,9 @@
       ctx.save();
       ctx.scale(scale, scale);
 
-      // 1. Фон
-      const bg = BACKGROUNDS.find(b => b.id === state.bgId) || BACKGROUNDS[0];
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, bg.c1);
-      grad.addColorStop(1, bg.c2);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-
-      const bgImg = bgImageCache[bg.id];
-      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-        try {
-          const ir = bgImg.naturalWidth / bgImg.naturalHeight;
-          const sr = w / h;
-          let dw = w, dh = h, dx = 0, dy = 0;
-          if (ir > sr) {
-            dw = h * ir;
-            dx = (w - dw) * 0.5;
-          } else {
-            dh = w / ir;
-            dy = (h - dh) * 0.5;
-          }
-          ctx.drawImage(bgImg, dx, dy, dw, dh);
-          ctx.fillStyle = 'rgba(6, 9, 16, 0.52)';
-          ctx.fillRect(0, 0, w, h);
-        } catch (_) {}
-      }
+      // 1. Кэшированный фон (без повторного пересчёта градиента и масштабирования фото)
+      const cachedBg = getCachedBackground(w, h);
+      ctx.drawImage(cachedBg, 0, 0);
 
       const stageTop = 11;
       const scrollTop = scrollContainer.scrollTop;
@@ -1921,7 +1939,7 @@
       renderWordsPass(ctx, h, stageTop, scrollTop, tx, startIdx, lastSpokenIdx);
       ctx.restore();
 
-      // 3. Зона под тюлем (от tx до cx) — реальное мягкое размытие через микро-буфер (0 МБ нагрузки на GPU)
+      // 3. Зона под тюлем (от tx до cx) — мягкое размытие через микро-буфер
       if (tx < cx) {
         ctx.save();
         ctx.beginPath();
@@ -1950,7 +1968,6 @@
           renderWordsPass(ctx, h, stageTop, scrollTop, tx, startIdx, lastSpokenIdx);
         }
 
-        // Полупрозрачная вуаль тюля и вертикальные складки
         ctx.fillStyle = 'rgba(15, 21, 35, 0.36)';
         ctx.fillRect(tx, stageTop, cx - tx, h - stageTop);
 
@@ -2028,7 +2045,7 @@
       ctx.lineTo(micX, btnY + 9.5);
       ctx.stroke();
 
-      // 7. Красивый золотой отпечаток пальца при свайпе штор
+      // 7. Золотой отпечаток пальца при свайпе штор
       if (pointerViz.active) {
         const px = pointerViz.x;
         const py = pointerViz.y + stageTop;
@@ -2046,7 +2063,6 @@
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        // Концентрические дуги папиллярного узора внутри кружка
         ctx.strokeStyle = 'rgba(252, 246, 186, 0.75)';
         ctx.lineWidth = 1.3;
         ctx.lineCap = 'round';
@@ -2069,8 +2085,8 @@
         ctx.arc(orbCx, orbCy, orbR, 0, Math.PI * 2);
         ctx.clip();
 
-        const vw = liveVideoPreview.videoWidth || 320;
-        const vh = liveVideoPreview.videoHeight || 320;
+        const vw = liveVideoPreview.videoWidth || 480;
+        const vh = liveVideoPreview.videoHeight || 480;
         const side = Math.min(vw, vh);
         const sx = (vw - side) * 0.5;
         const sy = (vh - side) * 0.5;
@@ -2094,7 +2110,7 @@
       if (state.liveVideoActive) return;
       try {
         liveStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 320 }, frameRate: { ideal: 20, max: 24 } },
+          video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } },
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
         });
         liveVideoPreview.srcObject = liveStream;
@@ -2122,18 +2138,37 @@
 
         const w = appEl.clientWidth || 390;
         const h = appEl.clientHeight || 844;
+        // 500px по ширине — чёткий шрифт и лицо при безопасном расходе памяти
+        const targetW = Math.min(500, Math.round(w * (window.devicePixelRatio > 1.5 ? 1.3 : 1))) & ~1;
         compositeCanvas = document.createElement('canvas');
-        compositeCanvas.width = 360;
-        compositeCanvas.height = Math.round(360 * (h / w)) & ~1;
+        compositeCanvas.width = targetW;
+        compositeCanvas.height = Math.round(targetW * (h / w)) & ~1;
         blurBufferCanvas = document.createElement('canvas');
         const ctx = compositeCanvas.getContext('2d', { alpha: false });
 
+        let skipNextFrame = false;
+        const recStartTime = Date.now();
+
         compositeTimer = setInterval(() => {
           if (!state.liveVideoActive || !compositeCanvas) return;
+          // Защита от переполнения RAM (автостоп через 3 минуты)
+          if (Date.now() - recStartTime > 180000) {
+            stopLiveVideo();
+            return;
+          }
+          // Адаптивный пропуск кадра на слабых процессорах
+          if (skipNextFrame) {
+            skipNextFrame = false;
+            return;
+          }
+          const t0 = performance.now();
           renderCompositeFrame(ctx, compositeCanvas.width, compositeCanvas.height);
-        }, 66);
+          if (performance.now() - t0 > 45) {
+            skipNextFrame = true;
+          }
+        }, 55);
 
-        const canvasStream = compositeCanvas.captureStream(15);
+        const canvasStream = compositeCanvas.captureStream(18);
         const videoTrack = canvasStream.getVideoTracks()[0];
 
         const finalStream = new MediaStream();
@@ -2150,8 +2185,8 @@
         ];
         const supportedMime = mimeTypes.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m));
         liveRecorder = supportedMime
-          ? new MediaRecorder(finalStream, { mimeType: supportedMime, videoBitsPerSecond: 950000 })
-          : new MediaRecorder(finalStream, { videoBitsPerSecond: 950000 });
+          ? new MediaRecorder(finalStream, { mimeType: supportedMime, videoBitsPerSecond: 1800000 })
+          : new MediaRecorder(finalStream, { videoBitsPerSecond: 1800000 });
 
         const actualMime = liveRecorder.mimeType || supportedMime || 'video/webm';
 
@@ -2202,6 +2237,8 @@
       liveVideoPreview.srcObject = null;
       compositeCanvas = null;
       blurBufferCanvas = null;
+      bgCacheCanvas = null;
+      bgCacheKey = '';
 
       const cleanupMedia = () => {
         if (camStream) {
@@ -2634,6 +2671,7 @@
       appEl.style.backgroundImage = resolvedMain.main;
       appEl.style.backgroundSize = 'cover';
       appEl.style.backgroundPosition = 'center center';
+      bgCacheKey = '';
 
       const fab = FABRICS.find(f => f.id === state.fabricId) || FABRICS[0];
       curtainLayer.style.backgroundColor = fab.color;
