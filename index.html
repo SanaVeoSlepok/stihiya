@@ -1772,12 +1772,13 @@
       closeVoiceDock();
     }, true);
 
-    /* Лёгкий аппаратно-безопасный композитный рендер для мобильных телефонов (без GPU blur и DOM-тормозов) */
+    /* Композитный рендер: посимвольные координаты + аппаратно-лёгкое размытие тюля */
     let liveStream = null;
     let liveRecorder = null;
     let liveChunks = [];
     let compositeTimer = null;
     let compositeCanvas = null;
+    let blurBufferCanvas = null;
     let mixAudioCtx = null;
     let mixDestination = null;
     let pointerViz = { active: false, x: 0, y: 0 };
@@ -1797,11 +1798,74 @@
       if (state.menuOpen) return;
       for (let i = 0; i < wordEls.length; i++) {
         const el = wordEls[i];
+        const chars = [];
+        const nodes = el.childNodes;
+        for (let n = 0; n < nodes.length; n++) {
+          const node = nodes[n];
+          if (node.nodeType === 1 && node.classList && node.classList.contains('mask-char')) {
+            chars.push({
+              ch: node.textContent,
+              x: node.offsetLeft,
+              w: node.offsetWidth || 8,
+              isVowel: node.dataset.v === '1',
+              isTail: node.dataset.t === '1'
+            });
+          } else if (node.textContent) {
+            const prevSpan = node.previousElementSibling;
+            const nextSpan = node.nextElementSibling;
+            let charX = el.offsetLeft;
+            if (prevSpan) charX = prevSpan.offsetLeft + prevSpan.offsetWidth;
+            else if (nextSpan) charX = Math.max(el.offsetLeft, nextSpan.offsetLeft - 8);
+            chars.push({
+              ch: node.textContent,
+              x: charX,
+              w: 8,
+              isVowel: false,
+              isTail: false
+            });
+          }
+        }
         wordLayoutCache.push({
           x: el.offsetLeft,
           y: el.offsetTop,
-          raw: el.textContent
+          chars
         });
+      }
+    }
+
+    function renderWordsPass(ctx, h, stageTop, scrollTop, tx, startIdx, lastSpokenIdx) {
+      ctx.font = `${state.fontSize}px Georgia, "Times New Roman", serif`;
+      ctx.textBaseline = 'top';
+      const mode = state.menuOpen ? 'none' : state.tulleMaskMode;
+
+      for (let i = 0; i < wordLayoutCache.length; i++) {
+        const item = wordLayoutCache[i];
+        const wy = item.y - scrollTop + stageTop;
+        if (wy < -28 || wy > h + 28) continue;
+
+        const inRange = i >= startIdx && i < lastSpokenIdx;
+        const isMissed = inRange && state.missedIndices.has(i);
+        const isCurrent = i === lastSpokenIdx && lastSpokenIdx >= startIdx;
+
+        let color = 'rgba(255, 255, 255, 0.92)';
+        if (isMissed) color = '#e28d8d';
+        else if (inRange) color = '#f3c64f';
+        else if (isCurrent) color = '#fff08a';
+
+        ctx.fillStyle = color;
+
+        for (let c = 0; c < item.chars.length; c++) {
+          const chObj = item.chars[c];
+          const centerX = chObj.x + chObj.w * 0.5;
+          const eligible = mode === 'skeleton' ? chObj.isVowel : (mode === 'initials' ? chObj.isTail : false);
+          const masked = eligible && centerX >= tx;
+
+          if (masked) {
+            ctx.fillText('·', chObj.x + chObj.w * 0.28, wy);
+          } else {
+            ctx.fillText(chObj.ch, chObj.x, wy);
+          }
+        }
       }
     }
 
@@ -1840,7 +1904,6 @@
         } catch (_) {}
       }
 
-      // 2. Текст стиха из предварительно закэшированных координат (0 обращений к DOM)
       const stageTop = 11;
       const scrollTop = scrollContainer.scrollTop;
       const tx = state.menuOpen ? w : Math.round((1 - state.tulleRatio) * w);
@@ -1850,41 +1913,53 @@
         ? state.spokenCount - 1
         : (startIdx > 0 ? startIdx : -1);
 
-      ctx.font = `${state.fontSize}px Georgia, "Times New Roman", serif`;
-      ctx.textBaseline = 'top';
+      // 2. Открытый текст слева от тюля — максимально чёткий
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, stageTop, Math.max(0, tx), h - stageTop);
+      ctx.clip();
+      renderWordsPass(ctx, h, stageTop, scrollTop, tx, startIdx, lastSpokenIdx);
+      ctx.restore();
 
-      for (let i = 0; i < wordLayoutCache.length; i++) {
-        const item = wordLayoutCache[i];
-        const wy = item.y - scrollTop + stageTop;
-        if (wy < -28 || wy > h + 28) continue;
+      // 3. Зона под тюлем (от tx до cx) — реальное мягкое размытие через микро-буфер (0 МБ нагрузки на GPU)
+      if (tx < cx) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(tx, stageTop, cx - tx, h - stageTop);
+        ctx.clip();
 
-        const inRange = i >= startIdx && i < lastSpokenIdx;
-        const isMissed = inRange && state.missedIndices.has(i);
-        const isCurrent = i === lastSpokenIdx && lastSpokenIdx >= startIdx;
-
-        let color = 'rgba(255, 255, 255, 0.92)';
-        if (isMissed) color = '#e28d8d';
-        else if (inRange) color = '#f3c64f';
-        else if (isCurrent) color = '#fff08a';
-
-        let text = item.raw;
-        if (state.tulleMaskMode !== 'none' && item.x >= tx - 6) {
-          if (state.tulleMaskMode === 'initials') {
-            text = text.replace(/([а-яёa-z0-9])([а-яёa-z0-9]+)/gi, (_, first, rest) => first + '·'.repeat(rest.length));
-          } else if (state.tulleMaskMode === 'skeleton') {
-            text = text.replace(/[аеёиоуыэюяaeiouy]/gi, '·');
+        if (state.tulleBlur > 0.5 && blurBufferCanvas) {
+          const blurDivisor = Math.max(1.8, 1.5 + state.tulleBlur * 0.72);
+          const bw = Math.max(48, Math.round(w / blurDivisor));
+          const bh = Math.max(96, Math.round(h / blurDivisor));
+          if (blurBufferCanvas.width !== bw || blurBufferCanvas.height !== bh) {
+            blurBufferCanvas.width = bw;
+            blurBufferCanvas.height = bh;
           }
+          const bctx = blurBufferCanvas.getContext('2d');
+          bctx.clearRect(0, 0, bw, bh);
+          bctx.save();
+          bctx.scale(bw / w, bh / h);
+          renderWordsPass(bctx, h, stageTop, scrollTop, tx, startIdx, lastSpokenIdx);
+          bctx.restore();
+
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(blurBufferCanvas, 0, 0, bw, bh, 0, 0, w, h);
+        } else {
+          renderWordsPass(ctx, h, stageTop, scrollTop, tx, startIdx, lastSpokenIdx);
         }
 
-        ctx.fillStyle = color;
-        ctx.fillText(text, item.x, wy);
-      }
-
-      // 3. Тюль (лёгкая полупрозрачная вуаль со складками без перегрузки GPU)
-      if (tx < cx) {
-        const alpha = Math.min(0.84, 0.32 + (state.tulleBlur / 10) * 0.48);
-        ctx.fillStyle = `rgba(14, 20, 34, ${alpha.toFixed(2)})`;
+        // Полупрозрачная вуаль тюля и вертикальные складки
+        ctx.fillStyle = 'rgba(15, 21, 35, 0.36)';
         ctx.fillRect(tx, stageTop, cx - tx, h - stageTop);
+
+        for (let fx = tx; fx < cx; fx += 32) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.032)';
+          ctx.fillRect(fx, stageTop, 10, h - stageTop);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.11)';
+          ctx.fillRect(fx + 12, stageTop, 12, h - stageTop);
+        }
 
         ctx.strokeStyle = 'rgba(252, 246, 186, 0.38)';
         ctx.lineWidth = 1;
@@ -1892,6 +1967,7 @@
         ctx.moveTo(tx, stageTop);
         ctx.lineTo(tx, h);
         ctx.stroke();
+        ctx.restore();
       }
 
       // 4. Плотная штора
@@ -1940,21 +2016,49 @@
 
       ctx.strokeStyle = state.recording ? '#140f03' : '#fcf6ba';
       ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.roundRect(micX - 3.5, btnY - 10, 7, 12, 3.5);
       ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(micX, btnY - 2, 7.5, 0, Math.PI, false);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(micX, btnY + 5.5);
+      ctx.lineTo(micX, btnY + 9.5);
+      ctx.stroke();
 
+      // 7. Красивый золотой отпечаток пальца при свайпе штор
       if (pointerViz.active) {
+        const px = pointerViz.x;
+        const py = pointerViz.y + stageTop;
+        ctx.save();
+        const fpGrad = ctx.createRadialGradient(px, py, 2, px, py, 24);
+        fpGrad.addColorStop(0, 'rgba(252, 246, 186, 0.28)');
+        fpGrad.addColorStop(0.7, 'rgba(212, 175, 55, 0.10)');
+        fpGrad.addColorStop(1, 'rgba(212, 175, 55, 0)');
+        ctx.fillStyle = fpGrad;
         ctx.beginPath();
-        ctx.arc(pointerViz.x, pointerViz.y + stageTop, 22, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(252, 246, 186, 0.18)';
+        ctx.arc(px, py, 24, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(252, 246, 186, 0.55)';
-        ctx.lineWidth = 1;
+
+        ctx.strokeStyle = 'rgba(252, 246, 186, 0.62)';
+        ctx.lineWidth = 1.2;
         ctx.stroke();
+
+        // Концентрические дуги папиллярного узора внутри кружка
+        ctx.strokeStyle = 'rgba(252, 246, 186, 0.75)';
+        ctx.lineWidth = 1.3;
+        ctx.lineCap = 'round';
+        [5, 9, 13].forEach((r, idx) => {
+          ctx.beginPath();
+          ctx.arc(px, py + 2, r, Math.PI * (1.12 + idx * 0.04), Math.PI * (1.88 - idx * 0.04));
+          ctx.stroke();
+        });
+        ctx.restore();
       }
 
-      // 7. Кругляшок с лицом юзера
+      // 8. Кругляшок с лицом юзера
       if (liveVideoPreview.readyState >= 2) {
         const orbR = 66;
         const orbCx = w - 16 - orbR;
@@ -2021,9 +2125,9 @@
         compositeCanvas = document.createElement('canvas');
         compositeCanvas.width = 360;
         compositeCanvas.height = Math.round(360 * (h / w)) & ~1;
+        blurBufferCanvas = document.createElement('canvas');
         const ctx = compositeCanvas.getContext('2d', { alpha: false });
 
-        // Стабильные 15 FPS через setInterval — не забивает очередь GPU/CPU телефона
         compositeTimer = setInterval(() => {
           if (!state.liveVideoActive || !compositeCanvas) return;
           renderCompositeFrame(ctx, compositeCanvas.width, compositeCanvas.height);
@@ -2046,8 +2150,8 @@
         ];
         const supportedMime = mimeTypes.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m));
         liveRecorder = supportedMime
-          ? new MediaRecorder(finalStream, { mimeType: supportedMime, videoBitsPerSecond: 900000 })
-          : new MediaRecorder(finalStream, { videoBitsPerSecond: 900000 });
+          ? new MediaRecorder(finalStream, { mimeType: supportedMime, videoBitsPerSecond: 950000 })
+          : new MediaRecorder(finalStream, { videoBitsPerSecond: 950000 });
 
         const actualMime = liveRecorder.mimeType || supportedMime || 'video/webm';
 
@@ -2097,6 +2201,7 @@
       mixDestination = null;
       liveVideoPreview.srcObject = null;
       compositeCanvas = null;
+      blurBufferCanvas = null;
 
       const cleanupMedia = () => {
         if (camStream) {
