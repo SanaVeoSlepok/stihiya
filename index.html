@@ -525,7 +525,7 @@
 
     .key-bar.active { display: flex; }
     .key-bar.connected { border-color: rgba(110, 231, 160, 0.55); }
-    .key-bar.error { border-color: rgba(248, 113, 113, 0.75); }
+    .key-bar.warn { border-color: rgba(251, 191, 36, 0.75); }
 
     .key-icon {
       color: var(--gold-light);
@@ -536,7 +536,7 @@
     }
 
     .key-bar.connected .key-icon { color: #6ee7a0; }
-    .key-bar.error .key-icon { color: #f87171; }
+    .key-bar.warn .key-icon { color: #fbbf24; }
 
     .key-input {
       flex: 1;
@@ -567,9 +567,9 @@
       box-shadow: 0 0 8px rgba(110, 231, 160, 0.85);
     }
 
-    .key-bar.error .key-dot {
-      background: #f87171;
-      box-shadow: 0 0 8px rgba(248, 113, 113, 0.85);
+    .key-bar.warn .key-dot {
+      background: #fbbf24;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
     }
 
     .voice-presets {
@@ -972,7 +972,7 @@
           <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
         </svg>
       </div>
-      <input type="password" class="key-input" id="dgKeyInput" placeholder="••••••••••••••••••••••••••••••••" autocomplete="off" spellcheck="false" />
+      <input type="text" class="key-input" id="dgKeyInput" placeholder="••••••••••••••••••••••••••••••••" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
       <div class="key-dot"></div>
     </div>
 
@@ -984,7 +984,7 @@
           <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
         </svg>
       </div>
-      <input type="password" class="key-input" id="elKeyInput" placeholder="••••••••••••••••••••••••••••••••" autocomplete="off" spellcheck="false" />
+      <input type="text" class="key-input" id="elKeyInput" placeholder="••••••••••••••••••••••••••••••••" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
       <div class="key-dot"></div>
     </div>
 
@@ -1009,7 +1009,7 @@
           <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
         </svg>
       </div>
-      <input type="password" class="key-input" id="llmKeyInput" placeholder="••••••••••••••••••••••••••••••••" autocomplete="off" spellcheck="false" />
+      <input type="text" class="key-input" id="llmKeyInput" placeholder="••••••••••••••••••••••••••••••••" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
       <div class="key-dot"></div>
     </div>
 
@@ -1059,10 +1059,10 @@
     const WORKER_URL = 'https://stihiya-voice.sanaveoslepok.workers.dev';
 
     const VOICE_PRESETS = [
-      { id: 'pqHfZKP75CvOlQylNhV4', color: '#d4af37' }, // Bill — глубокий бархатный рассказчик
-      { id: 'onwK4e9ZLuTAKqWW03F9', color: '#5899e2' }, // Daniel — выразительный драматический баритон
-      { id: 'EXAVITQu4vr4xnSDxMaL', color: '#e07a9a' }, // Sarah — тёплый бархатный женский альт
-      { id: 'XB0fDUnXU5powFXDhCwa', color: '#6ee7a0' }  // Charlotte — глубокий театральный женский голос
+      { id: 'pqHfZKP75CvOlQylNhV4', color: '#d4af37' },
+      { id: 'onwK4e9ZLuTAKqWW03F9', color: '#5899e2' },
+      { id: 'EXAVITQu4vr4xnSDxMaL', color: '#e07a9a' },
+      { id: 'XB0fDUnXU5powFXDhCwa', color: '#6ee7a0' }
     ];
 
     const DEFAULT_POEM = [
@@ -1198,7 +1198,7 @@
       elKey: (localStorage.getItem('stihiya_el_key') || '').replace(/\s+/g, ''),
       voiceId: (localStorage.getItem('stihiya_voice_id') || VOICE_PRESETS[0].id).replace(/\s+/g, ''),
       llmKey: (localStorage.getItem('stihiya_llm_key') || '').replace(/\s+/g, ''),
-      ttsError: false,
+      ttsWarn: false,
       fontSize: Number(localStorage.getItem('stihiya_font')) || 20,
       bgId: localStorage.getItem('stihiya_bg') || 'midnight',
       customBgs: loadCustomBgs(),
@@ -1579,6 +1579,24 @@
       };
     }
 
+    function syncKeyIndicators() {
+      const hasDg = state.dgKey.length >= 16;
+      keyBarStt.classList.toggle('connected', hasDg);
+
+      const hasEl = state.elKey.length >= 16;
+      keyBarTts.classList.toggle('connected', hasEl && !state.ttsWarn);
+      keyBarTts.classList.toggle('warn', hasEl && state.ttsWarn);
+
+      const hasVid = state.voiceId.length >= 10;
+      keyBarVoice.classList.toggle('connected', hasVid);
+      document.querySelectorAll('.voice-gem').forEach(el => {
+        el.classList.toggle('active', el.dataset.vid === state.voiceId);
+      });
+
+      const hasLlm = state.llmKey.length >= 16;
+      keyBarLlm.classList.toggle('connected', hasLlm);
+    }
+
     function applyStyles() {
       const bg = BACKGROUNDS.find(b => b.id === state.bgId) || BACKGROUNDS[0];
       const resolvedMain = resolveBgLayers(bg);
@@ -1603,20 +1621,10 @@
       initialsBtn.classList.toggle('active', state.tulleMaskMode === 'initials');
 
       dgKeyInput.value = state.dgKey;
-      keyBarStt.classList.toggle('connected', state.dgKey.length >= 16);
-
       elKeyInput.value = state.elKey;
-      keyBarTts.classList.toggle('connected', state.elKey.length >= 16 && !state.ttsError);
-      keyBarTts.classList.toggle('error', state.ttsError);
-
       voiceIdInput.value = state.voiceId;
-      keyBarVoice.classList.toggle('connected', state.voiceId.length >= 10);
-      document.querySelectorAll('.voice-gem').forEach(el => {
-        el.classList.toggle('active', el.dataset.vid === state.voiceId);
-      });
-
       llmKeyInput.value = state.llmKey;
-      keyBarLlm.classList.toggle('connected', state.llmKey.length >= 16);
+      syncKeyIndicators();
 
       document.querySelectorAll('.bg-thumb').forEach(el => {
         const item = BACKGROUNDS.find(b => b.id === el.dataset.id);
@@ -1755,7 +1763,7 @@
       gem.onclick = (e) => {
         e.stopPropagation();
         state.voiceId = vp.id;
-        state.ttsError = false;
+        state.ttsWarn = false;
         localStorage.setItem('stihiya_voice_id', vp.id);
         applyStyles();
       };
@@ -1777,6 +1785,36 @@
       fabricList.appendChild(btn);
     });
 
+    function persistKeysFromInputs() {
+      const cleanDg = dgKeyInput.value.replace(/\s+/g, '');
+      const cleanEl = elKeyInput.value.replace(/\s+/g, '');
+      const cleanVid = voiceIdInput.value.replace(/\s+/g, '') || VOICE_PRESETS[0].id;
+      const cleanLlm = llmKeyInput.value.replace(/\s+/g, '');
+
+      if (cleanEl !== state.elKey) state.ttsWarn = false;
+      state.dgKey = cleanDg;
+      state.elKey = cleanEl;
+      state.voiceId = cleanVid;
+      state.llmKey = cleanLlm;
+
+      localStorage.setItem('stihiya_dg_key', state.dgKey);
+      localStorage.setItem('stihiya_el_key', state.elKey);
+      localStorage.setItem('stihiya_voice_id', state.voiceId);
+      localStorage.setItem('stihiya_llm_key', state.llmKey);
+      syncKeyIndicators();
+    }
+
+    ['input', 'change', 'blur'].forEach(evt => {
+      dgKeyInput.addEventListener(evt, persistKeysFromInputs);
+      elKeyInput.addEventListener(evt, persistKeysFromInputs);
+      voiceIdInput.addEventListener(evt, persistKeysFromInputs);
+      llmKeyInput.addEventListener(evt, persistKeysFromInputs);
+    });
+
+    [dgKeyInput, elKeyInput, voiceIdInput, llmKeyInput].forEach(inp => {
+      inp.addEventListener('paste', () => setTimeout(persistKeysFromInputs, 20));
+    });
+
     let savedScroll = 0;
     menuBtn.onclick = () => {
       stopVoice();
@@ -1785,6 +1823,11 @@
         savedScroll = scrollContainer.scrollTop;
         state.menuOpen = true;
         poemEditor.value = state.poem;
+        dgKeyInput.value = state.dgKey;
+        elKeyInput.value = state.elKey;
+        voiceIdInput.value = state.voiceId;
+        llmKeyInput.value = state.llmKey;
+        syncKeyIndicators();
         scrollContainer.classList.add('hidden');
         editorWrap.classList.add('active');
         menuBtn.classList.add('open');
@@ -1799,6 +1842,7 @@
         applyCurtains(true);
         requestAnimationFrame(() => { poemEditor.scrollTop = savedScroll; });
       } else {
+        persistKeysFromInputs();
         savedScroll = poemEditor.scrollTop;
         state.menuOpen = false;
         scrollContainer.classList.remove('hidden');
@@ -1830,36 +1874,6 @@
       state.spokenCount = 0;
       state.missedIndices.clear();
       renderPoem();
-    });
-
-    dgKeyInput.addEventListener('input', (e) => {
-      state.dgKey = e.target.value.replace(/\s+/g, '');
-      localStorage.setItem('stihiya_dg_key', state.dgKey);
-      keyBarStt.classList.toggle('connected', state.dgKey.length >= 16);
-    });
-
-    elKeyInput.addEventListener('input', (e) => {
-      state.elKey = e.target.value.replace(/\s+/g, '');
-      state.ttsError = false;
-      localStorage.setItem('stihiya_el_key', state.elKey);
-      keyBarTts.classList.remove('error');
-      keyBarTts.classList.toggle('connected', state.elKey.length >= 16);
-    });
-
-    voiceIdInput.addEventListener('input', (e) => {
-      state.voiceId = e.target.value.replace(/\s+/g, '') || VOICE_PRESETS[0].id;
-      state.ttsError = false;
-      localStorage.setItem('stihiya_voice_id', state.voiceId);
-      keyBarVoice.classList.toggle('connected', state.voiceId.length >= 10);
-      document.querySelectorAll('.voice-gem').forEach(el => {
-        el.classList.toggle('active', el.dataset.vid === state.voiceId);
-      });
-    });
-
-    llmKeyInput.addEventListener('input', (e) => {
-      state.llmKey = e.target.value.replace(/\s+/g, '');
-      localStorage.setItem('stihiya_llm_key', state.llmKey);
-      keyBarLlm.classList.toggle('connected', state.llmKey.length >= 16);
     });
 
     function setFont(val) {
@@ -2397,7 +2411,7 @@
     }
 
     // =========================================================================
-    // STUDIO ACTOR VOICE WITH STRICT CURTAIN EDGE & GENEROUS ECHO PAUSES
+    // STUDIO ACTOR VOICE (ElevenLabs + Strict Curtain Pause)
     // =========================================================================
     let studioAudio = null;
     let studioBlobUrl = null;
@@ -2515,7 +2529,7 @@
 
       const data = await res.json();
       if (!res.ok || !data.audio_base64 || !data.alignment) {
-        throw new Error(data.detail?.message || data.error || 'TTS failed');
+        throw new Error('api_error');
       }
 
       const wordTimings = alignTimingsToPoemWords(data.alignment);
@@ -2524,7 +2538,6 @@
       return track;
     }
 
-    // Returns true if AT LEAST 35% of the word's width is hidden behind the heavy curtain
     function isWordHiddenByCurtain(wordIdx) {
       if (state.curtainRatio <= 0.12) return false;
       const el = wordEls[wordIdx];
@@ -2544,7 +2557,6 @@
       state.echoWaiting = true;
       updateVoiceUI();
 
-      // Collect ALL consecutive hidden words across current and subsequent closed lines
       let endHiddenIdx = firstHiddenIdx;
       while (
         endHiddenIdx + 1 < timings.length &&
@@ -2556,7 +2568,6 @@
       const hiddenStart = timings[firstHiddenIdx].start;
       const hiddenEnd = timings[endHiddenIdx].end;
       const rawSpanSec = Math.max(0.65, hiddenEnd - hiddenStart);
-      // Generous x3.0 think/recite time + 850ms breathing pause
       const thinkPauseMs = Math.round(rawSpanSec * 3000 + 850);
 
       const countHidden = endHiddenIdx - firstHiddenIdx + 1;
@@ -2597,14 +2608,14 @@
       const mySession = ++echoSessionId;
       state.echoLoading = true;
       state.echoWaiting = false;
-      state.ttsError = false;
-      keyBarTts.classList.remove('error');
       updateVoiceUI();
 
       try {
         const track = await fetchOrLoadStudioTrack();
         if (mySession !== echoSessionId) return;
 
+        state.ttsWarn = false;
+        syncKeyIndicators();
         state.echoLoading = false;
         state.echoPlaying = true;
         updateVoiceUI();
@@ -2617,7 +2628,6 @@
         let startWord = state.spokenCount;
         if (startWord >= timings.length) startWord = 0;
 
-        // If starting right on a curtain-hidden word, pause immediately before speaking it
         if (isWordHiddenByCurtain(startWord)) {
           triggerCurtainEchoPause(mySession, startWord, timings);
         } else {
@@ -2651,7 +2661,6 @@
           }
 
           if (activeIdx >= 0) {
-            // Check BEFORE speaking if this word (or partially covered word) is behind the curtain
             if (isWordHiddenByCurtain(activeIdx)) {
               triggerCurtainEchoPause(mySession, activeIdx, timings);
               studioRaf = requestAnimationFrame(syncLoop);
@@ -2662,7 +2671,6 @@
               setSpokenCount(activeIdx + 1);
             }
 
-            // Lookahead 65ms before next word starts so partially hidden next word is never uttered
             const nextIdx = activeIdx + 1;
             if (nextIdx < timings.length && t >= timings[nextIdx].start - 0.065 && isWordHiddenByCurtain(nextIdx)) {
               triggerCurtainEchoPause(mySession, nextIdx, timings);
@@ -2675,11 +2683,12 @@
         };
 
         studioRaf = requestAnimationFrame(syncLoop);
-      } catch (_) {
+      } catch (err) {
         if (mySession !== echoSessionId) return;
-        state.ttsError = true;
-        keyBarTts.classList.remove('connected');
-        keyBarTts.classList.add('error');
+        if (err && err.message === 'api_error') {
+          state.ttsWarn = true;
+          syncKeyIndicators();
+        }
         stopEcho();
       }
     }
