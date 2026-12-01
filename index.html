@@ -16,7 +16,6 @@ export default {
       if (provider === 'elevenlabs') {
         let speechText = text;
 
-        // Если передан ключ VseLLM.ru — режиссёр расставляет ударения и поэтические паузы
         if (llmKey && llmKey.length >= 10) {
           try {
             const llmRes = await fetch('https://api.vsellm.ru/v1/chat/completions', {
@@ -34,13 +33,14 @@ export default {
                     content:
                       'Ты режиссёр художественного чтения и фонетист. Подготовь текст стихотворения для озвучки диктором: ' +
                       '1) Не меняй ни одного слова и не добавляй комментариев. ' +
-                      '2) В омографах и сложных словах поставь знак ударения (\\u0301) после ударной гласной (например: впа́дает, фимиа́м, Або́ры, по́лон). ' +
+                      '2) В омографах и сложных словах поставь комбинируемый знак ударения (\u0301) сразу после ударной гласной (например: впа\u0301дает, фимиа\u0301м, Або\u0301ры, по\u0301лон). ' +
                       '3) Добавь мягкие интонационные паузы (многоточие ... или тире —) на цезурах и в конце смысловых строф, чтобы чтение звучало неторопливо и выразительно.'
                   },
                   { role: 'user', content: text }
                 ]
               }),
             });
+
             if (llmRes.ok) {
               const llmData = await llmRes.json();
               const directed = llmData?.choices?.[0]?.message?.content?.trim();
@@ -70,6 +70,7 @@ export default {
             }
           }),
         });
+
         const data = await res.json();
         return new Response(JSON.stringify({ ...data, directedText: speechText }), {
           status: res.status,
