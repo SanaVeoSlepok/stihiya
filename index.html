@@ -477,7 +477,7 @@
       transform: rotate(45deg);
     }
 
-    /* Верхняя правая мультифункциональная кнопка профиля + удлинённый диагональный трек Live Video */
+    /* Верхняя правая мультифункциональная кнопка профиля + диагональный трек Live Video */
     .profile-controls {
       position: fixed;
       top: calc(24px + env(safe-area-inset-top, 0px));
@@ -556,7 +556,7 @@
       transform: scale(0.92);
     }
 
-    /* Увеличенный в 1.5 раза кружок Live-видео с фронтальной камеры (132x132 px) */
+    /* Увеличенный кружок Live-видео с фронтальной камеры (132x132 px) */
     .live-video-orb {
       display: none;
       position: fixed;
@@ -979,7 +979,6 @@
       justify-content: center;
     }
 
-    /* Капсула голосов: тонкая деликатная обводка, идентичная кнопке Play */
     .voice-dock-up {
       position: absolute;
       bottom: 0;
@@ -1769,20 +1768,79 @@
       voiceDock.classList.remove('open', 'charging', 'peek');
     }
 
-    /* Закрытие капсулы голосов при тапе в любое место экрана вне самой плашки и кнопки Play */
     document.addEventListener('pointerdown', (e) => {
       if (!state.voiceDockOpen) return;
       if (e.target.closest('#voiceDock') || e.target.closest('#echoBtn')) return;
       closeVoiceDock();
     }, true);
 
-    /* Композитный рендер всего экрана + кругляшка юзера в единое видео */
+    /* Аудиомикшер и композитная запись экрана + озвучки + лица юзера */
     let liveStream = null;
+    let displayStream = null;
     let liveRecorder = null;
     let liveChunks = [];
     let compositeRaf = null;
     let compositeCanvas = null;
+    let mixAudioCtx = null;
+    let mixDestination = null;
     let pointerViz = { active: false, x: 0, y: 0 };
+
+    function routeAudioElementToMix(audioEl) {
+      if (!mixAudioCtx || !mixDestination || !audioEl) return;
+      try {
+        if (mixAudioCtx.state === 'suspended') mixAudioCtx.resume();
+        const src = mixAudioCtx.createMediaElementSource(audioEl);
+        src.connect(mixAudioCtx.destination);
+        src.connect(mixDestination);
+      } catch (_) {}
+    }
+
+    function drawWordListToCanvas(ctx, w, h, stageTop, scrollTop, tulleEdgeX, startIdx, lastSpokenIdx, blurredMode) {
+      ctx.font = `${state.fontSize}px Georgia, "Times New Roman", serif`;
+      ctx.textBaseline = 'top';
+
+      for (let i = 0; i < wordEls.length; i++) {
+        const el = wordEls[i];
+        const wy = el.offsetTop - scrollTop + stageTop;
+        if (wy < -30 || wy > h + 30) continue;
+
+        const inRange = i >= startIdx && i < lastSpokenIdx;
+        const isMissed = inRange && state.missedIndices.has(i);
+        const isCurrent = i === lastSpokenIdx && lastSpokenIdx >= startIdx;
+
+        let color = 'rgba(255, 255, 255, 0.92)';
+        if (isMissed) color = '#e28d8d';
+        else if (inRange) color = '#f3c64f';
+        else if (isCurrent) color = '#fff08a';
+
+        ctx.fillStyle = color;
+
+        // Посимвольная отрисовка, чтобы буквы и точки маски под тюлем стояли на своих точных местах
+        const nodes = el.childNodes;
+        for (let n = 0; n < nodes.length; n++) {
+          const node = nodes[n];
+          if (node.nodeType === 1 && node.classList && node.classList.contains('mask-char')) {
+            const cx = node.offsetLeft;
+            const cy = node.offsetTop - scrollTop + stageTop;
+            const cw = node.offsetWidth || 8;
+            const isMasked = node.classList.contains('masked');
+            if (isMasked) {
+              ctx.fillText('·', cx + cw * 0.25, cy);
+            } else {
+              ctx.fillText(node.textContent, cx, cy);
+            }
+          } else if (node.textContent) {
+            // Обычный символ (первая буква слова или знак препинания)
+            const prevSpan = node.previousElementSibling;
+            const nextSpan = node.nextElementSibling;
+            let charX = el.offsetLeft;
+            if (prevSpan) charX = prevSpan.offsetLeft + prevSpan.offsetWidth;
+            else if (nextSpan) charX = Math.max(el.offsetLeft, nextSpan.offsetLeft - ctx.measureText(node.textContent).width);
+            ctx.fillText(node.textContent, charX, wy);
+          }
+        }
+      }
+    }
 
     function renderCompositeFrame(ctx, cw, ch) {
       const w = appEl.clientWidth || 390;
@@ -1792,6 +1850,7 @@
       ctx.save();
       ctx.scale(scale, scale);
 
+      // 1. Фон
       const bg = BACKGROUNDS.find(b => b.id === state.bgId) || BACKGROUNDS[0];
       const grad = ctx.createLinearGradient(0, 0, 0, h);
       grad.addColorStop(0, bg.c1);
@@ -1813,76 +1872,79 @@
             dy = (h - dh) * 0.5;
           }
           ctx.drawImage(bgImg, dx, dy, dw, dh);
-          ctx.fillStyle = 'rgba(6, 9, 16, 0.52)';
+          ctx.fillStyle = 'rgba(6, 9, 16, 0.50)';
           ctx.fillRect(0, 0, w, h);
         } catch (_) {}
       }
 
       const stageTop = 11;
       const scrollTop = scrollContainer.scrollTop;
-      const tulleEdgeX = Math.round((1 - state.tulleRatio) * w);
+      const tx = state.menuOpen ? w : Math.round((1 - state.tulleRatio) * w);
+      const cx = state.menuOpen ? w : Math.round((1 - state.curtainRatio) * w);
       const startIdx = state.anchorStart;
       const lastSpokenIdx = state.spokenCount > startIdx
         ? state.spokenCount - 1
         : (startIdx > 0 ? startIdx : -1);
 
-      ctx.font = `${state.fontSize}px Georgia, "Times New Roman", serif`;
-      ctx.textBaseline = 'top';
+      // 2. Открытая часть текста (слева от тюля) — чёткая
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, stageTop, Math.max(0, tx), h - stageTop);
+      ctx.clip();
+      drawWordListToCanvas(ctx, w, h, stageTop, scrollTop, tx, startIdx, lastSpokenIdx, false);
+      ctx.restore();
 
-      for (let i = 0; i < wordEls.length; i++) {
-        const el = wordEls[i];
-        const wy = el.offsetTop - scrollTop + stageTop;
-        if (wy < -30 || wy > h + 30) continue;
-        const wx = el.offsetLeft;
+      // 3. Часть текста под тюлем (справа от tx до cx) — с реальным размытием blur()
+      if (tx < cx) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(tx, stageTop, cx - tx, h - stageTop);
+        ctx.clip();
 
-        const inRange = i >= startIdx && i < lastSpokenIdx;
-        const isMissed = inRange && state.missedIndices.has(i);
-        const isCurrent = i === lastSpokenIdx && lastSpokenIdx >= startIdx;
+        if (state.tulleBlur > 0 && 'filter' in ctx) {
+          ctx.filter = `blur(${state.tulleBlur}px)`;
+        }
+        drawWordListToCanvas(ctx, w, h, stageTop, scrollTop, tx, startIdx, lastSpokenIdx, true);
+        ctx.filter = 'none';
 
-        let color = 'rgba(255, 255, 255, 0.92)';
-        if (isMissed) color = '#e28d8d';
-        else if (inRange) color = '#f3c64f';
-        else if (isCurrent) color = '#fff08a';
+        // Полупрозрачная вуаль и вертикальные складки тюля
+        ctx.fillStyle = 'rgba(16, 22, 36, 0.38)';
+        ctx.fillRect(tx, stageTop, cx - tx, h - stageTop);
 
-        let rawText = el.textContent;
-        if (state.tulleMaskMode !== 'none' && wx >= tulleEdgeX - 8) {
-          if (state.tulleMaskMode === 'initials') {
-            rawText = rawText.replace(/([а-яёa-z0-9])([а-яёa-z0-9]+)/gi, (_, first, rest) => first + '·'.repeat(rest.length));
-          } else if (state.tulleMaskMode === 'skeleton') {
-            rawText = rawText.replace(/[аеёиоуыэюяaeiouy]/gi, '·');
-          }
+        for (let fx = tx; fx < cx; fx += 32) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+          ctx.fillRect(fx, stageTop, 10, h - stageTop);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
+          ctx.fillRect(fx + 12, stageTop, 12, h - stageTop);
         }
 
-        ctx.fillStyle = color;
-        ctx.fillText(rawText, wx, wy);
-      }
-
-      const tx = state.menuOpen ? w : Math.round((1 - state.tulleRatio) * w);
-      if (tx < w) {
-        const alpha = Math.min(0.76, 0.24 + (state.tulleBlur / 10) * 0.48);
-        ctx.fillStyle = `rgba(15, 21, 34, ${alpha.toFixed(2)})`;
-        ctx.fillRect(tx, stageTop, w - tx, h - stageTop);
-
-        ctx.strokeStyle = 'rgba(252, 246, 186, 0.45)';
-        ctx.lineWidth = 1.5;
+        // Золотистая кромка тюля
+        ctx.strokeStyle = 'rgba(252, 246, 186, 0.35)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(tx, stageTop);
         ctx.lineTo(tx, h);
         ctx.stroke();
+        ctx.restore();
       }
 
-      const cx = state.menuOpen ? w : Math.round((1 - state.curtainRatio) * w);
+      // 4. Плотная штора (справа от cx)
       if (cx < w) {
+        ctx.save();
         const fab = FABRICS.find(f => f.id === state.fabricId) || FABRICS[0];
         ctx.fillStyle = fab.color;
         ctx.fillRect(cx, stageTop, w - cx, h - stageTop);
 
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-        for (let fx = cx + 18; fx < w; fx += 38) {
-          ctx.fillRect(fx, stageTop, 14, h - stageTop);
+        for (let fx = cx; fx < w; fx += 38) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+          ctx.fillRect(fx, stageTop, 16, h - stageTop);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+          ctx.fillRect(fx + 18, stageTop, 10, h - stageTop);
         }
+        ctx.restore();
       }
 
+      // 5. Золотой карниз сверху
       const cGrad = ctx.createLinearGradient(0, 0, 0, 11);
       cGrad.addColorStop(0, '#b88928');
       cGrad.addColorStop(0.3, '#fcf6ba');
@@ -1891,47 +1953,74 @@
       ctx.fillStyle = cGrad;
       ctx.fillRect(0, 0, w, 11);
 
+      // 6. Аккуратные стеклянные кнопки снизу (в точности как в UI)
       const btnY = h - 50;
+
+      // Кнопка Play слева
+      ctx.save();
       ctx.beginPath();
       ctx.arc(38, btnY, 22, 0, Math.PI * 2);
-      ctx.fillStyle = state.echoPlaying ? '#e5b232' : 'rgba(14, 18, 28, 0.82)';
+      ctx.fillStyle = state.echoPlaying ? '#e5b232' : 'rgba(14, 18, 28, 0.78)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(252, 246, 186, 0.4)';
+      ctx.strokeStyle = 'rgba(252, 246, 186, 0.28)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      ctx.fillStyle = state.echoPlaying ? '#140f03' : '#fcf6ba';
-      ctx.beginPath();
-      ctx.moveTo(33, btnY - 7);
-      ctx.lineTo(46, btnY);
-      ctx.lineTo(33, btnY + 7);
-      ctx.closePath();
-      ctx.fill();
+      ctx.strokeStyle = state.echoPlaying ? '#140f03' : '#fcf6ba';
+      ctx.lineWidth = 1.8;
+      ctx.lineJoin = 'round';
+      if (state.echoPlaying) {
+        ctx.fillStyle = '#140f03';
+        ctx.fillRect(32, btnY - 6, 4, 12);
+        ctx.fillRect(40, btnY - 6, 4, 12);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(34, btnY - 7);
+        ctx.lineTo(45, btnY);
+        ctx.lineTo(34, btnY + 7);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.restore();
 
+      // Кнопка Микрофон по центру
       const micX = w * 0.5;
+      ctx.save();
       ctx.beginPath();
       ctx.arc(micX, btnY, 28, 0, Math.PI * 2);
-      ctx.fillStyle = state.recording ? '#ffe074' : 'rgba(14, 18, 28, 0.82)';
+      ctx.fillStyle = state.recording ? '#ffe074' : 'rgba(14, 18, 28, 0.78)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(212, 175, 55, 0.75)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.65)';
+      ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      ctx.fillStyle = state.recording ? '#140f03' : '#fcf6ba';
+      ctx.strokeStyle = state.recording ? '#140f03' : '#fcf6ba';
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.roundRect(micX - 4, btnY - 10, 8, 14, 4);
-      ctx.fill();
+      ctx.roundRect(micX - 3.5, btnY - 10, 7, 12, 3.5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(micX, btnY - 2, 7.5, 0, Math.PI, false);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(micX, btnY + 5.5);
+      ctx.lineTo(micX, btnY + 9.5);
+      ctx.stroke();
+      ctx.restore();
 
+      // 7. Отпечаток пальца при свайпе штор
       if (pointerViz.active) {
         ctx.beginPath();
         ctx.arc(pointerViz.x, pointerViz.y + stageTop, 22, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(252, 246, 186, 0.22)';
+        ctx.fillStyle = 'rgba(252, 246, 186, 0.18)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(252, 246, 186, 0.65)';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(252, 246, 186, 0.55)';
+        ctx.lineWidth = 1;
         ctx.stroke();
       }
 
+      // 8. Кругляшок с лицом юзера поверх всего (справа сверху)
       if (liveVideoPreview.readyState >= 2) {
         const orbR = 66;
         const orbCx = w - 16 - orbR;
@@ -1955,12 +2044,35 @@
 
         ctx.beginPath();
         ctx.arc(orbCx, orbCy, orbR, 0, Math.PI * 2);
-        ctx.strokeStyle = '#fcf6ba';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(252, 246, 186, 0.85)';
+        ctx.lineWidth = 1.8;
         ctx.stroke();
       }
 
       ctx.restore();
+    }
+
+    async function saveRecordedBlob(blob, mime) {
+      const isMp4 = mime.toLowerCase().includes('mp4');
+      const ext = isMp4 ? 'mp4' : 'webm';
+      const fileName = `stihiya-${Date.now()}.${ext}`;
+
+      try {
+        const file = new File([blob], fileName, { type: mime });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file] });
+          return;
+        }
+      } catch (_) {}
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
 
     async function startLiveVideo() {
@@ -1968,7 +2080,7 @@
       try {
         liveStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } },
-          audio: true
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
         });
         liveVideoPreview.srcObject = liveStream;
         await liveVideoPreview.play().catch(() => {});
@@ -1977,25 +2089,65 @@
         profileControls.classList.add('hidden');
         liveVideoOrb.classList.add('active');
 
-        const w = appEl.clientWidth || 390;
-        const h = appEl.clientHeight || 844;
-        compositeCanvas = document.createElement('canvas');
-        compositeCanvas.width = Math.min(720, Math.round(w * 1.5)) & ~1;
-        compositeCanvas.height = Math.round(compositeCanvas.width * (h / w)) & ~1;
-        const ctx = compositeCanvas.getContext('2d');
+        // Единый аудиомикшер: микрофон + голос диктора TTS
+        const AC = window.AudioContext || window.webkitAudioContext;
+        mixAudioCtx = new AC();
+        if (mixAudioCtx.state === 'suspended') await mixAudioCtx.resume();
+        mixDestination = mixAudioCtx.createMediaStreamDestination();
 
-        const drawLoop = () => {
-          if (!state.liveVideoActive) return;
-          renderCompositeFrame(ctx, compositeCanvas.width, compositeCanvas.height);
-          compositeRaf = requestAnimationFrame(drawLoop);
-        };
-        compositeRaf = requestAnimationFrame(drawLoop);
-
-        const canvasStream = compositeCanvas.captureStream(24);
-        const audioTracks = liveStream.getAudioTracks();
-        if (audioTracks.length > 0) {
-          canvasStream.addTrack(audioTracks[0]);
+        const micTracks = liveStream.getAudioTracks();
+        if (micTracks.length > 0) {
+          const micSource = mixAudioCtx.createMediaStreamSource(new MediaStream([micTracks[0]]));
+          micSource.connect(mixDestination);
         }
+
+        if (studioAudio) {
+          routeAudioElementToMix(studioAudio);
+        }
+
+        let videoTrack = null;
+
+        // Пробуем системный захват вкладки, если браузер поддерживает
+        if (navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function') {
+          try {
+            displayStream = await navigator.mediaDevices.getDisplayMedia({
+              video: { displaySurface: 'browser' },
+              audio: false,
+              preferCurrentTab: true
+            });
+            videoTrack = displayStream.getVideoTracks()[0] || null;
+            if (videoTrack) {
+              videoTrack.onended = () => stopLiveVideo();
+            }
+          } catch (_) {
+            displayStream = null;
+          }
+        }
+
+        // Если getDisplayMedia недоступен (iOS / Android) — включаем улучшенный Canvas-рендер
+        if (!videoTrack) {
+          const w = appEl.clientWidth || 390;
+          const h = appEl.clientHeight || 844;
+          compositeCanvas = document.createElement('canvas');
+          compositeCanvas.width = Math.min(720, Math.round(w * 1.5)) & ~1;
+          compositeCanvas.height = Math.round(compositeCanvas.width * (h / w)) & ~1;
+          const ctx = compositeCanvas.getContext('2d');
+
+          const drawLoop = () => {
+            if (!state.liveVideoActive) return;
+            renderCompositeFrame(ctx, compositeCanvas.width, compositeCanvas.height);
+            compositeRaf = requestAnimationFrame(drawLoop);
+          };
+          compositeRaf = requestAnimationFrame(drawLoop);
+
+          const canvasStream = compositeCanvas.captureStream(24);
+          videoTrack = canvasStream.getVideoTracks()[0];
+        }
+
+        const finalStream = new MediaStream();
+        if (videoTrack) finalStream.addTrack(videoTrack);
+        const mixedAudioTracks = mixDestination.stream.getAudioTracks();
+        if (mixedAudioTracks.length > 0) finalStream.addTrack(mixedAudioTracks[0]);
 
         liveChunks = [];
         const mimeTypes = [
@@ -2006,8 +2158,8 @@
         ];
         const supportedMime = mimeTypes.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m));
         liveRecorder = supportedMime
-          ? new MediaRecorder(canvasStream, { mimeType: supportedMime })
-          : new MediaRecorder(canvasStream);
+          ? new MediaRecorder(finalStream, { mimeType: supportedMime })
+          : new MediaRecorder(finalStream);
 
         const actualMime = liveRecorder.mimeType || supportedMime || 'video/webm';
 
@@ -2017,18 +2169,9 @@
 
         liveRecorder.onstop = () => {
           if (!liveChunks.length) return;
-          const isMp4 = actualMime.toLowerCase().includes('mp4');
-          const ext = isMp4 ? 'mp4' : 'webm';
           const blob = new Blob(liveChunks, { type: actualMime });
           liveChunks = [];
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `stihiya-${Date.now()}.${ext}`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          saveRecordedBlob(blob, actualMime);
         };
 
         liveRecorder.start(250);
@@ -2048,23 +2191,39 @@
       }
 
       const rec = liveRecorder;
-      const stream = liveStream;
+      const camStream = liveStream;
+      const scrStream = displayStream;
+      const mCtx = mixAudioCtx;
+
       liveRecorder = null;
       liveStream = null;
+      displayStream = null;
+      mixAudioCtx = null;
+      mixDestination = null;
       liveVideoPreview.srcObject = null;
       compositeCanvas = null;
+
+      const cleanupMedia = () => {
+        if (camStream) {
+          try { camStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+        }
+        if (scrStream) {
+          try { scrStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+        }
+        if (mCtx) {
+          try { mCtx.close(); } catch (_) {}
+        }
+      };
 
       if (rec && rec.state !== 'inactive') {
         const origOnStop = rec.onstop;
         rec.onstop = (ev) => {
           if (origOnStop) origOnStop(ev);
-          if (stream) {
-            try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
-          }
+          cleanupMedia();
         };
-        try { rec.stop(); } catch (_) {}
-      } else if (stream) {
-        try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+        try { rec.stop(); } catch (_) { cleanupMedia(); }
+      } else {
+        cleanupMedia();
       }
     }
 
@@ -2098,7 +2257,6 @@
       startLiveVideo();
     };
 
-    /* Лёгкий мгновенный тап для профиля + диагональный свайп для Live Video */
     const profileDrag = {
       holding: false,
       pointerId: null,
@@ -2647,7 +2805,6 @@
       };
       voicePresetsEl.appendChild(gem);
 
-      /* Нажатие на кружочек внутри выросшей плашки переключает голос, но оставляет саму плашку открытой */
       const dockGem = document.createElement('button');
       dockGem.className = 'voice-gem';
       dockGem.dataset.vid = vp.id;
@@ -3487,6 +3644,11 @@
         studioBlobUrl = base64ToBlobUrl(audioBase64);
         studioAudio = new Audio(studioBlobUrl);
         studioAudio.preload = 'auto';
+
+        // Если идёт Live-видеозапись — направляем звук диктора в общий аудиомикшер
+        if (state.liveVideoActive) {
+          routeAudioElementToMix(studioAudio);
+        }
 
         await new Promise((resolve, reject) => {
           studioAudio.onloadedmetadata = () => resolve();
