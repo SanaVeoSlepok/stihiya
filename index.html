@@ -1,107 +1,2714 @@
-export default {
-  async fetch(request) {
-    const corsHeaders = {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Стихия" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#090b10" />
+  <title>Стихия</title>
+  <style>
+    :root {
+      --gold-light: #fcf6ba;
+      --gold-mid: #e5c158;
+      --gold-dark: #9e741c;
+      --glass-bg: rgba(14, 18, 28, 0.78);
+      --glass-border: rgba(252, 246, 186, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #090b10;
+      color: #ffffff;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      overscroll-behavior: none;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #090b10;
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      transition: background 0.45s ease;
+    }
+
+    .cornice {
+      position: relative;
+      z-index: 45;
+      width: 100%;
+      height: calc(22px + env(safe-area-inset-top, 0px));
+      padding-top: env(safe-area-inset-top, 0px);
+      background: linear-gradient(
+        180deg,
+        #b88928 0%,
+        #fcf6ba 28%,
+        #d4af37 62%,
+        #7a5710 100%
+      );
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.78), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: calc(100dvh - (22px + env(safe-area-inset-top, 0px)));
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    .poem-scroll {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      padding: 66px 26px 160px;
+      touch-action: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .poem-scroll::-webkit-scrollbar { width: 3px; }
+    .poem-scroll::-webkit-scrollbar-track { background: transparent; }
+    .poem-scroll::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.28);
+      border-radius: 9999px;
+    }
+
+    .poem-inner {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    .poem-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      letter-spacing: 0.018em;
+      line-height: 1.72;
+      font-size: 20px;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
+    }
+
+    .word {
+      cursor: pointer;
+      color: rgba(255, 255, 255, 0.9);
+      transition: color 0.14s ease, text-shadow 0.14s ease;
+      border-radius: 4px;
+    }
+
+    .word.passed { color: #f3c64f; }
+
+    .word.missed {
+      color: #e28d8d;
+      text-decoration: underline dotted rgba(226, 141, 141, 0.6);
+      text-underline-offset: 4px;
+    }
+
+    .word.current {
+      color: #fff08a;
+      font-weight: 600;
+      text-shadow: 0 0 16px rgba(255, 224, 85, 0.85);
+    }
+
+    .mask-char {
+      position: relative;
+      display: inline-block;
+    }
+
+    .mask-char.masked {
+      color: transparent !important;
+      text-shadow: none !important;
+    }
+
+    .mask-char.masked::after {
+      content: '·';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      text-align: center;
+      color: rgba(252, 246, 186, 0.55);
+      pointer-events: none;
+    }
+
+    .word.passed .mask-char.masked::after { color: rgba(243, 198, 79, 0.65); }
+    .word.missed .mask-char.masked::after { color: rgba(226, 141, 141, 0.65); }
+
+    .editor-wrap {
+      display: none;
+      width: 100%;
+      height: 100%;
+      padding: 206px 20px 128px;
+      flex-direction: column;
+      touch-action: auto;
+    }
+
+    .editor-wrap.active { display: flex; }
+
+    .editor-inner {
+      max-width: 540px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .editor-textarea {
+      width: 100%;
+      flex: 1;
+      background: rgba(8, 11, 18, 0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(252, 246, 186, 0.22);
+      border-radius: 20px;
+      padding: 18px;
+      color: rgba(255, 255, 255, 0.95);
+      font-family: 'Georgia', 'Times New Roman', serif;
+      line-height: 1.68;
+      resize: none;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: pan-y;
+    }
+
+    .editor-textarea:focus {
+      border-color: rgba(235, 198, 88, 0.7);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
+    }
+
+    .tulle-layer {
+      pointer-events: none;
+      position: fixed;
+      top: calc(22px + env(safe-area-inset-top, 0px));
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      z-index: 20;
+      background: linear-gradient(
+        90deg,
+        rgba(18, 24, 38, 0.42) 0%,
+        rgba(12, 17, 28, 0.34) 100%
+      );
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-left: 1px solid rgba(252, 246, 186, 0.32);
+      box-shadow: -6px 0 22px rgba(0, 0, 0, 0.35);
+      will-change: transform;
+      transform: translate3d(22%, 0, 0);
+    }
+
+    .tulle-folds {
+      width: 100%;
+      height: 100%;
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.045) 0px,
+        rgba(255, 255, 255, 0.01) 10px,
+        rgba(0, 0, 0, 0.12) 22px,
+        rgba(255, 255, 255, 0.02) 32px
+      );
+    }
+
+    .curtain-layer {
+      pointer-events: none;
+      position: fixed;
+      top: calc(22px + env(safe-area-inset-top, 0px));
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      z-index: 30;
+      background-color: #111318;
+      box-shadow: -14px 0 38px rgba(0, 0, 0, 0.82), inset 10px 0 24px rgba(0, 0, 0, 0.45);
+      will-change: transform;
+      transform: translate3d(76%, 0, 0);
+    }
+
+    .curtain-folds {
+      width: 100%;
+      height: 100%;
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.34) 0px,
+        rgba(255, 255, 255, 0.04) 18px,
+        rgba(0, 0, 0, 0.28) 38px
+      );
+    }
+
+    .right-controls {
+      position: fixed;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 36;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .pill-panel {
+      padding: 10px 7px;
+      border-radius: 9999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      opacity: 0;
+      transform: translateX(18px) scale(0.95);
+      pointer-events: none;
+      transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pill-panel.visible {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .blur-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(252, 246, 186, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--gold-light);
+      font-size: 16px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .blur-btn:active {
+      transform: scale(0.88);
+      background: rgba(252, 246, 186, 0.24);
+    }
+
+    .tulle-mode-btn {
+      border-color: rgba(252, 246, 186, 0.25);
+      color: rgba(252, 246, 186, 0.72);
+    }
+
+    .tulle-mode-btn.active {
+      background: linear-gradient(135deg, rgba(248, 212, 99, 0.32), rgba(217, 167, 46, 0.22));
+      border-color: var(--gold-light);
+      color: var(--gold-light);
+      box-shadow: 0 0 12px rgba(245, 196, 56, 0.55);
+    }
+
+    .blur-slider-wrap {
+      height: 104px;
+      width: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .blur-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 104px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 9999px;
+      outline: none;
+      transform: rotate(-90deg);
+      cursor: pointer;
+    }
+
+    .blur-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff7c2, #e5b83b);
+      border: 2px solid #1a1405;
+      box-shadow: 0 0 10px rgba(245, 196, 56, 0.75);
+      cursor: pointer;
+    }
+
+    .blur-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff7c2, #e5b83b);
+      border: 2px solid #1a1405;
+      box-shadow: 0 0 10px rgba(245, 196, 56, 0.75);
+      cursor: pointer;
+    }
+
+    .fabric-panel {
+      padding: 12px 9px;
+      gap: 11px;
+    }
+
+    .diamond {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      transform: rotate(45deg);
+      border: 1.5px solid rgba(255, 255, 255, 0.34);
+      cursor: pointer;
+      opacity: 0.84;
+      transition: transform 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .diamond.active {
+      transform: rotate(45deg) scale(1.22);
+      border-color: var(--gold-light);
+      opacity: 1;
+      box-shadow: 0 0 10px rgba(252, 246, 186, 0.85);
+    }
+
+    .menu-anim { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .fingerprint {
+      pointer-events: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 35;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(252, 246, 186, 0.22) 0%, rgba(212, 175, 55, 0.08) 70%);
+      border: 1px solid rgba(252, 246, 186, 0.6);
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+      will-change: transform, opacity;
+    }
+
+    .menu-btn {
+      position: fixed;
+      top: calc(34px + env(safe-area-inset-top, 0px));
+      left: 16px;
+      z-index: 50;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      color: var(--gold-light);
+      cursor: pointer;
+      opacity: 0.78;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65));
+      transition: opacity 0.25s ease, background 0.25s ease, transform 0.18s ease;
+    }
+
+    .menu-btn:active {
+      transform: scale(0.92);
+      opacity: 1;
+    }
+
+    .menu-btn .logo-svg {
+      width: 44px;
+      height: 44px;
+      display: block;
+      transition: transform 0.3s ease, opacity 0.25s ease;
+    }
+
+    .menu-btn .close-svg { display: none; }
+
+    .menu-btn.open {
+      opacity: 1;
+      background: rgba(220, 58, 58, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .menu-btn.open .logo-svg { display: none; }
+    .menu-btn.open .close-svg {
+      display: block;
+      transform: rotate(45deg);
+    }
+
+    .font-bar {
+      display: none;
+      position: fixed;
+      top: calc(34px + env(safe-area-inset-top, 0px));
+      left: 70px;
+      right: 16px;
+      z-index: 50;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .font-bar.active { display: flex; }
+
+    .key-bar {
+      display: none;
+      position: fixed;
+      left: 20px;
+      right: 20px;
+      max-width: 540px;
+      margin: 0 auto;
+      z-index: 50;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 9999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .key-bar.stt { top: calc(84px + env(safe-area-inset-top, 0px)); }
+    .key-bar.llm { top: calc(128px + env(safe-area-inset-top, 0px)); }
+    .key-bar.voice { top: calc(172px + env(safe-area-inset-top, 0px)); }
+
+    .key-bar.active { display: flex; }
+    .key-bar.connected { border-color: rgba(110, 231, 160, 0.55); }
+    .key-bar.warn { border-color: rgba(251, 191, 36, 0.75); }
+
+    .key-icon {
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .key-bar.connected .key-icon { color: #6ee7a0; }
+    .key-bar.warn .key-icon { color: #fbbf24; }
+
+    .key-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
+    }
+
+    .key-input::placeholder { color: rgba(255, 255, 255, 0.32); }
+
+    .key-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .key-bar.connected .key-dot {
+      background: #6ee7a0;
+      box-shadow: 0 0 8px rgba(110, 231, 160, 0.85);
+    }
+
+    .key-bar.warn .key-dot {
+      background: #fbbf24;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+    }
+
+    .voice-presets {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      flex: 1;
+    }
+
+    .voice-gem {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(252, 246, 186, 0.45);
+      cursor: pointer;
+      opacity: 0.78;
+      transition: transform 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .voice-gem.active {
+      transform: scale(1.28);
+      opacity: 1;
+      border-color: #ffffff;
+      box-shadow: 0 0 12px rgba(252, 246, 186, 0.95);
+    }
+
+    .circle-mini-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .circle-mini-btn:active { transform: scale(0.9); }
+
+    .font-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.18);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .font-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f5c438;
+      box-shadow: 0 0 8px rgba(245, 196, 56, 0.7);
+    }
+
+    .font-val {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 12px;
+      color: var(--gold-light);
+      width: 34px;
+      text-align: right;
+    }
+
+    .bg-dock {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.65), transparent);
+    }
+
+    .bg-dock.active { display: block; }
+
+    .bg-dock-inner {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 10px;
+      border-radius: 24px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      gap: 8px;
+    }
+
+    .bg-thumb {
+      position: relative;
+      flex: 1;
+      height: 50px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.86;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .bg-thumb.selected {
+      border-color: var(--gold-light);
+      transform: scale(1.04);
+      opacity: 1;
+      box-shadow: 0 0 16px rgba(252, 246, 186, 0.35);
+    }
+
+    .bg-thumb-plus {
+      font-size: 18px;
+      line-height: 1;
+      font-weight: 400;
+      color: rgba(252, 246, 186, 0.88);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+    }
+
+    .bg-thumb.has-custom .bg-thumb-plus {
+      position: absolute;
+      opacity: 0.45;
+      font-size: 13px;
+      top: 5px;
+      right: 7px;
+    }
+
+    .voice-controls {
+      position: fixed;
+      left: 16px;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mic-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .swipe-track {
+      display: none;
+      position: absolute;
+      left: 28px;
+      height: 44px;
+      padding: 0 14px 0 46px;
+      border-radius: 9999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(212, 175, 55, 0.5);
+      align-items: center;
+      gap: 6px;
+      color: var(--gold-light);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .swipe-track.visible { display: flex; }
+
+    .mic-btn {
+      position: relative;
+      z-index: 10;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(212, 175, 55, 0.65);
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .mic-btn.recording {
+      background: linear-gradient(135deg, #ffe074, #e5b232);
+      border-color: #fff6c7;
+      color: #140f03;
+      box-shadow: 0 0 28px rgba(245, 196, 56, 0.85);
+      animation: micPulse 1.6s infinite ease-in-out;
+    }
+
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(245, 196, 56, 0.75); }
+      50% { box-shadow: 0 0 34px rgba(255, 228, 110, 1); }
+    }
+
+    .vu-ring {
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 240, 138, 0.65);
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+      transition: transform 0.08s ease-out, opacity 0.12s ease;
+    }
+
+    .round-icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .round-icon-btn:active { transform: scale(0.92); }
+
+    .round-icon-btn.active {
+      background: linear-gradient(135deg, #f8d463, #d9a72e);
+      border-color: #fff6c7;
+      color: #140f03;
+    }
+
+    .round-icon-btn.waiting {
+      border-color: #ffe074;
+      box-shadow: 0 0 18px rgba(245, 196, 56, 0.75);
+      animation: waitPulse 1.4s infinite ease-in-out;
+    }
+
+    @keyframes waitPulse {
+      0%, 100% { box-shadow: 0 0 12px rgba(245, 196, 56, 0.45); }
+      50% { box-shadow: 0 0 24px rgba(255, 232, 128, 0.95); }
+    }
+
+    .round-icon-btn.loading {
+      animation: spinPulse 1s infinite linear;
+      border-color: #fff08a;
+    }
+
+    @keyframes spinPulse {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .reset-btn { display: none; }
+    .reset-btn.visible { display: flex; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="cornice"></div>
+
+    <div class="stage" id="stage">
+      <div class="poem-scroll" id="scrollContainer">
+        <div class="poem-inner">
+          <div class="poem-text" id="poemDisplay"></div>
+        </div>
+      </div>
+
+      <div class="editor-wrap" id="editorWrap">
+        <div class="editor-inner">
+          <textarea class="editor-textarea" id="poemEditor"></textarea>
+        </div>
+      </div>
+
+      <div class="tulle-layer" id="tulleLayer">
+        <div class="tulle-folds"></div>
+      </div>
+
+      <div class="curtain-layer" id="curtainLayer">
+        <div class="curtain-folds"></div>
+      </div>
+
+      <div class="right-controls" id="rightControls" data-ui="1">
+        <div class="pill-panel" id="tullePanel">
+          <button class="blur-btn" id="blurPlus">+</button>
+          <div class="blur-slider-wrap">
+            <input type="range" class="blur-slider" id="blurSlider" min="0" max="20" value="12" />
+          </div>
+          <button class="blur-btn" id="blurMinus">−</button>
+          <button class="blur-btn tulle-mode-btn" id="skeletonBtn" aria-label="Consonants">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+              <circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+              <path d="M8 20v-2a2 2 0 0 1-2-2v-3a6 6 0 0 1 12 0v3a2 2 0 0 1-2 2v2"/>
+              <line x1="10" y1="18" x2="10" y2="20"/>
+              <line x1="14" y1="18" x2="14" y2="20"/>
+            </svg>
+          </button>
+          <button class="blur-btn tulle-mode-btn" id="initialsBtn" aria-label="Initials">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 17L8 7l4 10"/>
+              <line x1="5.2" y1="14" x2="10.8" y2="14"/>
+              <circle cx="15.5" cy="16" r="1.1" fill="currentColor" stroke="none"/>
+              <circle cx="19.5" cy="16" r="1.1" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+        </div>
+        <div class="pill-panel fabric-panel" id="fabricList"></div>
+      </div>
+
+      <div class="fingerprint" id="fingerprint">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fcf6ba" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+          <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+          <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+          <path d="M2 12a10 10 0 0 1 18-6"/>
+          <path d="M2 16h.01"/>
+          <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+          <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+          <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+          <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+        </svg>
+      </div>
+    </div>
+
+    <button class="menu-btn" id="menuBtn" data-ui="1" aria-label="Menu">
+      <svg class="logo-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="kritaMag" cx="48%" cy="14%" r="65%">
+            <stop offset="0%" stop-color="#ff2df7"/>
+            <stop offset="55%" stop-color="#ff48b0" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#ff48b0" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="kritaCyan" cx="16%" cy="68%" r="65%">
+            <stop offset="0%" stop-color="#19f0ff"/>
+            <stop offset="55%" stop-color="#2ea3ff" stop-opacity="0.75"/>
+            <stop offset="100%" stop-color="#2ea3ff" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="kritaYel" cx="84%" cy="74%" r="65%">
+            <stop offset="0%" stop-color="#ffe93b"/>
+            <stop offset="52%" stop-color="#ff9933" stop-opacity="0.75"/>
+            <stop offset="100%" stop-color="#ff9933" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="strokeTrail" x1="30" y1="68" x2="78" y2="85" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#35b8ff" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="#2b84ea" stop-opacity="0.78"/>
+          </linearGradient>
+          <linearGradient id="ferruleGrad" x1="56" y1="54" x2="67" y2="66" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#d8dce3"/>
+            <stop offset="55%" stop-color="#a6acb6"/>
+            <stop offset="100%" stop-color="#7d838e"/>
+          </linearGradient>
+          <clipPath id="orbClip">
+            <circle cx="62" cy="60" r="46"/>
+          </clipPath>
+        </defs>
+        <circle cx="62" cy="62.5" r="46" fill="rgba(120, 125, 138, 0.55)"/>
+        <g clip-path="url(#orbClip)">
+          <circle cx="62" cy="60" r="46" fill="#8b6cf6"/>
+          <circle cx="62" cy="60" r="46" fill="url(#kritaMag)"/>
+          <circle cx="62" cy="60" r="46" fill="url(#kritaCyan)"/>
+          <circle cx="62" cy="60" r="46" fill="url(#kritaYel)"/>
+          <path d="M29 66C42 75 61 77 77 71L81 86C61 95 38 86 29 66Z" fill="url(#strokeTrail)"/>
+          <path d="M18 24C29 37 44 53 56 61L61 56C49 46 33 32 20 21Z" fill="rgba(42, 24, 72, 0.28)"/>
+        </g>
+        <path d="M10.5 11.5C13.2 8.8 18.2 10.6 26.5 17.5C37.5 26.6 51.5 40.5 61.5 51.5L53.5 59.5C42.5 49.5 28.6 35.5 19.5 24.5C12.6 16.2 8.2 13.8 10.5 11.5Z" fill="#3a3b3e"/>
+        <path d="M61.2 51.2L71.8 61.8L63.8 69.8L53.2 59.2Z" fill="url(#ferruleGrad)"/>
+        <path d="M71.5 61.5C78.8 63.2 84.5 69.5 84.2 77.5C83.9 84.5 79.2 90.2 73.5 93.8C75.8 88.2 75.5 82.2 71.2 78.2C67.5 74.8 64.5 72.2 63.8 69.5L71.5 61.5Z" fill="#232427"/>
+      </svg>
+      <svg class="close-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+
+    <div class="font-bar" id="fontBar" data-ui="1">
+      <button class="circle-mini-btn" id="fontMinus">−</button>
+      <input type="range" class="font-slider" id="fontSlider" min="14" max="34" value="20" />
+      <button class="circle-mini-btn" id="fontPlus">+</button>
+      <span class="font-val" id="fontVal">20</span>
+    </div>
+
+    <div class="key-bar stt" id="keyBarStt" data-ui="1">
+      <div class="key-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        </svg>
+      </div>
+      <input type="text" class="key-input" id="dgKeyInput" placeholder="••••••••••••••••••••••••••••••••" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
+      <div class="key-dot"></div>
+    </div>
+
+    <div class="key-bar llm" id="keyBarLlm" data-ui="1">
+      <div class="key-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
+        </svg>
+      </div>
+      <input type="text" class="key-input" id="llmKeyInput" placeholder="••••••••••••••••••••••••••••••••" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
+      <div class="key-dot"></div>
+    </div>
+
+    <div class="key-bar voice" id="keyBarVoice" data-ui="1">
+      <div class="key-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 10v3"/>
+          <path d="M6 6v11"/>
+          <path d="M10 3v18"/>
+          <path d="M14 8v7"/>
+          <path d="M18 5v13"/>
+          <path d="M22 10v3"/>
+        </svg>
+      </div>
+      <div class="voice-presets" id="voicePresets"></div>
+    </div>
+
+    <div class="bg-dock" id="bgDock" data-ui="1">
+      <div class="bg-dock-inner" id="bgDockInner"></div>
+      <input type="file" id="bgFileInput" accept="image/*" class="hidden" />
+    </div>
+
+    <div class="voice-controls" id="voiceControls" data-ui="1">
+      <div class="mic-row">
+        <div class="swipe-track" id="swipeTrack">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+
+        <button class="mic-btn" id="micBtn" aria-label="Mic">
+          <div class="vu-ring" id="vuRing"></div>
+          <svg id="micIcon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </button>
+
+        <button class="round-icon-btn" id="echoBtn" aria-label="Play">
+          <svg id="echoIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="6 4 20 12 6 20 6 4"/>
+          </svg>
+        </button>
+
+        <button class="round-icon-btn reset-btn" id="resetBtn" aria-label="Reset">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WORKER_URL = 'https://stihiya-voice.sanaveoslepok.workers.dev';
+
+    const VOICE_PRESETS = [
+      { id: 'onyx', color: '#d4af37' },
+      { id: 'fable', color: '#5899e2' },
+      { id: 'nova', color: '#e07a9a' },
+      { id: 'shimmer', color: '#6ee7a0' }
+    ];
+
+    const DEFAULT_POEM = [
+      'В стране Ксанад благословенной',
+      'Дворец построил Кубла Хан,',
+      'Где Альф бежит, поток священный,',
+      'Сквозь мглу пещер гигантских, пенный,',
+      'Впадает в сонный океан.',
+      '',
+      'На десять миль оградой стен и башен',
+      'Оазис плодородный окружен,',
+      'Садами и ручьями он украшен.',
+      'В нем фимиам цветы струят сквозь сон,',
+      'И древний лес, роскошен и печален,',
+      'Блистает там воздушностью прогалин.'
+    ].join('\n');
+
+    const BACKGROUNDS = [
+      {
+        id: 'midnight',
+        defaultFile: 'bg-midnight.webp',
+        tint: 'linear-gradient(180deg, rgba(6, 9, 16, 0.42) 0%, rgba(7, 10, 18, 0.56) 50%, rgba(5, 7, 13, 0.72) 100%)',
+        fallbackBg: 'radial-gradient(circle at 25% 20%, #1c2742 0%, #0d121f 55%, #06080d 100%)',
+        fallbackThumb: 'linear-gradient(135deg, #1e2a4a 0%, #090d16 100%)'
+      },
+      {
+        id: 'mountain',
+        defaultFile: 'bg-mountain.webp',
+        tint: 'linear-gradient(180deg, rgba(8, 14, 20, 0.40) 0%, rgba(9, 15, 22, 0.55) 50%, rgba(6, 10, 15, 0.72) 100%)',
+        fallbackBg: 'linear-gradient(180deg, #1d3244 0%, #2c4a52 42%, #142229 75%, #090e12 100%)',
+        fallbackThumb: 'linear-gradient(180deg, #27445c 0%, #111d24 100%)'
+      },
+      {
+        id: 'forest',
+        defaultFile: 'bg-forest.webp',
+        tint: 'linear-gradient(180deg, rgba(6, 13, 9, 0.38) 0%, rgba(7, 14, 10, 0.54) 50%, rgba(4, 9, 6, 0.70) 100%)',
+        fallbackBg: 'radial-gradient(circle at 70% 25%, #263d29 0%, #132117 50%, #070d09 100%)',
+        fallbackThumb: 'linear-gradient(135deg, #2b4730 0%, #0b140d 100%)'
+      },
+      {
+        id: 'cosmos',
+        hasPlus: true,
+        tint: 'linear-gradient(180deg, rgba(6, 8, 14, 0.40) 0%, rgba(6, 8, 14, 0.56) 50%, rgba(4, 5, 10, 0.72) 100%)',
+        fallbackBg: 'radial-gradient(circle at 50% 50%, #121524 0%, #050609 100%)',
+        fallbackThumb: 'radial-gradient(circle at 30% 30%, #1b2038 0%, #050609 100%)'
+      }
+    ];
+
+    const FABRICS = [
+      { id: 'obsidian', color: '#111318' },
+      { id: 'crimson', color: '#330e17' },
+      { id: 'emerald', color: '#0d291f' },
+      { id: 'sapphire', color: '#0f1d38' },
+      { id: 'plum', color: '#241230' },
+      { id: 'bronze', color: '#291c12' }
+    ];
+
+    function loadCustomBgs() {
+      try {
+        return JSON.parse(localStorage.getItem('stihiya_custom_bgs') || '{}');
+      } catch (_) {
+        return {};
+      }
+    }
+
+    const savedMaskMode = localStorage.getItem('stihiya_tulle_mask') || 'none';
+    const savedVoice = (localStorage.getItem('stihiya_vsellm_voice') || 'onyx').trim();
+
+    const state = {
+      poem: localStorage.getItem('stihiya_poem_v3') || DEFAULT_POEM,
+      dgKey: (localStorage.getItem('stihiya_dg_key') || '').replace(/\s+/g, ''),
+      llmKey: (localStorage.getItem('stihiya_llm_key') || '').replace(/\s+/g, ''),
+      voiceId: VOICE_PRESETS.some(v => v.id === savedVoice) ? savedVoice : 'onyx',
+      ttsWarn: false,
+      fontSize: Number(localStorage.getItem('stihiya_font')) || 20,
+      bgId: localStorage.getItem('stihiya_bg') || 'midnight',
+      customBgs: loadCustomBgs(),
+      fabricId: localStorage.getItem('stihiya_fabric') || 'obsidian',
+      tulleBlur: Number(localStorage.getItem('stihiya_blur') ?? 12),
+      tulleMaskMode: savedMaskMode,
+      tulleRatio: 0.78,
+      curtainRatio: 0.24,
+      menuOpen: false,
+      anchorStart: 0,
+      spokenCount: 0,
+      missedIndices: new Set(),
+      recording: false,
+      locked: false,
+      echoPlaying: false,
+      echoWaiting: false,
+      echoLoading: false
     };
 
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { headers: corsHeaders });
+    const appEl = document.getElementById('app');
+    const stageEl = document.getElementById('stage');
+    const scrollContainer = document.getElementById('scrollContainer');
+    const poemDisplay = document.getElementById('poemDisplay');
+    const editorWrap = document.getElementById('editorWrap');
+    const poemEditor = document.getElementById('poemEditor');
+    const tulleLayer = document.getElementById('tulleLayer');
+    const curtainLayer = document.getElementById('curtainLayer');
+    const fingerprint = document.getElementById('fingerprint');
+    const menuBtn = document.getElementById('menuBtn');
+    const fontBar = document.getElementById('fontBar');
+    const fontSlider = document.getElementById('fontSlider');
+    const fontVal = document.getElementById('fontVal');
+    const keyBarStt = document.getElementById('keyBarStt');
+    const dgKeyInput = document.getElementById('dgKeyInput');
+    const keyBarLlm = document.getElementById('keyBarLlm');
+    const llmKeyInput = document.getElementById('llmKeyInput');
+    const keyBarVoice = document.getElementById('keyBarVoice');
+    const voicePresetsEl = document.getElementById('voicePresets');
+    const bgDock = document.getElementById('bgDock');
+    const bgDockInner = document.getElementById('bgDockInner');
+    const bgFileInput = document.getElementById('bgFileInput');
+    const rightControls = document.getElementById('rightControls');
+    const tullePanel = document.getElementById('tullePanel');
+    const blurSlider = document.getElementById('blurSlider');
+    const skeletonBtn = document.getElementById('skeletonBtn');
+    const initialsBtn = document.getElementById('initialsBtn');
+    const fabricList = document.getElementById('fabricList');
+    const voiceControls = document.getElementById('voiceControls');
+    const micBtn = document.getElementById('micBtn');
+    const micIcon = document.getElementById('micIcon');
+    const vuRing = document.getElementById('vuRing');
+    const swipeTrack = document.getElementById('swipeTrack');
+    const echoBtn = document.getElementById('echoBtn');
+    const echoIcon = document.getElementById('echoIcon');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let wordEls = [];
+    let normWords = [];
+    let wordLines = [];
+    let lineStarts = [];
+    let maskNodes = [];
+    let lastTulleEdgeX = -1;
+    let lastAppliedMaskMode = 'none';
+    let tulleHideTimer = null;
+    let curtainHideTimer = null;
+    let pendingUploadBgId = null;
+    const defaultFileAvailable = {};
+
+    function openAudioCache() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('StihiyaAudioCache', 4);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains('tracks')) {
+            req.result.createObjectStore('tracks');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
     }
 
-    try {
-      const { llmKey, apiKey, text, voiceId } = await request.json();
-      const key = (llmKey || apiKey || '').trim();
-      if (!key) {
-        return new Response(JSON.stringify({ error: 'Missing VseLLM API key' }), {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-
-      let speechText = text
-        .split('\n')
-        .map(line => line.trim() ? line.trim() + ' ...' : '')
-        .join('\n');
-
+    async function getCachedTrack(hashKey) {
       try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 4000);
-        const llmRes = await fetch('https://api.vsellm.ru/v1/chat/completions', {
-          method: 'POST',
-          signal: controller.signal,
-          headers: {
-            'Authorization': `Bearer ${key}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: 'openai/gpt-4o-mini',
-            temperature: 0.2,
-            messages: [
-              {
-                role: 'system',
-                content: 'Ты режиссер художественного чтения стихов. Не меняй слова. Поставь знак ударения (\u0301) после ударной гласной в сложных словах и добавь паузы (... или —) для выразительности.'
-              },
-              { role: 'user', content: text }
-            ]
-          }),
+        const db = await openAudioCache();
+        return await new Promise((resolve) => {
+          const tx = db.transaction('tracks', 'readonly');
+          const req = tx.objectStore('tracks').get(hashKey);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
         });
-        clearTimeout(timer);
+      } catch (_) {
+        return null;
+      }
+    }
 
-        if (llmRes.ok) {
-          const llmData = await llmRes.json();
-          const directed = llmData?.choices?.[0]?.message?.content?.trim();
-          if (directed && directed.length > text.length * 0.6) {
-            speechText = directed;
+    async function saveCachedTrack(hashKey, payload) {
+      try {
+        const db = await openAudioCache();
+        await new Promise((resolve) => {
+          const tx = db.transaction('tracks', 'readwrite');
+          tx.objectStore('tracks').put(payload, hashKey);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch (_) {}
+    }
+
+    function simpleHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'track_' + (h >>> 0).toString(16);
+    }
+
+    function detectPoemLang(text) {
+      const cyr = (text.match(/[а-яё]/gi) || []).length;
+      const lat = (text.match(/[a-z]/gi) || []).length;
+      return lat > cyr ? 'en' : 'ru';
+    }
+
+    function triggerTulleHUD() {
+      if (state.menuOpen || state.tulleRatio < 0.72) {
+        tullePanel.classList.remove('visible');
+        clearTimeout(tulleHideTimer);
+        return;
+      }
+      tullePanel.classList.add('visible');
+      clearTimeout(tulleHideTimer);
+      tulleHideTimer = setTimeout(() => {
+        tullePanel.classList.remove('visible');
+      }, 8000);
+    }
+
+    function triggerCurtainHUD() {
+      if (state.menuOpen || state.curtainRatio < 0.72) {
+        fabricList.classList.remove('visible');
+        clearTimeout(curtainHideTimer);
+        return;
+      }
+      fabricList.classList.add('visible');
+      clearTimeout(curtainHideTimer);
+      curtainHideTimer = setTimeout(() => {
+        fabricList.classList.remove('visible');
+      }, 8000);
+    }
+
+    function normalizeWord(s) {
+      return s.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/gi, '');
+    }
+
+    function phoneticKey(s) {
+      return s
+        .replace(/[оа]/g, 'а')
+        .replace(/[еиэы]/g, 'и')
+        .replace(/[ую]/g, 'у')
+        .replace(/б/g, 'п')
+        .replace(/в/g, 'ф')
+        .replace(/г/g, 'к')
+        .replace(/д/g, 'т')
+        .replace(/з/g, 'с')
+        .replace(/ж/g, 'ш')
+        .replace(/(.)\1+/g, '$1');
+    }
+
+    function levenshtein(a, b) {
+      if (a === b) return 0;
+      const dp = Array.from({ length: a.length + 1 }, (_, i) => i);
+      for (let j = 1; j <= b.length; j++) {
+        let prev = dp[0];
+        dp[0] = j;
+        for (let i = 1; i <= a.length; i++) {
+          const temp = dp[i];
+          dp[i] = Math.min(dp[i] + 1, dp[i - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+          prev = temp;
+        }
+      }
+      return dp[a.length];
+    }
+
+    function isWordMatch(target, spoken) {
+      if (!target || !spoken) return false;
+      if (target === spoken) return true;
+      if (target.length <= 2 || spoken.length <= 2) {
+        return target === spoken || (target.length === 2 && spoken.length === 2 && phoneticKey(target) === phoneticKey(spoken));
+      }
+      const minLen = Math.min(target.length, spoken.length);
+      if (minLen >= 4) {
+        const stemLen = Math.min(4, minLen - 1);
+        if (target.slice(0, stemLen) === spoken.slice(0, stemLen)) return true;
+      }
+      if (target.length >= 5 && spoken.length >= 4 && target.endsWith(spoken)) return true;
+      const pt = phoneticKey(target);
+      const ps = phoneticKey(spoken);
+      if (pt === ps) return true;
+      const dist = levenshtein(pt, ps);
+      const maxLen = Math.max(pt.length, ps.length);
+      return 1 - dist / maxLen >= 0.65;
+    }
+
+    function escapeHTML(ch) {
+      if (ch === '&') return '&amp;';
+      if (ch === '<') return '&lt;';
+      if (ch === '>') return '&gt;';
+      return ch;
+    }
+
+    function buildWordHTML(wordText) {
+      const letterRegex = /[а-яёa-z0-9]/i;
+      const vowelRegex = /[аеёиоуыэюяaeiouy]/i;
+      let letterPos = 0;
+      let html = '';
+
+      for (let i = 0; i < wordText.length; i++) {
+        const ch = wordText[i];
+        if (letterRegex.test(ch)) {
+          const isVowel = vowelRegex.test(ch);
+          const isTail = letterPos > 0;
+          letterPos++;
+          if (isVowel || isTail) {
+            html += `<span class="mask-char" data-v="${isVowel ? 1 : 0}" data-t="${isTail ? 1 : 0}">${escapeHTML(ch)}</span>`;
+            continue;
           }
         }
-      } catch (_) {}
+        html += escapeHTML(ch);
+      }
+      return html;
+    }
 
-      const allowedVoices = ['onyx', 'fable', 'nova', 'shimmer', 'echo', 'alloy'];
-      const chosenVoice = allowedVoices.includes((voiceId || '').trim()) ? voiceId.trim() : 'onyx';
+    function measureCharPositions() {
+      maskNodes = [];
+      if (state.menuOpen) return;
+      const spans = poemDisplay.querySelectorAll('.mask-char');
+      for (let i = 0; i < spans.length; i++) {
+        const el = spans[i];
+        const rect = el.getBoundingClientRect();
+        maskNodes.push({
+          el,
+          centerX: rect.left + rect.width * 0.5,
+          isVowel: el.dataset.v === '1',
+          isTail: el.dataset.t === '1',
+          masked: false
+        });
+      }
+      lastTulleEdgeX = -1;
+    }
 
-      const ttsRes = await fetch('https://api.vsellm.ru/v1/audio/speech', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${key}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'tts-1-hd',
-          input: speechText,
-          voice: chosenVoice,
-          speed: 0.86,
-          response_format: 'mp3'
-        }),
+    function updateTulleMask(force = false) {
+      if (!maskNodes.length) return;
+      const mode = state.menuOpen ? 'none' : state.tulleMaskMode;
+
+      if (mode === 'none') {
+        if (lastAppliedMaskMode !== 'none' || force) {
+          for (let i = 0; i < maskNodes.length; i++) {
+            if (maskNodes[i].masked) {
+              maskNodes[i].el.classList.remove('masked');
+              maskNodes[i].masked = false;
+            }
+          }
+        }
+        lastTulleEdgeX = -1;
+        lastAppliedMaskMode = 'none';
+        return;
+      }
+
+      const w = appEl.clientWidth || window.innerWidth || 390;
+      const tulleEdgeX = Math.round((1 - state.tulleRatio) * w);
+      if (!force && tulleEdgeX === lastTulleEdgeX && mode === lastAppliedMaskMode) return;
+      lastTulleEdgeX = tulleEdgeX;
+      lastAppliedMaskMode = mode;
+
+      for (let i = 0; i < maskNodes.length; i++) {
+        const item = maskNodes[i];
+        const eligible = mode === 'skeleton' ? item.isVowel : item.isTail;
+        const shouldMask = eligible && item.centerX >= tulleEdgeX;
+        if (shouldMask !== item.masked) {
+          item.el.classList.toggle('masked', shouldMask);
+          item.masked = shouldMask;
+        }
+      }
+    }
+
+    function renderPoem() {
+      poemDisplay.innerHTML = '';
+      wordEls = [];
+      normWords = [];
+      wordLines = [];
+      lineStarts = [];
+      const lines = state.poem.split('\n');
+      let wIdx = 0;
+
+      lines.forEach((line, lineIdx) => {
+        const parts = line.split(/(\s+)/);
+        let firstInLine = true;
+        for (const part of parts) {
+          if (!part) continue;
+          const norm = normalizeWord(part);
+          if (norm.length > 0) {
+            if (firstInLine) {
+              lineStarts.push(wIdx);
+              firstInLine = false;
+            }
+            const span = document.createElement('span');
+            span.innerHTML = buildWordHTML(part);
+            span.className = 'word';
+            const idx = wIdx;
+            span.addEventListener('click', (e) => {
+              e.stopPropagation();
+              state.anchorStart = 0;
+              state.missedIndices.clear();
+              setSpokenCount(idx + 1);
+            });
+            poemDisplay.appendChild(span);
+            wordEls.push(span);
+            normWords.push(norm);
+            wordLines.push(lineIdx);
+            wIdx++;
+          } else {
+            poemDisplay.appendChild(document.createTextNode(part));
+          }
+        }
+        if (lineIdx < lines.length - 1) {
+          poemDisplay.appendChild(document.createTextNode('\n'));
+        }
       });
 
-      if (!ttsRes.ok) {
-        const errText = await ttsRes.text();
-        return new Response(JSON.stringify({ error: errText }), {
-          status: ttsRes.status,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      updateWordHighlight();
+      requestAnimationFrame(() => {
+        measureCharPositions();
+        updateTulleMask(true);
+      });
+    }
+
+    function updateWordHighlight() {
+      const lastSpokenIdx = state.spokenCount - 1;
+      const startIdx = state.anchorStart;
+      wordEls.forEach((el, idx) => {
+        const inRange = idx >= startIdx && idx < lastSpokenIdx;
+        const isMissed = inRange && state.missedIndices.has(idx);
+        el.classList.toggle('missed', isMissed);
+        el.classList.toggle('passed', inRange && !isMissed);
+        el.classList.toggle('current', idx === lastSpokenIdx && lastSpokenIdx >= startIdx);
+      });
+      resetBtn.classList.toggle('visible', state.spokenCount > 0 && !state.recording && !state.echoPlaying && !state.echoLoading);
+
+      if ((state.recording || state.echoPlaying) && !state.menuOpen && lastSpokenIdx >= 0 && wordEls[lastSpokenIdx]) {
+        const el = wordEls[lastSpokenIdx];
+        const target = el.offsetTop - scrollContainer.clientHeight * 0.38;
+        if (Math.abs(scrollContainer.scrollTop - target) > 36) {
+          scrollContainer.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+        }
+      }
+    }
+
+    function setSpokenCount(count) {
+      state.spokenCount = Math.max(0, Math.min(normWords.length, count));
+      updateWordHighlight();
+    }
+
+    function resolveBgLayers(bg) {
+      const customUrl = state.customBgs[bg.id];
+      const activeSrc = customUrl || (defaultFileAvailable[bg.id] ? bg.defaultFile : null);
+      if (activeSrc) {
+        return {
+          hasImage: true,
+          main: `${bg.tint}, url('${activeSrc}'), ${bg.fallbackBg}`,
+          thumb: `linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.62) 100%), url('${activeSrc}'), ${bg.fallbackThumb}`
+        };
+      }
+      return {
+        hasImage: false,
+        main: bg.fallbackBg,
+        thumb: bg.fallbackThumb
+      };
+    }
+
+    function syncKeyIndicators() {
+      const hasDg = state.dgKey.length >= 16;
+      keyBarStt.classList.toggle('connected', hasDg);
+
+      const hasLlm = state.llmKey.length >= 16;
+      keyBarLlm.classList.toggle('connected', hasLlm && !state.ttsWarn);
+      keyBarLlm.classList.toggle('warn', hasLlm && state.ttsWarn);
+
+      keyBarVoice.classList.toggle('connected', true);
+      document.querySelectorAll('.voice-gem').forEach(el => {
+        el.classList.toggle('active', el.dataset.vid === state.voiceId);
+      });
+    }
+
+    function applyStyles() {
+      const bg = BACKGROUNDS.find(b => b.id === state.bgId) || BACKGROUNDS[0];
+      const resolvedMain = resolveBgLayers(bg);
+      appEl.style.backgroundImage = resolvedMain.main;
+      appEl.style.backgroundSize = 'cover';
+      appEl.style.backgroundPosition = 'center center';
+
+      const fab = FABRICS.find(f => f.id === state.fabricId) || FABRICS[0];
+      curtainLayer.style.backgroundColor = fab.color;
+      curtainLayer.style.borderLeft = 'none';
+
+      tulleLayer.style.backdropFilter = `blur(${state.tulleBlur}px)`;
+      tulleLayer.style.webkitBackdropFilter = `blur(${state.tulleBlur}px)`;
+
+      poemDisplay.style.fontSize = `${state.fontSize}px`;
+      poemEditor.style.fontSize = `${state.fontSize}px`;
+      fontSlider.value = state.fontSize;
+      fontVal.textContent = `${state.fontSize}`;
+      blurSlider.value = state.tulleBlur;
+
+      skeletonBtn.classList.toggle('active', state.tulleMaskMode === 'skeleton');
+      initialsBtn.classList.toggle('active', state.tulleMaskMode === 'initials');
+
+      dgKeyInput.value = state.dgKey;
+      llmKeyInput.value = state.llmKey;
+      syncKeyIndicators();
+
+      document.querySelectorAll('.bg-thumb').forEach(el => {
+        const item = BACKGROUNDS.find(b => b.id === el.dataset.id);
+        if (item) {
+          const res = resolveBgLayers(item);
+          el.style.backgroundImage = res.thumb;
+          el.classList.toggle('has-custom', res.hasImage);
+        }
+        el.classList.toggle('selected', el.dataset.id === state.bgId);
+      });
+      document.querySelectorAll('.diamond').forEach(el => {
+        el.classList.toggle('active', el.dataset.id === state.fabricId);
+      });
+      updateTulleMask(true);
+    }
+
+    function applyCurtains(animate = false) {
+      const w = appEl.clientWidth || window.innerWidth || 390;
+      tulleLayer.classList.toggle('menu-anim', animate);
+      curtainLayer.classList.toggle('menu-anim', animate);
+      const tx = state.menuOpen ? w : Math.round((1 - state.tulleRatio) * w);
+      const cx = state.menuOpen ? w : Math.round((1 - state.curtainRatio) * w);
+      tulleLayer.style.transform = `translate3d(${tx}px, 0, 0)`;
+      curtainLayer.style.transform = `translate3d(${cx}px, 0, 0)`;
+
+      if (state.tulleRatio < 0.72) {
+        tullePanel.classList.remove('visible');
+        clearTimeout(tulleHideTimer);
+      }
+      if (state.curtainRatio < 0.72) {
+        fabricList.classList.remove('visible');
+        clearTimeout(curtainHideTimer);
+      }
+      updateTulleMask(false);
+    }
+
+    function openGalleryForBg(bgId) {
+      pendingUploadBgId = bgId;
+      bgFileInput.value = '';
+      bgFileInput.click();
+    }
+
+    function compressImageToDataURL(file, maxSide = 960, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('read_error'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('img_error'));
+          img.onload = () => {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w >= h) {
+                h = Math.round((h * maxSide) / w);
+                w = maxSide;
+              } else {
+                w = Math.round((w * maxSide) / h);
+                h = maxSide;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            let dataUrl = canvas.toDataURL('image/webp', quality);
+            if (!dataUrl.startsWith('data:image/webp')) {
+              dataUrl = canvas.toDataURL('image/jpeg', quality);
+            }
+            resolve(dataUrl);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    bgFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      const targetId = pendingUploadBgId || state.bgId;
+      pendingUploadBgId = null;
+      if (!file) return;
+
+      try {
+        const compressed = await compressImageToDataURL(file, 960, 0.8);
+        state.customBgs[targetId] = compressed;
+        localStorage.setItem('stihiya_custom_bgs', JSON.stringify(state.customBgs));
+        state.bgId = targetId;
+        localStorage.setItem('stihiya_bg', targetId);
+        applyStyles();
+      } catch (_) {}
+    });
+
+    BACKGROUNDS.forEach(bg => {
+      if (!bg.defaultFile) return;
+      const probe = new Image();
+      probe.onload = () => {
+        defaultFileAvailable[bg.id] = true;
+        applyStyles();
+      };
+      probe.src = bg.defaultFile;
+    });
+
+    BACKGROUNDS.forEach(bg => {
+      const btn = document.createElement('button');
+      btn.className = 'bg-thumb';
+      btn.dataset.id = bg.id;
+      btn.style.backgroundImage = bg.fallbackThumb;
+      btn.style.backgroundSize = 'cover';
+      btn.style.backgroundPosition = 'center';
+
+      const plus = document.createElement('span');
+      plus.className = 'bg-thumb-plus';
+      plus.textContent = '+';
+      btn.appendChild(plus);
+
+      btn.onclick = () => {
+        const hasImage = resolveBgLayers(bg).hasImage;
+        if (!hasImage || state.bgId === bg.id) {
+          openGalleryForBg(bg.id);
+          return;
+        }
+        state.bgId = bg.id;
+        localStorage.setItem('stihiya_bg', bg.id);
+        applyStyles();
+      };
+      bgDockInner.appendChild(btn);
+    });
+
+    VOICE_PRESETS.forEach(vp => {
+      const gem = document.createElement('button');
+      gem.className = 'voice-gem';
+      gem.dataset.vid = vp.id;
+      gem.style.backgroundColor = vp.color;
+      gem.onclick = (e) => {
+        e.stopPropagation();
+        state.voiceId = vp.id;
+        state.ttsWarn = false;
+        localStorage.setItem('stihiya_vsellm_voice', vp.id);
+        applyStyles();
+      };
+      voicePresetsEl.appendChild(gem);
+    });
+
+    FABRICS.forEach(fab => {
+      const btn = document.createElement('button');
+      btn.className = 'diamond';
+      btn.dataset.id = fab.id;
+      btn.style.backgroundColor = fab.color;
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        state.fabricId = fab.id;
+        localStorage.setItem('stihiya_fabric', fab.id);
+        applyStyles();
+        triggerCurtainHUD();
+      };
+      fabricList.appendChild(btn);
+    });
+
+    function persistKeysFromInputs() {
+      const cleanDg = dgKeyInput.value.replace(/\s+/g, '');
+      const cleanLlm = llmKeyInput.value.replace(/\s+/g, '');
+
+      if (cleanLlm !== state.llmKey) state.ttsWarn = false;
+      state.dgKey = cleanDg;
+      state.llmKey = cleanLlm;
+
+      localStorage.setItem('stihiya_dg_key', state.dgKey);
+      localStorage.setItem('stihiya_llm_key', state.llmKey);
+      syncKeyIndicators();
+    }
+
+    ['input', 'change', 'blur'].forEach(evt => {
+      dgKeyInput.addEventListener(evt, persistKeysFromInputs);
+      llmKeyInput.addEventListener(evt, persistKeysFromInputs);
+    });
+
+    [dgKeyInput, llmKeyInput].forEach(inp => {
+      inp.addEventListener('paste', () => setTimeout(persistKeysFromInputs, 20));
+    });
+
+    let savedScroll = 0;
+    menuBtn.onclick = () => {
+      stopVoice();
+      stopEcho();
+      if (!state.menuOpen) {
+        savedScroll = scrollContainer.scrollTop;
+        state.menuOpen = true;
+        poemEditor.value = state.poem;
+        dgKeyInput.value = state.dgKey;
+        llmKeyInput.value = state.llmKey;
+        syncKeyIndicators();
+        scrollContainer.classList.add('hidden');
+        editorWrap.classList.add('active');
+        menuBtn.classList.add('open');
+        fontBar.classList.add('active');
+        keyBarStt.classList.add('active');
+        keyBarLlm.classList.add('active');
+        keyBarVoice.classList.add('active');
+        bgDock.classList.add('active');
+        rightControls.classList.add('hidden');
+        voiceControls.classList.add('hidden');
+        applyCurtains(true);
+        requestAnimationFrame(() => { poemEditor.scrollTop = savedScroll; });
+      } else {
+        persistKeysFromInputs();
+        savedScroll = poemEditor.scrollTop;
+        state.menuOpen = false;
+        scrollContainer.classList.remove('hidden');
+        editorWrap.classList.remove('active');
+        menuBtn.classList.remove('open');
+        fontBar.classList.remove('active');
+        keyBarStt.classList.remove('active');
+        keyBarLlm.classList.remove('active');
+        keyBarVoice.classList.remove('active');
+        bgDock.classList.remove('active');
+        rightControls.classList.remove('hidden');
+        voiceControls.classList.remove('hidden');
+        applyCurtains(true);
+        triggerTulleHUD();
+        triggerCurtainHUD();
+        requestAnimationFrame(() => {
+          scrollContainer.scrollTop = savedScroll;
+          measureCharPositions();
+          updateTulleMask(true);
+        });
+      }
+    };
+
+    poemEditor.addEventListener('input', (e) => {
+      state.poem = e.target.value;
+      localStorage.setItem('stihiya_poem_v3', state.poem);
+      state.anchorStart = 0;
+      state.spokenCount = 0;
+      state.missedIndices.clear();
+      renderPoem();
+    });
+
+    function setFont(val) {
+      state.fontSize = Math.max(14, Math.min(34, val));
+      localStorage.setItem('stihiya_font', state.fontSize);
+      applyStyles();
+      requestAnimationFrame(() => {
+        measureCharPositions();
+        updateTulleMask(true);
+      });
+    }
+    document.getElementById('fontMinus').onclick = () => setFont(state.fontSize - 1);
+    document.getElementById('fontPlus').onclick = () => setFont(state.fontSize + 1);
+    fontSlider.oninput = (e) => setFont(Number(e.target.value));
+
+    function setBlur(val) {
+      state.tulleBlur = Math.max(0, Math.min(20, val));
+      localStorage.setItem('stihiya_blur', state.tulleBlur);
+      applyStyles();
+      triggerTulleHUD();
+    }
+    document.getElementById('blurPlus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur + 2); };
+    document.getElementById('blurMinus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur - 2); };
+    blurSlider.oninput = (e) => { e.stopPropagation(); setBlur(Number(e.target.value)); };
+
+    function toggleTulleMaskMode(mode) {
+      state.tulleMaskMode = state.tulleMaskMode === mode ? 'none' : mode;
+      localStorage.setItem('stihiya_tulle_mask', state.tulleMaskMode);
+      if (state.tulleMaskMode !== 'none' && !maskNodes.length) measureCharPositions();
+      applyStyles();
+      triggerTulleHUD();
+    }
+
+    skeletonBtn.onclick = (e) => { e.stopPropagation(); toggleTulleMaskMode('skeleton'); };
+    initialsBtn.onclick = (e) => { e.stopPropagation(); toggleTulleMaskMode('initials'); };
+
+    const gesture = {
+      active: false,
+      pointerId: null,
+      mode: null,
+      layer: 'tulle',
+      startX: 0,
+      startY: 0,
+      startScroll: 0,
+      startTulle: 0,
+      startCurtain: 0
+    };
+
+    stageEl.addEventListener('pointerdown', (e) => {
+      if (state.menuOpen || e.target.closest('[data-ui="1"]')) return;
+      const rect = appEl.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const w = rect.width || 390;
+      const curtainEdge = (1 - state.curtainRatio) * w;
+
+      gesture.active = true;
+      gesture.pointerId = e.pointerId;
+      gesture.mode = null;
+      gesture.layer = x >= curtainEdge - 32 ? 'curtain' : 'tulle';
+      gesture.startX = x;
+      gesture.startY = y;
+      gesture.startScroll = scrollContainer.scrollTop;
+      gesture.startTulle = state.tulleRatio;
+      gesture.startCurtain = state.curtainRatio;
+
+      if (gesture.layer === 'curtain' && state.curtainRatio >= 0.72) triggerCurtainHUD();
+      if (gesture.layer === 'tulle' && state.tulleRatio >= 0.72) triggerTulleHUD();
+
+      try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    stageEl.addEventListener('pointermove', (e) => {
+      if (!gesture.active || e.pointerId !== gesture.pointerId || state.menuOpen) return;
+      const rect = appEl.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const dx = x - gesture.startX;
+      const dy = y - gesture.startY;
+      const w = rect.width || 390;
+
+      if (!gesture.mode) {
+        if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+        gesture.mode = Math.abs(dy) > Math.abs(dx) * 1.25 ? 'scroll' : gesture.layer;
+      }
+
+      if (gesture.mode === 'scroll') {
+        scrollContainer.scrollTop = gesture.startScroll - dy;
+        return;
+      }
+
+      fingerprint.style.opacity = '1';
+      fingerprint.style.transform = `translate3d(${x - 24}px, ${y - 24}px, 0)`;
+
+      const delta = -dx / w;
+      if (gesture.mode === 'curtain') {
+        state.curtainRatio = Math.max(0.03, Math.min(1, gesture.startCurtain + delta));
+        state.tulleRatio = Math.max(state.tulleRatio, state.curtainRatio);
+        if (state.curtainRatio >= 0.72) triggerCurtainHUD();
+      } else {
+        state.tulleRatio = Math.max(0.05, Math.min(1, gesture.startTulle + delta));
+        state.curtainRatio = Math.min(state.curtainRatio, state.tulleRatio);
+        if (state.tulleRatio >= 0.72) triggerTulleHUD();
+      }
+      applyCurtains(false);
+    });
+
+    function finishGesture() {
+      if (!gesture.active) return;
+      if (gesture.pointerId !== null) {
+        try { stageEl.releasePointerCapture(gesture.pointerId); } catch (_) {}
+      }
+      gesture.active = false;
+      gesture.pointerId = null;
+      fingerprint.style.opacity = '0';
+    }
+
+    stageEl.addEventListener('pointerup', finishGesture);
+    stageEl.addEventListener('pointercancel', finishGesture);
+
+    stageEl.addEventListener('wheel', (e) => {
+      if (!state.menuOpen) scrollContainer.scrollTop += e.deltaY;
+    }, { passive: true });
+
+    let recentBuffer = [];
+    let missStreak = 0;
+
+    function findPhraseAnchor(tokens, preferLineStartsOnly = false) {
+      if (tokens.length < 2 || !normWords.length) return null;
+
+      for (let len = Math.min(3, tokens.length); len >= 2; len--) {
+        const seq = tokens.slice(-len);
+        const hasSubstantialWord = seq.some(w => w.length >= 4) || len >= 3;
+        if (!hasSubstantialWord) continue;
+
+        for (let l = 0; l < lineStarts.length; l++) {
+          const start = lineStarts[l];
+          if (start + len > normWords.length) continue;
+          let matched = true;
+          for (let k = 0; k < len; k++) {
+            if (!isWordMatch(normWords[start + k], seq[k])) {
+              matched = false;
+              break;
+            }
+          }
+          if (matched) return { start, end: start + len };
+        }
+
+        if (!preferLineStartsOnly && len >= 3) {
+          for (let i = 0; i <= normWords.length - len; i++) {
+            let matched = true;
+            for (let k = 0; k < len; k++) {
+              if (!isWordMatch(normWords[i + k], seq[k])) {
+                matched = false;
+                break;
+              }
+            }
+            if (matched) return { start: i, end: i + len };
+          }
+        }
+      }
+      return null;
+    }
+
+    function processSpokenTokens(rawTokens) {
+      let cursor = state.spokenCount;
+      let needVisualSync = false;
+
+      for (const rawTok of rawTokens) {
+        const sp = normalizeWord(rawTok);
+        if (!sp || cursor >= normWords.length) continue;
+
+        recentBuffer.push(sp);
+        if (recentBuffer.length > 5) recentBuffer.shift();
+
+        if (cursor === 0) {
+          if (isWordMatch(normWords[0], sp)) {
+            state.anchorStart = 0;
+            state.missedIndices.delete(0);
+            cursor = 1;
+            missStreak = 0;
+            continue;
+          }
+          const anchor = findPhraseAnchor(recentBuffer, false);
+          if (anchor) {
+            state.anchorStart = anchor.start;
+            state.missedIndices.clear();
+            cursor = anchor.end;
+            missStreak = 0;
+            needVisualSync = true;
+            continue;
+          }
+          continue;
+        }
+
+        if (isWordMatch(normWords[cursor], sp)) {
+          state.missedIndices.delete(cursor);
+          cursor += 1;
+          missStreak = 0;
+          continue;
+        }
+
+        if (cursor + 1 < normWords.length && wordLines[cursor + 1] === wordLines[cursor]) {
+          const nextWord = normWords[cursor + 1];
+          if (nextWord.length >= 4 && sp.length >= 4 && isWordMatch(nextWord, sp)) {
+            if (normWords[cursor].length >= 3) state.missedIndices.add(cursor);
+            state.missedIndices.delete(cursor + 1);
+            cursor += 2;
+            missStreak = 0;
+            continue;
+          }
+        }
+
+        missStreak++;
+        if (missStreak >= 3) {
+          const jumpAnchor = findPhraseAnchor(recentBuffer, true);
+          if (jumpAnchor) {
+            if (jumpAnchor.start < state.anchorStart) state.anchorStart = jumpAnchor.start;
+            for (let c = jumpAnchor.start; c < jumpAnchor.end; c++) state.missedIndices.delete(c);
+            cursor = jumpAnchor.end;
+            missStreak = 0;
+            needVisualSync = true;
+          }
+        }
+      }
+
+      if (cursor !== state.spokenCount || needVisualSync) {
+        setSpokenCount(cursor);
+        if (state.spokenCount >= normWords.length) {
+          stopVoice();
+        }
+      }
+    }
+
+    let silentCtx = null;
+    let fallbackRec = null;
+    let fallbackTimer = null;
+    let dgSocket = null;
+    let audioCtx = null;
+    let micStream = null;
+    let scriptNode = null;
+    let keepAliveTimer = null;
+
+    function startSilentAudioFocus() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        silentCtx = new AC();
+        const osc = silentCtx.createOscillator();
+        const gain = silentCtx.createGain();
+        gain.gain.value = 0.0001;
+        osc.connect(gain);
+        gain.connect(silentCtx.destination);
+        osc.start();
+      } catch (_) {}
+    }
+
+    function stopSilentAudioFocus() {
+      if (silentCtx) {
+        try { silentCtx.close(); } catch (_) {}
+        silentCtx = null;
+      }
+    }
+
+    function updateVoiceUI() {
+      micBtn.classList.toggle('recording', state.recording);
+      swipeTrack.classList.toggle('visible', state.recording && !state.locked);
+      echoBtn.classList.toggle('active', state.echoPlaying);
+      echoBtn.classList.toggle('waiting', state.echoWaiting);
+      echoBtn.classList.toggle('loading', state.echoLoading);
+      resetBtn.classList.toggle('visible', state.spokenCount > 0 && !state.recording && !state.echoPlaying && !state.echoLoading);
+
+      if (!state.recording) {
+        vuRing.style.opacity = '0';
+        vuRing.style.transform = 'scale(0.95)';
+      }
+
+      if (state.locked) {
+        micIcon.innerHTML = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
+      } else {
+        micIcon.innerHTML = '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>';
+      }
+
+      if (state.echoLoading) {
+        echoIcon.innerHTML = '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>';
+      } else if (state.echoPlaying) {
+        echoIcon.innerHTML = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+      } else {
+        echoIcon.innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
+      }
+    }
+
+    function stopVoice() {
+      state.recording = false;
+      state.locked = false;
+      micBtn.style.transform = 'translate3d(0,0,0)';
+      stopSilentAudioFocus();
+
+      if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
+      if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+
+      if (scriptNode) {
+        try { scriptNode.disconnect(); } catch (_) {}
+        scriptNode = null;
+      }
+      if (micStream) {
+        try { micStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+        micStream = null;
+      }
+      if (audioCtx) {
+        try { audioCtx.close(); } catch (_) {}
+        audioCtx = null;
+      }
+      if (dgSocket) {
+        try {
+          if (dgSocket.readyState === WebSocket.OPEN) {
+            dgSocket.send(JSON.stringify({ type: 'CloseStream' }));
+          }
+          dgSocket.close();
+        } catch (_) {}
+        dgSocket = null;
+      }
+      if (fallbackRec) {
+        try {
+          fallbackRec.onend = null;
+          fallbackRec.onerror = null;
+          fallbackRec.stop();
+        } catch (_) {}
+        fallbackRec = null;
+      }
+      updateVoiceUI();
+    }
+
+    function startInstantLocalSpeech() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { stopVoice(); return; }
+
+      startSilentAudioFocus();
+      let sessionConsumedCount = 0;
+
+      try {
+        fallbackRec = new SR();
+        fallbackRec.lang = detectPoemLang(state.poem) === 'en' ? 'en-US' : 'ru-RU';
+        fallbackRec.continuous = true;
+        fallbackRec.interimResults = true;
+        fallbackRec.maxAlternatives = 1;
+
+        fallbackRec.onspeechstart = () => {
+          vuRing.style.opacity = '0.85';
+          vuRing.style.transform = 'scale(1.18)';
+        };
+
+        fallbackRec.onspeechend = () => {
+          vuRing.style.opacity = '0.2';
+          vuRing.style.transform = 'scale(0.98)';
+        };
+
+        fallbackRec.onresult = (event) => {
+          vuRing.style.opacity = '0.9';
+          vuRing.style.transform = 'scale(1.24)';
+          setTimeout(() => {
+            if (state.recording) vuRing.style.transform = 'scale(1.02)';
+          }, 120);
+
+          let fullTokens = [];
+          for (let r = 0; r < event.results.length; r++) {
+            const alt = event.results[r][0];
+            if (!alt || !alt.transcript) continue;
+            const parts = alt.transcript.trim().split(/\s+/).filter(Boolean);
+            fullTokens = fullTokens.concat(parts);
+          }
+
+          if (fullTokens.length > sessionConsumedCount) {
+            const fresh = fullTokens.slice(sessionConsumedCount);
+            sessionConsumedCount = fullTokens.length;
+            processSpokenTokens(fresh);
+          }
+        };
+
+        fallbackRec.onerror = (e) => {
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            stopVoice();
+          }
+        };
+
+        fallbackRec.onend = () => {
+          if (state.recording) {
+            fallbackTimer = setTimeout(() => {
+              if (state.recording) startInstantLocalSpeech();
+            }, 60);
+          }
+        };
+
+        fallbackRec.start();
+      } catch (_) {
+        stopVoice();
+      }
+    }
+
+    function downsampleTo16k(buffer, inputRate) {
+      if (inputRate === 16000) {
+        const out = new Int16Array(buffer.length);
+        for (let i = 0; i < buffer.length; i++) {
+          const s = Math.max(-1, Math.min(1, buffer[i]));
+          out[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+        return out.buffer;
+      }
+      const ratio = inputRate / 16000;
+      const newLen = Math.round(buffer.length / ratio);
+      const out = new Int16Array(newLen);
+      let offsetResult = 0;
+      let offsetBuffer = 0;
+      while (offsetResult < newLen) {
+        const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+        let accum = 0;
+        let count = 0;
+        for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
+          accum += buffer[i];
+          count++;
+        }
+        const avg = count > 0 ? accum / count : 0;
+        const s = Math.max(-1, Math.min(1, avg));
+        out[offsetResult] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        offsetResult++;
+        offsetBuffer = nextOffsetBuffer;
+      }
+      return out.buffer;
+    }
+
+    async function startDeepgramLive() {
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+        });
+        if (!state.recording) { stopVoice(); return; }
+
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+        const lang = detectPoemLang(state.poem);
+        const url = `wss://api.deepgram.com/v1/listen?model=nova-2&language=${lang}&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=false&smart_format=false&endpointing=50`;
+
+        dgSocket = new WebSocket(url, ['token', state.dgKey]);
+        dgSocket.binaryType = 'arraybuffer';
+        let utteranceConsumed = 0;
+
+        dgSocket.onopen = () => {
+          if (!state.recording || !audioCtx || !micStream) return;
+          const source = audioCtx.createMediaStreamSource(micStream);
+          scriptNode = audioCtx.createScriptProcessor(1024, 1, 1);
+
+          scriptNode.onaudioprocess = (e) => {
+            if (!state.recording) return;
+            const input = e.inputBuffer.getChannelData(0);
+            let sum = 0;
+            for (let i = 0; i < input.length; i += 8) sum += input[i] * input[i];
+            const rms = Math.sqrt(sum / (input.length / 8));
+            const scale = 0.96 + Math.min(0.45, rms * 3.2);
+            vuRing.style.opacity = rms > 0.015 ? '0.85' : '0.15';
+            vuRing.style.transform = `scale(${scale.toFixed(2)})`;
+
+            if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
+              dgSocket.send(downsampleTo16k(input, audioCtx.sampleRate));
+            }
+          };
+
+          source.connect(scriptNode);
+          scriptNode.connect(audioCtx.destination);
+          keepAliveTimer = setInterval(() => {
+            if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
+              dgSocket.send(JSON.stringify({ type: 'KeepAlive' }));
+            }
+          }, 4000);
+        };
+
+        dgSocket.onmessage = (msg) => {
+          if (!state.recording) return;
+          try {
+            const data = JSON.parse(msg.data);
+            const alt = data.channel && data.channel.alternatives && data.channel.alternatives[0];
+            if (!alt) return;
+            const transcript = (alt.transcript || '').trim();
+            if (!transcript) {
+              if (data.is_final) utteranceConsumed = 0;
+              return;
+            }
+            const tokens = transcript.split(/\s+/).filter(Boolean);
+            if (tokens.length > utteranceConsumed) {
+              const fresh = tokens.slice(utteranceConsumed);
+              utteranceConsumed = tokens.length;
+              processSpokenTokens(fresh);
+            }
+            if (data.is_final) utteranceConsumed = 0;
+          } catch (_) {}
+        };
+
+        dgSocket.onerror = () => {
+          if (state.recording) {
+            stopVoice();
+            state.recording = true;
+            updateVoiceUI();
+            startInstantLocalSpeech();
+          }
+        };
+
+        dgSocket.onclose = () => {
+          if (state.recording) stopVoice();
+        };
+      } catch (_) {
+        startInstantLocalSpeech();
+      }
+    }
+
+    function startVoice() {
+      if (state.recording) return;
+      stopEcho();
+      recentBuffer = [];
+      missStreak = 0;
+      state.recording = true;
+      if (state.spokenCount >= normWords.length) {
+        state.anchorStart = 0;
+        state.spokenCount = 0;
+        state.missedIndices.clear();
+      }
+      updateVoiceUI();
+      updateWordHighlight();
+
+      if (state.dgKey.length >= 16) {
+        startDeepgramLive();
+      } else {
+        startInstantLocalSpeech();
+      }
+    }
+
+    // =========================================================================
+    // VSELLM NEURAL ACTOR VOICE + DURATION-PROPORTIONAL WORD TIMINGS
+    // =========================================================================
+    let studioAudio = null;
+    let studioBlobUrl = null;
+    let studioRaf = null;
+    let echoPauseTimer = null;
+    let echoTimers = [];
+    let echoSessionId = 0;
+
+    function clearEchoTimers() {
+      echoTimers.forEach(t => clearTimeout(t));
+      echoTimers = [];
+      if (echoPauseTimer) { clearTimeout(echoPauseTimer); echoPauseTimer = null; }
+    }
+
+    function stopEcho() {
+      echoSessionId++;
+      state.echoPlaying = false;
+      state.echoWaiting = false;
+      state.echoLoading = false;
+      clearEchoTimers();
+      if (studioRaf) { cancelAnimationFrame(studioRaf); studioRaf = null; }
+      if (studioAudio) {
+        try {
+          studioAudio.onended = null;
+          studioAudio.onerror = null;
+          studioAudio.pause();
+          studioAudio.src = '';
+        } catch (_) {}
+        studioAudio = null;
+      }
+      if (studioBlobUrl) {
+        try { URL.revokeObjectURL(studioBlobUrl); } catch (_) {}
+        studioBlobUrl = null;
+      }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      updateVoiceUI();
+    }
+
+    function base64ToBlobUrl(b64) {
+      const bin = atob(b64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], { type: 'audio/mpeg' });
+      return URL.createObjectURL(blob);
+    }
+
+    function buildProportionalTimings(totalDurationSec) {
+      const dur = Math.max(1.5, totalDurationSec - 0.25);
+      const weights = normWords.map((w, idx) => {
+        const rawText = wordEls[idx] ? wordEls[idx].textContent : w;
+        let weight = Math.max(2.5, w.length);
+        if (/[,;:]/.test(rawText)) weight += 2.2;
+        if (/[.!?—]/.test(rawText)) weight += 3.8;
+        if (idx + 1 < wordLines.length && wordLines[idx + 1] !== wordLines[idx]) weight += 4.2;
+        return weight;
+      });
+      const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+      let cursor = 0.08;
+      return weights.map((wt) => {
+        const span = (wt / totalWeight) * dur;
+        const item = { start: cursor, end: cursor + span };
+        cursor += span;
+        return item;
+      });
+    }
+
+    async function fetchOrLoadStudioAudio() {
+      const vid = state.voiceId || 'onyx';
+      const cacheTag = 'vsellm_tts_v1_' + vid + '_' + state.poem;
+      const hashKey = simpleHash(cacheTag);
+      const cached = await getCachedTrack(hashKey);
+      if (cached && cached.audioBase64) {
+        return cached.audioBase64;
+      }
+
+      const res = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          llmKey: state.llmKey,
+          text: state.poem,
+          voiceId: vid
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.audio_base64) {
+        throw new Error('api_error');
+      }
+
+      await saveCachedTrack(hashKey, { audioBase64: data.audio_base64 });
+      return data.audio_base64;
+    }
+
+    function isWordHiddenByCurtain(wordIdx) {
+      if (state.curtainRatio <= 0.12) return false;
+      const el = wordEls[wordIdx];
+      if (!el) return false;
+      const w = appEl.clientWidth || window.innerWidth || 390;
+      const curtainEdgeX = (1 - state.curtainRatio) * w;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0) return rect.left >= curtainEdgeX;
+      const hiddenPixels = rect.right - curtainEdgeX;
+      return hiddenPixels >= rect.width * 0.35;
+    }
+
+    function triggerCurtainEchoPause(mySession, firstHiddenIdx, timings) {
+      if (mySession !== echoSessionId || !studioAudio) return;
+
+      studioAudio.pause();
+      state.echoWaiting = true;
+      updateVoiceUI();
+
+      let endHiddenIdx = firstHiddenIdx;
+      while (
+        endHiddenIdx + 1 < timings.length &&
+        isWordHiddenByCurtain(endHiddenIdx + 1)
+      ) {
+        endHiddenIdx++;
+      }
+
+      const hiddenStart = timings[firstHiddenIdx].start;
+      const hiddenEnd = timings[endHiddenIdx].end;
+      const rawSpanSec = Math.max(0.65, hiddenEnd - hiddenStart);
+      const thinkPauseMs = Math.round(rawSpanSec * 3000 + 850);
+
+      const countHidden = endHiddenIdx - firstHiddenIdx + 1;
+      const stepMs = Math.floor(thinkPauseMs / (countHidden + 0.6));
+      for (let k = 0; k < countHidden; k++) {
+        const wTarget = firstHiddenIdx + k + 1;
+        const wt = setTimeout(() => {
+          if (mySession === echoSessionId && state.echoPlaying) {
+            setSpokenCount(wTarget);
+          }
+        }, k * stepMs);
+        echoTimers.push(wt);
+      }
+
+      echoPauseTimer = setTimeout(() => {
+        if (mySession !== echoSessionId || !state.echoPlaying || !studioAudio) return;
+        const nextIdx = endHiddenIdx + 1;
+        if (nextIdx >= timings.length) {
+          stopEcho();
+          return;
+        }
+        state.echoWaiting = false;
+        updateVoiceUI();
+        const resumeTime = Math.max(0, timings[nextIdx].start - 0.03);
+        try {
+          studioAudio.currentTime = resumeTime;
+        } catch (_) {}
+        const p = studioAudio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (mySession === echoSessionId) stopEcho();
+          });
+        }
+      }, thinkPauseMs);
+    }
+
+    async function startStudioEcho() {
+      const mySession = ++echoSessionId;
+      state.echoLoading = true;
+      state.echoWaiting = false;
+      updateVoiceUI();
+
+      try {
+        const audioBase64 = await fetchOrLoadStudioAudio();
+        if (mySession !== echoSessionId) return;
+
+        studioBlobUrl = base64ToBlobUrl(audioBase64);
+        studioAudio = new Audio(studioBlobUrl);
+        studioAudio.preload = 'auto';
+
+        await new Promise((resolve, reject) => {
+          studioAudio.onloadedmetadata = () => resolve();
+          studioAudio.onerror = () => reject(new Error('audio_decode_error'));
+        });
+        if (mySession !== echoSessionId) return;
+
+        const timings = buildProportionalTimings(studioAudio.duration || (normWords.length * 0.55));
+
+        state.ttsWarn = false;
+        syncKeyIndicators();
+        state.echoLoading = false;
+        state.echoPlaying = true;
+        updateVoiceUI();
+
+        let startWord = state.spokenCount;
+        if (startWord >= timings.length) startWord = 0;
+
+        if (isWordHiddenByCurtain(startWord)) {
+          triggerCurtainEchoPause(mySession, startWord, timings);
+        } else {
+          if (startWord > 0) {
+            studioAudio.currentTime = Math.max(0, timings[startWord].start - 0.04);
+          }
+          await studioAudio.play();
+        }
+
+        studioAudio.onended = () => {
+          if (mySession === echoSessionId && !state.echoWaiting) stopEcho();
+        };
+
+        studioAudio.onerror = () => {
+          if (mySession === echoSessionId && !state.echoWaiting) stopEcho();
+        };
+
+        const syncLoop = () => {
+          if (mySession !== echoSessionId || !state.echoPlaying || !studioAudio) return;
+
+          if (state.echoWaiting) {
+            studioRaf = requestAnimationFrame(syncLoop);
+            return;
+          }
+
+          const t = studioAudio.currentTime;
+          let activeIdx = -1;
+          for (let i = 0; i < timings.length; i++) {
+            if (t >= timings[i].start - 0.04) activeIdx = i;
+            else break;
+          }
+
+          if (activeIdx >= 0) {
+            if (isWordHiddenByCurtain(activeIdx)) {
+              triggerCurtainEchoPause(mySession, activeIdx, timings);
+              studioRaf = requestAnimationFrame(syncLoop);
+              return;
+            }
+
+            if (activeIdx + 1 !== state.spokenCount) {
+              setSpokenCount(activeIdx + 1);
+            }
+
+            const nextIdx = activeIdx + 1;
+            if (nextIdx < timings.length && t >= timings[nextIdx].start - 0.065 && isWordHiddenByCurtain(nextIdx)) {
+              triggerCurtainEchoPause(mySession, nextIdx, timings);
+              studioRaf = requestAnimationFrame(syncLoop);
+              return;
+            }
+          }
+
+          studioRaf = requestAnimationFrame(syncLoop);
+        };
+
+        studioRaf = requestAnimationFrame(syncLoop);
+      } catch (err) {
+        if (mySession !== echoSessionId) return;
+        if (err && err.message === 'api_error') {
+          state.ttsWarn = true;
+          syncKeyIndicators();
+        }
+        stopEcho();
+      }
+    }
+
+    function pickBestVoice(langPrefix) {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const matching = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(langPrefix));
+      if (!matching.length) return null;
+      const preferred = matching.find(v => /dmitry|pavel|maxim|yuri|aleksandr|google|natural|neural|online/i.test(v.name));
+      return preferred || matching[0];
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    function playNextBuiltInLine(mySession) {
+      if (mySession !== echoSessionId || !state.echoPlaying) return;
+      if (state.spokenCount >= normWords.length) {
+        stopEcho();
+        return;
+      }
+
+      const startIdx = state.spokenCount;
+      const currentLine = wordLines[startIdx];
+      let endIdx = startIdx;
+      while (endIdx + 1 < normWords.length && wordLines[endIdx + 1] === currentLine) {
+        endIdx++;
+      }
+
+      const visibleWords = [];
+      const hiddenWords = [];
+      for (let i = startIdx; i <= endIdx; i++) {
+        if (isWordHiddenByCurtain(i)) hiddenWords.push(i);
+        else visibleWords.push(i);
+      }
+
+      let elapsedMs = 0;
+      if (visibleWords.length > 0) {
+        const phraseText = visibleWords.map(i => wordEls[i].textContent).join(' ');
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const langPrefix = detectPoemLang(state.poem);
+            const utter = new SpeechSynthesisUtterance(phraseText);
+            utter.lang = langPrefix === 'en' ? 'en-US' : 'ru-RU';
+            const voice = pickBestVoice(langPrefix);
+            if (voice) utter.voice = voice;
+            utter.rate = 0.84;
+            utter.pitch = 0.92;
+            window.speechSynthesis.speak(utter);
+          } catch (_) {}
+        }
+
+        visibleWords.forEach((wordIdx) => {
+          const wordLen = Math.max(3, normWords[wordIdx].length);
+          const wordDur = 270 + wordLen * 48;
+          const t = setTimeout(() => {
+            if (mySession === echoSessionId && state.echoPlaying) setSpokenCount(wordIdx + 1);
+          }, elapsedMs);
+          echoTimers.push(t);
+          elapsedMs += wordDur;
         });
       }
 
-      const arrayBuf = await ttsRes.arrayBuffer();
-      const bytes = new Uint8Array(arrayBuf);
-      let binary = '';
-      const chunk = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunk) {
-        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-      }
-      const audioBase64 = btoa(binary);
+      hiddenWords.forEach((wordIdx) => {
+        const wordLen = Math.max(3, normWords[wordIdx].length);
+        const wordDur = Math.round((300 + wordLen * 50) * 3.0);
+        const t = setTimeout(() => {
+          if (mySession === echoSessionId && state.echoPlaying) setSpokenCount(wordIdx + 1);
+        }, elapsedMs);
+        echoTimers.push(t);
+        elapsedMs += wordDur;
+      });
 
-      return new Response(JSON.stringify({ audio_base64: audioBase64, directedText: speechText }), {
-        status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    } catch (err) {
-      return new Response(JSON.stringify({ error: err.message }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      const nextLineTimer = setTimeout(() => {
+        if (mySession === echoSessionId && state.echoPlaying) playNextBuiltInLine(mySession);
+      }, elapsedMs + 650);
+      echoTimers.push(nextLineTimer);
     }
-  },
-};
+
+    echoBtn.onclick = () => {
+      if (state.echoPlaying || state.echoLoading || state.echoWaiting) {
+        stopEcho();
+      } else {
+        stopVoice();
+        if (state.spokenCount >= normWords.length) {
+          state.anchorStart = 0;
+          state.spokenCount = 0;
+          state.missedIndices.clear();
+        }
+        if (state.llmKey.length >= 16) {
+          startStudioEcho();
+        } else {
+          const mySession = ++echoSessionId;
+          state.echoPlaying = true;
+          updateVoiceUI();
+          playNextBuiltInLine(mySession);
+        }
+      }
+    };
+
+    resetBtn.onclick = () => {
+      stopVoice();
+      stopEcho();
+      state.anchorStart = 0;
+      state.missedIndices.clear();
+      setSpokenCount(0);
+      scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const micDrag = { holding: false, startX: 0 };
+    micBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      try { micBtn.setPointerCapture(e.pointerId); } catch (_) {}
+      if (state.locked) { stopVoice(); return; }
+      micDrag.holding = true;
+      micDrag.startX = e.clientX;
+      startVoice();
+    });
+
+    micBtn.addEventListener('pointermove', (e) => {
+      e.stopPropagation();
+      if (!micDrag.holding || state.locked) return;
+      const dx = Math.max(0, Math.min(84, e.clientX - micDrag.startX));
+      micBtn.style.transform = `translate3d(${dx}px, 0, 0)`;
+      if (dx >= 68) {
+        state.locked = true;
+        micDrag.holding = false;
+        micBtn.style.transform = 'translate3d(0,0,0)';
+        updateVoiceUI();
+      }
+    });
+
+    const endMicHold = (e) => {
+      e.stopPropagation();
+      if (!micDrag.holding) return;
+      micDrag.holding = false;
+      micBtn.style.transform = 'translate3d(0,0,0)';
+      if (!state.locked) stopVoice();
+    };
+    micBtn.addEventListener('pointerup', endMicHold);
+    micBtn.addEventListener('pointercancel', endMicHold);
+
+    window.addEventListener('resize', () => {
+      measureCharPositions();
+      applyCurtains(false);
+    });
+
+    renderPoem();
+    applyStyles();
+    applyCurtains(false);
+    updateVoiceUI();
+    triggerTulleHUD();
+    triggerCurtainHUD();
+  </script>
+</body>
+</html>
