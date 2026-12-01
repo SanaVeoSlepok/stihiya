@@ -115,7 +115,7 @@
       display: none;
       width: 100%;
       height: 100%;
-      padding: 118px 20px 128px;
+      padding: 164px 20px 128px;
       flex-direction: column;
       touch-action: auto;
     }
@@ -414,13 +414,12 @@
     .key-bar {
       display: none;
       position: fixed;
-      top: calc(86px + env(safe-area-inset-top, 0px));
       left: 20px;
       right: 20px;
       max-width: 540px;
       margin: 0 auto;
       z-index: 50;
-      height: 42px;
+      height: 40px;
       padding: 0 12px;
       border-radius: 9999px;
       background: var(--glass-bg);
@@ -431,6 +430,9 @@
       gap: 10px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
     }
+
+    .key-bar.stt { top: calc(84px + env(safe-area-inset-top, 0px)); }
+    .key-bar.tts { top: calc(130px + env(safe-area-inset-top, 0px)); }
 
     .key-bar.active { display: flex; }
     .key-bar.connected { border-color: rgba(110, 231, 160, 0.55); }
@@ -667,6 +669,16 @@
       color: #140f03;
     }
 
+    .round-icon-btn.loading {
+      animation: spinPulse 1s infinite linear;
+      border-color: #fff08a;
+    }
+
+    @keyframes spinPulse {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
     .reset-btn { display: none; }
     .reset-btn.visible { display: flex; }
     .hidden { display: none !important; }
@@ -737,16 +749,29 @@
       <span class="font-val" id="fontVal">20</span>
     </div>
 
-    <div class="key-bar" id="keyBar" data-ui="1">
+    <!-- Key 1: STT (Deepgram) -->
+    <div class="key-bar stt" id="keyBarStt" data-ui="1">
       <div class="key-icon">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="7.5" cy="15.5" r="5.5"/>
-          <path d="m21 2-9.6 9.6"/>
-          <path d="m15.5 7.5 3 3L22 7l-3-3"/>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
         </svg>
       </div>
       <input type="password" class="key-input" id="dgKeyInput" placeholder="••••••••••••••••••••••••••••••••" autocomplete="off" spellcheck="false" />
-      <div class="key-dot" id="keyDot"></div>
+      <div class="key-dot"></div>
+    </div>
+
+    <!-- Key 2: Studio TTS (ElevenLabs) -->
+    <div class="key-bar tts" id="keyBarTts" data-ui="1">
+      <div class="key-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+      </div>
+      <input type="password" class="key-input" id="elKeyInput" placeholder="••••••••••••••••••••••••••••••••" autocomplete="off" spellcheck="false" />
+      <div class="key-dot"></div>
     </div>
 
     <div class="bg-dock" id="bgDock" data-ui="1">
@@ -791,6 +816,8 @@
   </div>
 
   <script>
+    const WORKER_URL = 'https://stihiya-voice.sanaveoslepok.workers.dev';
+
     const DEFAULT_POEM = [
       'В стране Ксанад благословенной',
       'Дворец построил Кубла Хан,',
@@ -887,6 +914,7 @@
     const state = {
       poem: localStorage.getItem('stihiya_poem_v2') || DEFAULT_POEM,
       dgKey: (localStorage.getItem('stihiya_dg_key') || '').trim(),
+      elKey: (localStorage.getItem('stihiya_el_key') || '').trim(),
       fontSize: Number(localStorage.getItem('stihiya_font')) || 20,
       bgId: localStorage.getItem('stihiya_bg') || 'midnight',
       fabricId: localStorage.getItem('stihiya_fabric') || 'obsidian',
@@ -897,7 +925,8 @@
       spokenCount: 0,
       recording: false,
       locked: false,
-      echoPlaying: false
+      echoPlaying: false,
+      echoLoading: false
     };
 
     const appEl = document.getElementById('app');
@@ -913,8 +942,10 @@
     const fontBar = document.getElementById('fontBar');
     const fontSlider = document.getElementById('fontSlider');
     const fontVal = document.getElementById('fontVal');
-    const keyBar = document.getElementById('keyBar');
+    const keyBarStt = document.getElementById('keyBarStt');
     const dgKeyInput = document.getElementById('dgKeyInput');
+    const keyBarTts = document.getElementById('keyBarTts');
+    const elKeyInput = document.getElementById('elKeyInput');
     const bgDock = document.getElementById('bgDock');
     const bgDockInner = document.getElementById('bgDockInner');
     const rightControls = document.getElementById('rightControls');
@@ -933,8 +964,56 @@
     let wordEls = [];
     let normWords = [];
     let wordLines = [];
+    let wordCharRanges = [];
     let tulleHideTimer = null;
     let curtainHideTimer = null;
+
+    // =========================================================================
+    // INDEXEDDB CACHE FOR STUDIO AUDIO + TIMESTAMPS (Saves API credits)
+    // =========================================================================
+    function openAudioCache() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('StihiyaAudioCache', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('tracks');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function getCachedTrack(hashKey) {
+      try {
+        const db = await openAudioCache();
+        return await new Promise((resolve) => {
+          const tx = db.transaction('tracks', 'readonly');
+          const req = tx.objectStore('tracks').get(hashKey);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function saveCachedTrack(hashKey, payload) {
+      try {
+        const db = await openAudioCache();
+        await new Promise((resolve) => {
+          const tx = db.transaction('tracks', 'readwrite');
+          tx.objectStore('tracks').put(payload, hashKey);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch (_) {}
+    }
+
+    function simpleHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'track_' + (h >>> 0).toString(16);
+    }
 
     function detectPoemLang(text) {
       const cyr = (text.match(/[а-яё]/gi) || []).length;
@@ -1026,8 +1105,10 @@
       wordEls = [];
       normWords = [];
       wordLines = [];
+      wordCharRanges = [];
       const lines = state.poem.split('\n');
       let wIdx = 0;
+      let charCursor = 0;
 
       lines.forEach((line, lineIdx) => {
         const parts = line.split(/(\s+)/);
@@ -1047,13 +1128,16 @@
             wordEls.push(span);
             normWords.push(norm);
             wordLines.push(lineIdx);
+            wordCharRanges.push({ start: charCursor, end: charCursor + part.length });
             wIdx++;
           } else {
             poemDisplay.appendChild(document.createTextNode(part));
           }
+          charCursor += part.length;
         }
         if (lineIdx < lines.length - 1) {
           poemDisplay.appendChild(document.createTextNode('\n'));
+          charCursor += 1;
         }
       });
 
@@ -1100,7 +1184,10 @@
       blurSlider.value = state.tulleBlur;
 
       dgKeyInput.value = state.dgKey;
-      keyBar.classList.toggle('connected', state.dgKey.length >= 20);
+      keyBarStt.classList.toggle('connected', state.dgKey.length >= 20);
+
+      elKeyInput.value = state.elKey;
+      keyBarTts.classList.toggle('connected', state.elKey.length >= 20);
 
       document.querySelectorAll('.bg-thumb').forEach(el => {
         el.classList.toggle('selected', el.dataset.id === state.bgId);
@@ -1169,7 +1256,8 @@
         editorWrap.classList.add('active');
         menuBtn.classList.add('open');
         fontBar.classList.add('active');
-        keyBar.classList.add('active');
+        keyBarStt.classList.add('active');
+        keyBarTts.classList.add('active');
         bgDock.classList.add('active');
         rightControls.classList.add('hidden');
         voiceControls.classList.add('hidden');
@@ -1182,7 +1270,8 @@
         editorWrap.classList.remove('active');
         menuBtn.classList.remove('open');
         fontBar.classList.remove('active');
-        keyBar.classList.remove('active');
+        keyBarStt.classList.remove('active');
+        keyBarTts.classList.remove('active');
         bgDock.classList.remove('active');
         rightControls.classList.remove('hidden');
         voiceControls.classList.remove('hidden');
@@ -1203,7 +1292,13 @@
     dgKeyInput.addEventListener('input', (e) => {
       state.dgKey = e.target.value.trim();
       localStorage.setItem('stihiya_dg_key', state.dgKey);
-      keyBar.classList.toggle('connected', state.dgKey.length >= 20);
+      keyBarStt.classList.toggle('connected', state.dgKey.length >= 20);
+    });
+
+    elKeyInput.addEventListener('input', (e) => {
+      state.elKey = e.target.value.trim();
+      localStorage.setItem('stihiya_el_key', state.elKey);
+      keyBarTts.classList.toggle('connected', state.elKey.length >= 20);
     });
 
     function setFont(val) {
@@ -1314,7 +1409,7 @@
     }, { passive: true });
 
     // =========================================================================
-    // STRICT STEP-BY-STEP ALIGNER (Max +1 word slip, never jumps to next line)
+    // STRICT STEP-BY-STEP ALIGNER (Max +1 word slip on same line)
     // =========================================================================
     function processSpokenTokens(tokens) {
       let cursor = state.spokenCount;
@@ -1323,13 +1418,11 @@
         const sp = normalizeWord(rawTok);
         if (!sp || cursor >= normWords.length) continue;
 
-        // 1. Exact next word (cursor)
         if (isWordMatch(normWords[cursor], sp)) {
           cursor += 1;
           continue;
         }
 
-        // 2. Allow skipping at most ONE slurred word (cursor + 1) ONLY on the same line
         if (cursor + 1 < normWords.length && wordLines[cursor + 1] === wordLines[cursor]) {
           const nextWord = normWords[cursor + 1];
           if (nextWord.length >= 4 && sp.length >= 4 && isWordMatch(nextWord, sp)) {
@@ -1348,7 +1441,7 @@
     }
 
     // =========================================================================
-    // VOICE RECOGNITION: Deepgram Streaming + Local Fallback with Duplicate Guard
+    // VOICE RECOGNITION: Deepgram Streaming + Local Fallback
     // =========================================================================
     let silentCtx = null;
     let fallbackRec = null;
@@ -1384,7 +1477,8 @@
       micBtn.classList.toggle('recording', state.recording);
       swipeTrack.classList.toggle('visible', state.recording && !state.locked);
       echoBtn.classList.toggle('active', state.echoPlaying);
-      resetBtn.classList.toggle('visible', state.spokenCount > 0 && !state.recording && !state.echoPlaying);
+      echoBtn.classList.toggle('loading', state.echoLoading);
+      resetBtn.classList.toggle('visible', state.spokenCount > 0 && !state.recording && !state.echoPlaying && !state.echoLoading);
 
       if (!state.recording) {
         vuRing.style.opacity = '0';
@@ -1397,7 +1491,9 @@
         micIcon.innerHTML = '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>';
       }
 
-      if (state.echoPlaying) {
+      if (state.echoLoading) {
+        echoIcon.innerHTML = '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>';
+      } else if (state.echoPlaying) {
         echoIcon.innerHTML = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
       } else {
         echoIcon.innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
@@ -1450,7 +1546,6 @@
       if (!SR) { stopVoice(); return; }
 
       startSilentAudioFocus();
-      // Keep track of the full normalized token stream in current session to prevent Android duplicate replays
       let sessionConsumedCount = 0;
 
       try {
@@ -1477,7 +1572,6 @@
             if (state.recording) vuRing.style.transform = 'scale(1.02)';
           }, 120);
 
-          // Combine entire active session transcript to avoid Android resultIndex shifts
           let fullTokens = [];
           for (let r = 0; r < event.results.length; r++) {
             const alt = event.results[r][0];
@@ -1644,7 +1738,150 @@
       }
     }
 
+    // =========================================================================
+    // STUDIO ACTOR VOICE (ElevenLabs via Cloudflare Worker + IndexedDB Cache)
+    // With Curtain Echo-Muting & Built-in Smooth Fallback
+    // =========================================================================
+    let studioAudio = null;
+    let studioRaf = null;
     let echoTimers = [];
+
+    function clearEchoTimers() {
+      echoTimers.forEach(t => clearTimeout(t));
+      echoTimers = [];
+    }
+
+    function stopEcho() {
+      state.echoPlaying = false;
+      state.echoLoading = false;
+      clearEchoTimers();
+      if (studioRaf) { cancelAnimationFrame(studioRaf); studioRaf = null; }
+      if (studioAudio) {
+        try {
+          studioAudio.pause();
+          studioAudio.src = '';
+        } catch (_) {}
+        studioAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      updateVoiceUI();
+    }
+
+    function mapCharAlignmentToWords(alignment) {
+      if (!alignment || !alignment.character_start_times_seconds) return null;
+      const starts = alignment.character_start_times_seconds;
+      const ends = alignment.character_end_times_seconds || starts;
+
+      return wordCharRanges.map((range) => {
+        const sIdx = Math.min(starts.length - 1, Math.max(0, range.start));
+        const eIdx = Math.min(ends.length - 1, Math.max(sIdx, range.end - 1));
+        return {
+          start: starts[sIdx] || 0,
+          end: ends[eIdx] || (starts[sIdx] || 0) + 0.35
+        };
+      });
+    }
+
+    async function fetchOrLoadStudioTrack() {
+      const hashKey = simpleHash('el_v1_' + state.poem);
+      const cached = await getCachedTrack(hashKey);
+      if (cached && cached.audioBase64 && cached.wordTimings) {
+        return cached;
+      }
+
+      const res = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: 'elevenlabs',
+          apiKey: state.elKey,
+          text: state.poem,
+          voiceId: 'pNInz6obpgDQGcFmaJgB',
+          lang: detectPoemLang(state.poem)
+        })
+      });
+
+      if (!res.ok) throw new Error('TTS API failed');
+      const data = await res.json();
+      if (!data.audio_base64 || !data.alignment) throw new Error('Invalid TTS payload');
+
+      const wordTimings = mapCharAlignmentToWords(data.alignment);
+      const track = { audioBase64: data.audio_base64, wordTimings };
+      await saveCachedTrack(hashKey, track);
+      return track;
+    }
+
+    async function startStudioEcho() {
+      state.echoLoading = true;
+      updateVoiceUI();
+
+      try {
+        const track = await fetchOrLoadStudioTrack();
+        if (!state.echoLoading) return;
+
+        state.echoLoading = false;
+        state.echoPlaying = true;
+        updateVoiceUI();
+
+        studioAudio = new Audio('data:audio/mpeg;base64,' + track.audioBase64);
+        const timings = track.wordTimings;
+
+        if (state.spokenCount > 0 && state.spokenCount < timings.length) {
+          studioAudio.currentTime = Math.max(0, timings[state.spokenCount].start - 0.05);
+        }
+
+        studioAudio.onended = () => stopEcho();
+        studioAudio.onerror = () => {
+          stopEcho();
+          state.echoPlaying = true;
+          updateVoiceUI();
+          playNextBuiltInLine();
+        };
+
+        await studioAudio.play();
+
+        const syncLoop = () => {
+          if (!state.echoPlaying || !studioAudio) return;
+          const t = studioAudio.currentTime;
+
+          // Find current word by exact ElevenLabs timestamp
+          let activeIdx = -1;
+          for (let i = 0; i < timings.length; i++) {
+            if (t >= timings[i].start) activeIdx = i;
+            else break;
+          }
+
+          if (activeIdx >= 0) {
+            if (activeIdx + 1 !== state.spokenCount) {
+              setSpokenCount(activeIdx + 1);
+            }
+
+            // Mute actor audio smoothly when word sits behind the closed heavy curtain (Echo-completion!)
+            const el = wordEls[activeIdx];
+            const w = appEl.clientWidth || window.innerWidth || 390;
+            const curtainEdgeX = (1 - state.curtainRatio) * w;
+            let isHidden = false;
+            if (el && state.curtainRatio > 0.12) {
+              const rect = el.getBoundingClientRect();
+              isHidden = (rect.left + rect.width * 0.5) >= curtainEdgeX;
+            }
+            studioAudio.volume = isHidden ? 0.0 : 1.0;
+          }
+
+          studioRaf = requestAnimationFrame(syncLoop);
+        };
+
+        studioRaf = requestAnimationFrame(syncLoop);
+      } catch (_) {
+        // Seamless fallback to smooth built-in voice if key is invalid or quota exceeded
+        state.echoLoading = false;
+        state.echoPlaying = true;
+        updateVoiceUI();
+        playNextBuiltInLine();
+      }
+    }
 
     function pickBestVoice(langPrefix) {
       if (!('speechSynthesis' in window)) return null;
@@ -1660,21 +1897,7 @@
       window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
 
-    function clearEchoTimers() {
-      echoTimers.forEach(t => clearTimeout(t));
-      echoTimers = [];
-    }
-
-    function stopEcho() {
-      state.echoPlaying = false;
-      clearEchoTimers();
-      if ('speechSynthesis' in window) {
-        try { window.speechSynthesis.cancel(); } catch (_) {}
-      }
-      updateVoiceUI();
-    }
-
-    function playNextEchoLine() {
+    function playNextBuiltInLine() {
       if (!state.echoPlaying) return;
       if (state.spokenCount >= normWords.length) {
         stopEcho();
@@ -1699,8 +1922,7 @@
         let isHidden = false;
         if (el && state.curtainRatio > 0.12) {
           const rect = el.getBoundingClientRect();
-          const centerX = rect.left + rect.width * 0.5;
-          isHidden = centerX >= curtainEdgeX;
+          isHidden = (rect.left + rect.width * 0.5) >= curtainEdgeX;
         }
         if (isHidden) hiddenWords.push(i);
         else visibleWords.push(i);
@@ -1744,22 +1966,25 @@
         elapsedMs += wordDur;
       });
 
-      const lineBreakPause = 420;
       const nextLineTimer = setTimeout(() => {
-        if (state.echoPlaying) playNextEchoLine();
-      }, elapsedMs + lineBreakPause);
+        if (state.echoPlaying) playNextBuiltInLine();
+      }, elapsedMs + 420);
       echoTimers.push(nextLineTimer);
     }
 
     echoBtn.onclick = () => {
-      if (state.echoPlaying) {
+      if (state.echoPlaying || state.echoLoading) {
         stopEcho();
       } else {
         stopVoice();
         if (state.spokenCount >= normWords.length) state.spokenCount = 0;
-        state.echoPlaying = true;
-        updateVoiceUI();
-        playNextEchoLine();
+        if (state.elKey.length >= 20) {
+          startStudioEcho();
+        } else {
+          state.echoPlaying = true;
+          updateVoiceUI();
+          playNextBuiltInLine();
+        }
       }
     };
 
