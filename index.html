@@ -162,7 +162,7 @@
       display: none;
       width: 100%;
       height: 100%;
-      padding: 206px 20px 128px;
+      padding: 250px 20px 128px;
       flex-direction: column;
       touch-action: auto;
     }
@@ -520,7 +520,8 @@
 
     .key-bar.stt { top: calc(84px + env(safe-area-inset-top, 0px)); }
     .key-bar.tts { top: calc(128px + env(safe-area-inset-top, 0px)); }
-    .key-bar.llm { top: calc(172px + env(safe-area-inset-top, 0px)); }
+    .key-bar.voice { top: calc(172px + env(safe-area-inset-top, 0px)); }
+    .key-bar.llm { top: calc(216px + env(safe-area-inset-top, 0px)); }
 
     .key-bar.active { display: flex; }
     .key-bar.connected { border-color: rgba(110, 231, 160, 0.55); }
@@ -537,6 +538,7 @@
 
     .key-input {
       flex: 1;
+      min-width: 0;
       background: transparent;
       border: none;
       outline: none;
@@ -561,6 +563,31 @@
     .key-bar.connected .key-dot {
       background: #6ee7a0;
       box-shadow: 0 0 8px rgba(110, 231, 160, 0.85);
+    }
+
+    /* Voice preset dots + custom Voice ID bar */
+    .voice-presets {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .voice-gem {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(252, 246, 186, 0.45);
+      cursor: pointer;
+      opacity: 0.78;
+      transition: transform 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .voice-gem.active {
+      transform: scale(1.26);
+      opacity: 1;
+      border-color: #ffffff;
+      box-shadow: 0 0 10px rgba(252, 246, 186, 0.95);
     }
 
     .circle-mini-btn {
@@ -949,6 +976,21 @@
       <div class="key-dot"></div>
     </div>
 
+    <div class="key-bar voice" id="keyBarVoice" data-ui="1">
+      <div class="key-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 10v3"/>
+          <path d="M6 6v11"/>
+          <path d="M10 3v18"/>
+          <path d="M14 8v7"/>
+          <path d="M18 5v13"/>
+          <path d="M22 10v3"/>
+        </svg>
+      </div>
+      <div class="voice-presets" id="voicePresets"></div>
+      <input type="text" class="key-input" id="voiceIdInput" placeholder="pqHfZKP75CvOlQylNhV4" autocomplete="off" spellcheck="false" />
+    </div>
+
     <div class="key-bar llm" id="keyBarLlm" data-ui="1">
       <div class="key-icon">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1003,6 +1045,13 @@
 
   <script>
     const WORKER_URL = 'https://stihiya-voice.sanaveoslepok.workers.dev';
+
+    const VOICE_PRESETS = [
+      { id: 'pqHfZKP75CvOlQylNhV4', color: '#d4af37' }, // Bill — глубокий бархатный рассказчик
+      { id: 'nPczCjzI2devNBz1zQrb', color: '#5899e2' }, // Brian — мягкий тёплый баритон
+      { id: 'pFZP5JQG7iQjIQuC4Bku', color: '#e07a9a' }, // Lily — выразительный женский тембр
+      { id: 'XrExE9yKIg1WjnnlVkGX', color: '#6ee7a0' }  // Matilda — драматический камерный голос
+    ];
 
     const DEFAULT_POEM = [
       'В стране Ксанад благословенной',
@@ -1135,6 +1184,7 @@
       poem: localStorage.getItem('stihiya_poem_v2') || DEFAULT_POEM,
       dgKey: (localStorage.getItem('stihiya_dg_key') || '').trim(),
       elKey: (localStorage.getItem('stihiya_el_key') || '').trim(),
+      voiceId: (localStorage.getItem('stihiya_voice_id') || VOICE_PRESETS[0].id).trim(),
       llmKey: (localStorage.getItem('stihiya_llm_key') || '').trim(),
       fontSize: Number(localStorage.getItem('stihiya_font')) || 20,
       bgId: localStorage.getItem('stihiya_bg') || 'midnight',
@@ -1172,6 +1222,9 @@
     const dgKeyInput = document.getElementById('dgKeyInput');
     const keyBarTts = document.getElementById('keyBarTts');
     const elKeyInput = document.getElementById('elKeyInput');
+    const keyBarVoice = document.getElementById('keyBarVoice');
+    const voicePresetsEl = document.getElementById('voicePresets');
+    const voiceIdInput = document.getElementById('voiceIdInput');
     const keyBarLlm = document.getElementById('keyBarLlm');
     const llmKeyInput = document.getElementById('llmKeyInput');
     const bgDock = document.getElementById('bgDock');
@@ -1542,6 +1595,12 @@
       elKeyInput.value = state.elKey;
       keyBarTts.classList.toggle('connected', state.elKey.length >= 20);
 
+      voiceIdInput.value = state.voiceId;
+      keyBarVoice.classList.toggle('connected', state.voiceId.length >= 10);
+      document.querySelectorAll('.voice-gem').forEach(el => {
+        el.classList.toggle('active', el.dataset.vid === state.voiceId);
+      });
+
       llmKeyInput.value = state.llmKey;
       keyBarLlm.classList.toggle('connected', state.llmKey.length >= 16);
 
@@ -1674,6 +1733,20 @@
       bgDockInner.appendChild(btn);
     });
 
+    VOICE_PRESETS.forEach(vp => {
+      const gem = document.createElement('button');
+      gem.className = 'voice-gem';
+      gem.dataset.vid = vp.id;
+      gem.style.backgroundColor = vp.color;
+      gem.onclick = (e) => {
+        e.stopPropagation();
+        state.voiceId = vp.id;
+        localStorage.setItem('stihiya_voice_id', vp.id);
+        applyStyles();
+      };
+      voicePresetsEl.appendChild(gem);
+    });
+
     FABRICS.forEach(fab => {
       const btn = document.createElement('button');
       btn.className = 'diamond';
@@ -1703,6 +1776,7 @@
         fontBar.classList.add('active');
         keyBarStt.classList.add('active');
         keyBarTts.classList.add('active');
+        keyBarVoice.classList.add('active');
         keyBarLlm.classList.add('active');
         bgDock.classList.add('active');
         rightControls.classList.add('hidden');
@@ -1718,6 +1792,7 @@
         fontBar.classList.remove('active');
         keyBarStt.classList.remove('active');
         keyBarTts.classList.remove('active');
+        keyBarVoice.classList.remove('active');
         keyBarLlm.classList.remove('active');
         bgDock.classList.remove('active');
         rightControls.classList.remove('hidden');
@@ -1754,6 +1829,15 @@
       keyBarTts.classList.toggle('connected', state.elKey.length >= 20);
     });
 
+    voiceIdInput.addEventListener('input', (e) => {
+      state.voiceId = e.target.value.trim() || VOICE_PRESETS[0].id;
+      localStorage.setItem('stihiya_voice_id', state.voiceId);
+      keyBarVoice.classList.toggle('connected', state.voiceId.length >= 10);
+      document.querySelectorAll('.voice-gem').forEach(el => {
+        el.classList.toggle('active', el.dataset.vid === state.voiceId);
+      });
+    });
+
     llmKeyInput.addEventListener('input', (e) => {
       state.llmKey = e.target.value.trim();
       localStorage.setItem('stihiya_llm_key', state.llmKey);
@@ -1780,7 +1864,7 @@
       triggerTulleHUD();
     }
     document.getElementById('blurPlus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur + 2); };
-    document.getElementById('blurMinus').onclick = (e) => { e.stopPropagation(); setBlur(Number(e.target.value) - 2); };
+    document.getElementById('blurMinus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur - 2); };
     blurSlider.oninput = (e) => { e.stopPropagation(); setBlur(Number(e.target.value)); };
 
     function toggleTulleMaskMode(mode) {
@@ -2373,7 +2457,8 @@
     }
 
     async function fetchOrLoadStudioTrack() {
-      const cacheTag = (state.llmKey.length >= 16 ? 'el_llm_v2_' : 'el_raw_v2_') + state.poem;
+      const vid = state.voiceId || VOICE_PRESETS[0].id;
+      const cacheTag = (state.llmKey.length >= 16 ? 'el_llm_v3_' : 'el_raw_v3_') + vid + '_' + state.poem;
       const hashKey = simpleHash(cacheTag);
       const cached = await getCachedTrack(hashKey);
       if (cached && cached.audioBase64 && cached.wordTimings) {
@@ -2388,7 +2473,7 @@
           apiKey: state.elKey,
           llmKey: state.llmKey,
           text: state.poem,
-          voiceId: 'pNInz6obpgDQGcFmaJgB',
+          voiceId: vid,
           lang: detectPoemLang(state.poem)
         })
       });
