@@ -323,7 +323,6 @@
       box-shadow: 0 0 12px rgba(245, 196, 56, 0.55);
     }
 
-    /* Тонкий изящный трек блюра с широкой зоной захвата пальцем */
     .blur-slider-wrap {
       height: 102px;
       width: 30px;
@@ -501,6 +500,7 @@
 
     .profile-btn:active {
       transform: scale(0.92);
+      border-color: var(--gold-light);
     }
 
     .font-bar {
@@ -638,7 +638,6 @@
 
     .circle-mini-btn:active { transform: scale(0.9); }
 
-    /* Тонкий изящный ползунок размера шрифта (11..22) */
     .font-slider {
       -webkit-appearance: none;
       appearance: none;
@@ -768,6 +767,66 @@
       display: flex;
       align-items: center;
       gap: 10px;
+    }
+
+    .play-btn-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Вырастающая вверх плашка выбора голоса над кнопкой Play */
+    .voice-dock-up {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 44px;
+      padding: 13px 0 54px;
+      border-radius: 9999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(252, 246, 186, 0.38);
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transform-origin: bottom center;
+      transform: translateX(-50%) scaleY(0.18) translateY(10px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .voice-dock-up.peek {
+      transform: translateX(-50%) scaleY(0.46) translateY(0);
+      opacity: 0.92;
+      pointer-events: none;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease;
+    }
+
+    .voice-dock-up.charging {
+      transform: translateX(-50%) scaleY(1) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .voice-dock-up.open {
+      transform: translateX(-50%) scaleY(1) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+      border-color: var(--gold-light);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), 0 0 16px rgba(245, 196, 56, 0.28);
+    }
+
+    #echoBtn {
+      position: relative;
+      z-index: 2;
+      touch-action: none;
     }
 
     /* Bottom-right symmetrical Action button */
@@ -1033,7 +1092,13 @@
       </svg>
     </button>
 
-    <button class="profile-btn" id="profileBtn" data-ui="1" aria-label="Profile"></button>
+    <button class="profile-btn" id="profileBtn" data-ui="1" aria-label="Profile">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9.5" stroke-opacity="0.45"/>
+        <circle cx="12" cy="9.2" r="3.1"/>
+        <path d="M6.4 18.6c1.1-2.5 3.2-3.8 5.6-3.8s4.5 1.3 5.6 3.8"/>
+      </svg>
+    </button>
 
     <div class="font-bar" id="fontBar" data-ui="1">
       <button class="circle-mini-btn" id="fontMinus">−</button>
@@ -1083,11 +1148,14 @@
     </div>
 
     <div class="play-controls" id="playControls" data-ui="1">
-      <button class="round-icon-btn" id="echoBtn" aria-label="Play">
-        <svg id="echoIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="6 4 20 12 6 20 6 4"/>
-        </svg>
-      </button>
+      <div class="play-btn-wrap">
+        <div class="voice-dock-up" id="voiceDock"></div>
+        <button class="round-icon-btn" id="echoBtn" aria-label="Play">
+          <svg id="echoIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="6 4 20 12 6 20 6 4"/>
+          </svg>
+        </button>
+      </div>
 
       <button class="round-icon-btn reset-btn" id="resetBtn" aria-label="Reset">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -1282,6 +1350,7 @@
       tulleRatio: 0.78,
       curtainRatio: 0.24,
       menuOpen: false,
+      voiceDockOpen: false,
       anchorStart: 0,
       spokenCount: 0,
       missedIndices: new Set(),
@@ -1312,6 +1381,7 @@
     const llmKeyInput = document.getElementById('llmKeyInput');
     const keyBarVoice = document.getElementById('keyBarVoice');
     const voicePresetsEl = document.getElementById('voicePresets');
+    const voiceDock = document.getElementById('voiceDock');
     const bgDock = document.getElementById('bgDock');
     const bgDockInner = document.getElementById('bgDockInner');
     const bgFileInput = document.getElementById('bgFileInput');
@@ -1398,6 +1468,11 @@
       const cyr = (text.match(/[а-яё]/gi) || []).length;
       const lat = (text.match(/[a-z]/gi) || []).length;
       return lat > cyr ? 'en' : 'ru';
+    }
+
+    function closeVoiceDock() {
+      state.voiceDockOpen = false;
+      voiceDock.classList.remove('open', 'charging', 'peek');
     }
 
     function triggerTulleHUD() {
@@ -1860,6 +1935,13 @@
       bgDockInner.appendChild(btn);
     });
 
+    function selectVoicePreset(vid) {
+      state.voiceId = vid;
+      state.ttsWarn = false;
+      localStorage.setItem('stihiya_vsellm_voice', vid);
+      applyStyles();
+    }
+
     VOICE_PRESETS.forEach(vp => {
       const gem = document.createElement('button');
       gem.className = 'voice-gem';
@@ -1867,12 +1949,20 @@
       gem.style.backgroundColor = vp.color;
       gem.onclick = (e) => {
         e.stopPropagation();
-        state.voiceId = vp.id;
-        state.ttsWarn = false;
-        localStorage.setItem('stihiya_vsellm_voice', vp.id);
-        applyStyles();
+        selectVoicePreset(vp.id);
       };
       voicePresetsEl.appendChild(gem);
+
+      const dockGem = document.createElement('button');
+      dockGem.className = 'voice-gem';
+      dockGem.dataset.vid = vp.id;
+      dockGem.style.backgroundColor = vp.color;
+      dockGem.onclick = (e) => {
+        e.stopPropagation();
+        selectVoicePreset(vp.id);
+        closeVoiceDock();
+      };
+      voiceDock.appendChild(dockGem);
     });
 
     FABRICS.forEach(fab => {
@@ -1916,6 +2006,7 @@
     menuBtn.onclick = () => {
       stopVoice();
       stopEcho();
+      closeVoiceDock();
       if (!state.menuOpen) {
         savedScroll = scrollContainer.scrollTop;
         state.menuOpen = true;
@@ -1996,7 +2087,7 @@
       triggerTulleHUD();
     }
     document.getElementById('blurPlus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur + 0.5); };
-    document.getElementById('blurMinus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur - 0.5); };
+    document.getElementById('blurMinus').onclick = (e) => { e.stopPropagation(); setBlur(Number(e.target.value)); };
     blurSlider.oninput = (e) => { e.stopPropagation(); setBlur(Number(e.target.value)); };
 
     tulleCutoffBtn.onclick = (e) => {
@@ -2031,6 +2122,9 @@
     };
 
     stageEl.addEventListener('pointerdown', (e) => {
+      if (state.voiceDockOpen && !e.target.closest('#playControls')) {
+        closeVoiceDock();
+      }
       if (state.menuOpen || e.target.closest('[data-ui="1"]')) return;
       const rect = appEl.getBoundingClientRect();
       const x = e.clientX - rect.left;
@@ -2501,6 +2595,7 @@
     function startVoice() {
       if (state.recording) return;
       stopEcho();
+      closeVoiceDock();
       recentBuffer = [];
       missStreak = 0;
       state.recording = true;
@@ -2859,7 +2954,7 @@
       echoTimers.push(nextLineTimer);
     }
 
-    echoBtn.onclick = () => {
+    function toggleEchoPlayback() {
       if (state.echoPlaying || state.echoLoading || state.echoWaiting) {
         stopEcho();
       } else {
@@ -2871,11 +2966,76 @@
         }
         startStudioEcho();
       }
+    }
+
+    const echoHold = {
+      active: false,
+      pointerId: null,
+      longTriggered: false,
+      timer: null,
+      peekTimer: null
     };
+
+    echoBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      try { echoBtn.setPointerCapture(e.pointerId); } catch (_) {}
+
+      if (state.voiceDockOpen) {
+        closeVoiceDock();
+        toggleEchoPlayback();
+        return;
+      }
+
+      echoHold.active = true;
+      echoHold.pointerId = e.pointerId;
+      echoHold.longTriggered = false;
+
+      voiceDock.classList.remove('open', 'charging');
+      voiceDock.classList.add('peek');
+
+      clearTimeout(echoHold.peekTimer);
+      echoHold.peekTimer = setTimeout(() => {
+        if (echoHold.active && !echoHold.longTriggered) {
+          voiceDock.classList.remove('peek');
+          voiceDock.classList.add('charging');
+        }
+      }, 150);
+
+      clearTimeout(echoHold.timer);
+      echoHold.timer = setTimeout(() => {
+        if (!echoHold.active) return;
+        echoHold.longTriggered = true;
+        state.voiceDockOpen = true;
+        voiceDock.classList.remove('peek', 'charging');
+        voiceDock.classList.add('open');
+      }, 800);
+    });
+
+    function endEchoHold(e) {
+      if (!echoHold.active || e.pointerId !== echoHold.pointerId) return;
+      e.stopPropagation();
+      try { echoBtn.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      clearTimeout(echoHold.timer);
+      clearTimeout(echoHold.peekTimer);
+      echoHold.active = false;
+      echoHold.pointerId = null;
+
+      if (echoHold.longTriggered) {
+        return;
+      }
+
+      voiceDock.classList.remove('peek', 'charging', 'open');
+      toggleEchoPlayback();
+    }
+
+    echoBtn.addEventListener('pointerup', endEchoHold);
+    echoBtn.addEventListener('pointercancel', endEchoHold);
 
     resetBtn.onclick = () => {
       stopVoice();
       stopEcho();
+      closeVoiceDock();
       state.anchorStart = 0;
       state.missedIndices.clear();
       setSpokenCount(0);
