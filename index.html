@@ -56,7 +56,7 @@
       position: relative;
       z-index: 45;
       width: 100%;
-      height: calc(22px + env(safe-area-inset-top, 0px));
+      height: calc(11px + env(safe-area-inset-top, 0px));
       padding-top: env(safe-area-inset-top, 0px);
       background: linear-gradient(
         180deg,
@@ -65,13 +65,13 @@
         #d4af37 62%,
         #7a5710 100%
       );
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.78), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.78), inset 0 1px 1px rgba(255, 255, 255, 0.65);
     }
 
     .stage {
       position: relative;
       width: 100%;
-      height: calc(100dvh - (22px + env(safe-area-inset-top, 0px)));
+      height: calc(100dvh - (11px + env(safe-area-inset-top, 0px)));
       touch-action: none;
       overflow: hidden;
     }
@@ -198,7 +198,7 @@
     .tulle-layer {
       pointer-events: none;
       position: fixed;
-      top: calc(22px + env(safe-area-inset-top, 0px));
+      top: calc(11px + env(safe-area-inset-top, 0px));
       bottom: 0;
       left: 0;
       width: 100%;
@@ -231,7 +231,7 @@
     .curtain-layer {
       pointer-events: none;
       position: fixed;
-      top: calc(22px + env(safe-area-inset-top, 0px));
+      top: calc(11px + env(safe-area-inset-top, 0px));
       bottom: 0;
       left: 0;
       width: 100%;
@@ -276,7 +276,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
       opacity: 0;
       transform: translateX(18px) scale(0.95);
@@ -324,7 +324,7 @@
     }
 
     .blur-slider-wrap {
-      height: 104px;
+      height: 98px;
       width: 28px;
       display: flex;
       align-items: center;
@@ -335,7 +335,7 @@
     .blur-slider {
       -webkit-appearance: none;
       appearance: none;
-      width: 104px;
+      width: 98px;
       height: 6px;
       background: rgba(255, 255, 255, 0.18);
       border-radius: 9999px;
@@ -413,7 +413,7 @@
 
     .menu-btn {
       position: fixed;
-      top: calc(34px + env(safe-area-inset-top, 0px));
+      top: calc(24px + env(safe-area-inset-top, 0px));
       left: 16px;
       z-index: 50;
       width: 44px;
@@ -462,7 +462,7 @@
     .font-bar {
       display: none;
       position: fixed;
-      top: calc(34px + env(safe-area-inset-top, 0px));
+      top: calc(24px + env(safe-area-inset-top, 0px));
       left: 70px;
       right: 16px;
       z-index: 50;
@@ -500,9 +500,9 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
     }
 
-    .key-bar.stt { top: calc(84px + env(safe-area-inset-top, 0px)); }
-    .key-bar.llm { top: calc(128px + env(safe-area-inset-top, 0px)); }
-    .key-bar.voice { top: calc(172px + env(safe-area-inset-top, 0px)); }
+    .key-bar.stt { top: calc(74px + env(safe-area-inset-top, 0px)); }
+    .key-bar.llm { top: calc(118px + env(safe-area-inset-top, 0px)); }
+    .key-bar.voice { top: calc(162px + env(safe-area-inset-top, 0px)); }
 
     .key-bar.active { display: flex; }
     .key-bar.connected { border-color: rgba(110, 231, 160, 0.55); }
@@ -690,41 +690,48 @@
       right: 7px;
     }
 
-    .voice-controls {
+    /* Bottom-left Play & Reset */
+    .play-controls {
       position: fixed;
       left: 16px;
-      bottom: max(22px, env(safe-area-inset-bottom));
+      bottom: max(28px, env(safe-area-inset-bottom));
       z-index: 40;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .mic-row {
-      position: relative;
+    /* Bottom-center Mic with upward swipe-to-lock */
+    .mic-controls {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 40;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 12px;
     }
 
-    .swipe-track {
+    .swipe-track-up {
       display: none;
       position: absolute;
-      left: 28px;
-      height: 44px;
-      padding: 0 14px 0 46px;
+      bottom: 28px;
+      width: 44px;
+      padding: 14px 0 44px;
       border-radius: 9999px;
       background: var(--glass-bg);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(212, 175, 55, 0.5);
+      flex-direction: column;
       align-items: center;
       gap: 6px;
       color: var(--gold-light);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
     }
 
-    .swipe-track.visible { display: flex; }
+    .swipe-track-up.visible { display: flex; }
 
     .mic-btn {
       position: relative;
@@ -848,6 +855,13 @@
 
       <div class="right-controls" id="rightControls" data-ui="1">
         <div class="pill-panel" id="tullePanel">
+          <button class="blur-btn tulle-mode-btn" id="tulleCutoffBtn" aria-label="Voice Cutoff">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="16" y1="7" x2="16" y2="17"/>
+              <path d="M19.5 9.5a4 4 0 0 1 0 5"/>
+            </svg>
+          </button>
           <button class="blur-btn" id="blurPlus">+</button>
           <div class="blur-slider-wrap">
             <input type="range" class="blur-slider" id="blurSlider" min="0" max="20" value="12" />
@@ -986,40 +1000,40 @@
       <input type="file" id="bgFileInput" accept="image/*" class="hidden" />
     </div>
 
-    <div class="voice-controls" id="voiceControls" data-ui="1">
-      <div class="mic-row">
-        <div class="swipe-track" id="swipeTrack">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 18 15 12 9 6"></polyline>
-          </svg>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
-        </div>
+    <div class="play-controls" id="playControls" data-ui="1">
+      <button class="round-icon-btn" id="echoBtn" aria-label="Play">
+        <svg id="echoIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="6 4 20 12 6 20 6 4"/>
+        </svg>
+      </button>
 
-        <button class="mic-btn" id="micBtn" aria-label="Mic">
-          <div class="vu-ring" id="vuRing"></div>
-          <svg id="micIcon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-            <line x1="12" y1="19" x2="12" y2="22"/>
-          </svg>
-        </button>
+      <button class="round-icon-btn reset-btn" id="resetBtn" aria-label="Reset">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+      </button>
+    </div>
 
-        <button class="round-icon-btn" id="echoBtn" aria-label="Play">
-          <svg id="echoIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="6 4 20 12 6 20 6 4"/>
-          </svg>
-        </button>
-
-        <button class="round-icon-btn reset-btn" id="resetBtn" aria-label="Reset">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-            <path d="M3 3v5h5"/>
-          </svg>
-        </button>
+    <div class="mic-controls" id="micControls" data-ui="1">
+      <div class="swipe-track-up" id="swipeTrack">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
       </div>
+
+      <button class="mic-btn" id="micBtn" aria-label="Mic">
+        <div class="vu-ring" id="vuRing"></div>
+        <svg id="micIcon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+      </button>
     </div>
   </div>
 
@@ -1045,7 +1059,69 @@
       'Садами и ручьями он украшен.',
       'В нем фимиам цветы струят сквозь сон,',
       'И древний лес, роскошен и печален,',
-      'Блистает там воздушностью прогалин.'
+      'Блистает там воздушностью прогалин.',
+      '',
+      'Но между кедров, полных тишиной,',
+      'Расщелина по склону ниспадала.',
+      'О, никогда под бледною луной',
+      'Так пышен не был тот уют лесной,',
+      '',
+      'Где женщина о демоне рыдала.',
+      'Пленительное место! Из него,',
+      'В кипенье беспрерывного волненья,',
+      'Земля, как бы не в силах своего',
+      'Сдержать неумолимого мученья,',
+      'Роняла вниз обломки, точно звенья',
+      'Тяжелой цепи: между этих скал,',
+      'Где камень с камнем бешено плясал,',
+      'Рождалося внезапное теченье,',
+      'Поток священный быстро воды мчал,',
+      'И на пять миль, изгибами излучин,',
+      'Поток бежал, пронзив лесной туман,',
+      'И вдруг, как бы усилием замучен,',
+      'Сквозь мглу пещер, где мрак от влаги звучен,',
+      'В безжизненный впадал он океан.',
+      'И из пещер, где человек не мерял',
+      'Ни призрачный объем, ни глубину,',
+      'Рождались крики: вняв им, Кубла верил,',
+      'Что возвещают праотцы войну.',
+      '',
+      'И тень чертогов наслажденья',
+      'Плыла по глади влажных сфер,',
+      'И стройный гул вставал от пенья,',
+      'И странно-слитен был размер',
+      'В напеве влаги и пещер.',
+      'Какое странное виденье --',
+      'Дворец любви и наслажденья',
+      'Меж вечных льдов и влажных сфер.',
+      '',
+      'Стройно-звучные напевы',
+      'Раз услышал я во сне,',
+      'Абиссинской нежной девы,',
+      'Певшей в ясной тишине,',
+      'Под созвучья гуслей сонных,',
+      'Многопевных, многозвонных,',
+      'Ливших зов струны к струне.',
+      'О, когда б я вспомнил взоры',
+      'Девы, певшей мне во сне',
+      'О Горе святой Аборы,',
+      'Дух мой вспыхнул бы в огне,',
+      'Все возможно было б мне.',
+      'В полнозвучные размеры',
+      'Заключить тогда б я мог',
+      'Эти льдистые пещеры,',
+      'Этот солнечный чертог',
+      '',
+      'Их все бы ясно увидали',
+      'Над зыбью, полной звонов, дали,',
+      'И крик пронесся б, как гроза:',
+      'Сюда, скорей сюда, глядите,',
+      'О, как горят его глаза!',
+      'Пред песнопевцем взор склоните,',
+      'И этой грезы слыша звон,',
+      'Сомкнемся тесным хороводом,',
+      'Затем что он воскормлен медом',
+      'И млеком рая напоен!'
     ].join('\n');
 
     const BACKGROUNDS = [
@@ -1098,12 +1174,14 @@
 
     const savedMaskMode = localStorage.getItem('stihiya_tulle_mask') || 'none';
     const savedVoice = (localStorage.getItem('stihiya_vsellm_voice') || 'onyx').trim();
+    const savedCutoff = localStorage.getItem('stihiya_tulle_cutoff');
 
     const state = {
-      poem: localStorage.getItem('stihiya_poem_v3') || DEFAULT_POEM,
+      poem: localStorage.getItem('stihiya_poem_v4') || DEFAULT_POEM,
       dgKey: (localStorage.getItem('stihiya_dg_key') || '').replace(/\s+/g, ''),
       llmKey: (localStorage.getItem('stihiya_llm_key') || '').replace(/\s+/g, ''),
       voiceId: VOICE_PRESETS.some(v => v.id === savedVoice) ? savedVoice : 'onyx',
+      tulleVoiceCutoff: savedCutoff === null ? true : savedCutoff === '1',
       ttsWarn: false,
       fontSize: Number(localStorage.getItem('stihiya_font')) || 20,
       bgId: localStorage.getItem('stihiya_bg') || 'midnight',
@@ -1148,11 +1226,13 @@
     const bgFileInput = document.getElementById('bgFileInput');
     const rightControls = document.getElementById('rightControls');
     const tullePanel = document.getElementById('tullePanel');
+    const tulleCutoffBtn = document.getElementById('tulleCutoffBtn');
     const blurSlider = document.getElementById('blurSlider');
     const skeletonBtn = document.getElementById('skeletonBtn');
     const initialsBtn = document.getElementById('initialsBtn');
     const fabricList = document.getElementById('fabricList');
-    const voiceControls = document.getElementById('voiceControls');
+    const playControls = document.getElementById('playControls');
+    const micControls = document.getElementById('micControls');
     const micBtn = document.getElementById('micBtn');
     const micIcon = document.getElementById('micIcon');
     const vuRing = document.getElementById('vuRing');
@@ -1175,7 +1255,7 @@
 
     function openAudioCache() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open('StihiyaAudioCache', 4);
+        const req = indexedDB.open('StihiyaAudioCache', 5);
         req.onupgradeneeded = () => {
           if (!req.result.objectStoreNames.contains('tracks')) {
             req.result.createObjectStore('tracks');
@@ -1227,8 +1307,9 @@
       return lat > cyr ? 'en' : 'ru';
     }
 
+    // Капсулы появляются при ~15% до левого края (ratio >= 0.85)
     function triggerTulleHUD() {
-      if (state.menuOpen || state.tulleRatio < 0.72) {
+      if (state.menuOpen || state.tulleRatio < 0.85) {
         tullePanel.classList.remove('visible');
         clearTimeout(tulleHideTimer);
         return;
@@ -1241,7 +1322,7 @@
     }
 
     function triggerCurtainHUD() {
-      if (state.menuOpen || state.curtainRatio < 0.72) {
+      if (state.menuOpen || state.curtainRatio < 0.85) {
         fabricList.classList.remove('visible');
         clearTimeout(curtainHideTimer);
         return;
@@ -1388,6 +1469,37 @@
       }
     }
 
+    function jumpToWord(idx) {
+      state.anchorStart = idx;
+      state.missedIndices.clear();
+      setSpokenCount(idx);
+
+      if (state.echoPlaying) {
+        clearEchoTimers();
+        state.echoWaiting = false;
+        updateVoiceUI();
+
+        if (studioAudio && currentStudioTimings && idx < currentStudioTimings.length) {
+          const mySession = echoSessionId;
+          if (isWordCutoffByTulle(idx)) {
+            triggerTulleEchoPause(mySession, idx, currentStudioTimings);
+          } else {
+            try {
+              studioAudio.currentTime = Math.max(0, currentStudioTimings[idx].start - 0.03);
+            } catch (_) {}
+            const p = studioAudio.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+        } else {
+          if ('speechSynthesis' in window) {
+            try { window.speechSynthesis.cancel(); } catch (_) {}
+          }
+          const mySession = ++echoSessionId;
+          playNextBuiltInLine(mySession);
+        }
+      }
+    }
+
     function renderPoem() {
       poemDisplay.innerHTML = '';
       wordEls = [];
@@ -1414,9 +1526,7 @@
             const idx = wIdx;
             span.addEventListener('click', (e) => {
               e.stopPropagation();
-              state.anchorStart = 0;
-              state.missedIndices.clear();
-              setSpokenCount(idx + 1);
+              jumpToWord(idx);
             });
             poemDisplay.appendChild(span);
             wordEls.push(span);
@@ -1440,8 +1550,11 @@
     }
 
     function updateWordHighlight() {
-      const lastSpokenIdx = state.spokenCount - 1;
       const startIdx = state.anchorStart;
+      const lastSpokenIdx = state.spokenCount > startIdx
+        ? state.spokenCount - 1
+        : (startIdx > 0 ? startIdx : -1);
+
       wordEls.forEach((el, idx) => {
         const inRange = idx >= startIdx && idx < lastSpokenIdx;
         const isMissed = inRange && state.missedIndices.has(idx);
@@ -1449,7 +1562,9 @@
         el.classList.toggle('passed', inRange && !isMissed);
         el.classList.toggle('current', idx === lastSpokenIdx && lastSpokenIdx >= startIdx);
       });
-      resetBtn.classList.toggle('visible', state.spokenCount > 0 && !state.recording && !state.echoPlaying && !state.echoLoading);
+
+      const hasProgress = state.spokenCount > 0 || state.anchorStart > 0;
+      resetBtn.classList.toggle('visible', hasProgress && !state.recording && !state.echoPlaying && !state.echoLoading);
 
       if ((state.recording || state.echoPlaying) && !state.menuOpen && lastSpokenIdx >= 0 && wordEls[lastSpokenIdx]) {
         const el = wordEls[lastSpokenIdx];
@@ -1516,6 +1631,7 @@
       fontVal.textContent = `${state.fontSize}`;
       blurSlider.value = state.tulleBlur;
 
+      tulleCutoffBtn.classList.toggle('active', state.tulleVoiceCutoff);
       skeletonBtn.classList.toggle('active', state.tulleMaskMode === 'skeleton');
       initialsBtn.classList.toggle('active', state.tulleMaskMode === 'initials');
 
@@ -1547,11 +1663,11 @@
       tulleLayer.style.transform = `translate3d(${tx}px, 0, 0)`;
       curtainLayer.style.transform = `translate3d(${cx}px, 0, 0)`;
 
-      if (state.tulleRatio < 0.72) {
+      if (state.tulleRatio < 0.85) {
         tullePanel.classList.remove('visible');
         clearTimeout(tulleHideTimer);
       }
-      if (state.curtainRatio < 0.72) {
+      if (state.curtainRatio < 0.85) {
         fabricList.classList.remove('visible');
         clearTimeout(curtainHideTimer);
       }
@@ -1724,7 +1840,8 @@
         keyBarVoice.classList.add('active');
         bgDock.classList.add('active');
         rightControls.classList.add('hidden');
-        voiceControls.classList.add('hidden');
+        playControls.classList.add('hidden');
+        micControls.classList.add('hidden');
         applyCurtains(true);
         requestAnimationFrame(() => { poemEditor.scrollTop = savedScroll; });
       } else {
@@ -1740,7 +1857,8 @@
         keyBarVoice.classList.remove('active');
         bgDock.classList.remove('active');
         rightControls.classList.remove('hidden');
-        voiceControls.classList.remove('hidden');
+        playControls.classList.remove('hidden');
+        micControls.classList.remove('hidden');
         applyCurtains(true);
         triggerTulleHUD();
         triggerCurtainHUD();
@@ -1754,7 +1872,7 @@
 
     poemEditor.addEventListener('input', (e) => {
       state.poem = e.target.value;
-      localStorage.setItem('stihiya_poem_v3', state.poem);
+      localStorage.setItem('stihiya_poem_v4', state.poem);
       state.anchorStart = 0;
       state.spokenCount = 0;
       state.missedIndices.clear();
@@ -1783,6 +1901,14 @@
     document.getElementById('blurPlus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur + 2); };
     document.getElementById('blurMinus').onclick = (e) => { e.stopPropagation(); setBlur(state.tulleBlur - 2); };
     blurSlider.oninput = (e) => { e.stopPropagation(); setBlur(Number(e.target.value)); };
+
+    tulleCutoffBtn.onclick = (e) => {
+      e.stopPropagation();
+      state.tulleVoiceCutoff = !state.tulleVoiceCutoff;
+      localStorage.setItem('stihiya_tulle_cutoff', state.tulleVoiceCutoff ? '1' : '0');
+      applyStyles();
+      triggerTulleHUD();
+    };
 
     function toggleTulleMaskMode(mode) {
       state.tulleMaskMode = state.tulleMaskMode === mode ? 'none' : mode;
@@ -1825,8 +1951,8 @@
       gesture.startTulle = state.tulleRatio;
       gesture.startCurtain = state.curtainRatio;
 
-      if (gesture.layer === 'curtain' && state.curtainRatio >= 0.72) triggerCurtainHUD();
-      if (gesture.layer === 'tulle' && state.tulleRatio >= 0.72) triggerTulleHUD();
+      if (gesture.layer === 'curtain' && state.curtainRatio >= 0.85) triggerCurtainHUD();
+      if (gesture.layer === 'tulle' && state.tulleRatio >= 0.85) triggerTulleHUD();
 
       try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
     });
@@ -1857,11 +1983,11 @@
       if (gesture.mode === 'curtain') {
         state.curtainRatio = Math.max(0.03, Math.min(1, gesture.startCurtain + delta));
         state.tulleRatio = Math.max(state.tulleRatio, state.curtainRatio);
-        if (state.curtainRatio >= 0.72) triggerCurtainHUD();
+        if (state.curtainRatio >= 0.85) triggerCurtainHUD();
       } else {
         state.tulleRatio = Math.max(0.05, Math.min(1, gesture.startTulle + delta));
         state.curtainRatio = Math.min(state.curtainRatio, state.tulleRatio);
-        if (state.tulleRatio >= 0.72) triggerTulleHUD();
+        if (state.tulleRatio >= 0.85) triggerTulleHUD();
       }
       applyCurtains(false);
     });
@@ -2029,7 +2155,8 @@
       echoBtn.classList.toggle('active', state.echoPlaying);
       echoBtn.classList.toggle('waiting', state.echoWaiting);
       echoBtn.classList.toggle('loading', state.echoLoading);
-      resetBtn.classList.toggle('visible', state.spokenCount > 0 && !state.recording && !state.echoPlaying && !state.echoLoading);
+      const hasProgress = state.spokenCount > 0 || state.anchorStart > 0;
+      resetBtn.classList.toggle('visible', hasProgress && !state.recording && !state.echoPlaying && !state.echoLoading);
 
       if (!state.recording) {
         vuRing.style.opacity = '0';
@@ -2296,10 +2423,11 @@
     }
 
     // =========================================================================
-    // VSELLM NEURAL ACTOR VOICE + DURATION-PROPORTIONAL WORD TIMINGS
+    // AUDIO PLAYBACK WITH TULLE CUTOFF & LIVE WORD-CLICK JUMP
     // =========================================================================
     let studioAudio = null;
     let studioBlobUrl = null;
+    let currentStudioTimings = null;
     let studioRaf = null;
     let echoPauseTimer = null;
     let echoTimers = [];
@@ -2316,6 +2444,7 @@
       state.echoPlaying = false;
       state.echoWaiting = false;
       state.echoLoading = false;
+      currentStudioTimings = null;
       clearEchoTimers();
       if (studioRaf) { cancelAnimationFrame(studioRaf); studioRaf = null; }
       if (studioAudio) {
@@ -2368,7 +2497,7 @@
 
     async function fetchOrLoadStudioAudio() {
       const vid = state.voiceId || 'onyx';
-      const cacheTag = 'vsellm_tts_v1_' + vid + '_' + state.poem;
+      const cacheTag = 'vsellm_tts_v3_' + vid + '_' + state.poem;
       const hashKey = simpleHash(cacheTag);
       const cached = await getCachedTrack(hashKey);
       if (cached && cached.audioBase64) {
@@ -2394,19 +2523,20 @@
       return data.audio_base64;
     }
 
-    function isWordHiddenByCurtain(wordIdx) {
-      if (state.curtainRatio <= 0.12) return false;
+    // Обрезка речи по кромке ТЮЛЯ (если включена кнопка в капсуле тюля)
+    function isWordCutoffByTulle(wordIdx) {
+      if (!state.tulleVoiceCutoff || state.tulleRatio <= 0.12) return false;
       const el = wordEls[wordIdx];
       if (!el) return false;
       const w = appEl.clientWidth || window.innerWidth || 390;
-      const curtainEdgeX = (1 - state.curtainRatio) * w;
+      const tulleEdgeX = (1 - state.tulleRatio) * w;
       const rect = el.getBoundingClientRect();
-      if (rect.width <= 0) return rect.left >= curtainEdgeX;
-      const hiddenPixels = rect.right - curtainEdgeX;
+      if (rect.width <= 0) return rect.left >= tulleEdgeX;
+      const hiddenPixels = rect.right - tulleEdgeX;
       return hiddenPixels >= rect.width * 0.35;
     }
 
-    function triggerCurtainEchoPause(mySession, firstHiddenIdx, timings) {
+    function triggerTulleEchoPause(mySession, firstHiddenIdx, timings) {
       if (mySession !== echoSessionId || !studioAudio) return;
 
       studioAudio.pause();
@@ -2416,18 +2546,18 @@
       let endHiddenIdx = firstHiddenIdx;
       while (
         endHiddenIdx + 1 < timings.length &&
-        isWordHiddenByCurtain(endHiddenIdx + 1)
+        isWordCutoffByTulle(endHiddenIdx + 1)
       ) {
         endHiddenIdx++;
       }
 
       const hiddenStart = timings[firstHiddenIdx].start;
       const hiddenEnd = timings[endHiddenIdx].end;
-      const rawSpanSec = Math.max(0.65, hiddenEnd - hiddenStart);
-      const thinkPauseMs = Math.round(rawSpanSec * 3000 + 850);
+      const rawSpanSec = Math.max(0.55, hiddenEnd - hiddenStart);
+      const thinkPauseMs = Math.round(rawSpanSec * 1900 + 350);
 
       const countHidden = endHiddenIdx - firstHiddenIdx + 1;
-      const stepMs = Math.floor(thinkPauseMs / (countHidden + 0.6));
+      const stepMs = Math.floor(thinkPauseMs / (countHidden + 0.5));
       for (let k = 0; k < countHidden; k++) {
         const wTarget = firstHiddenIdx + k + 1;
         const wt = setTimeout(() => {
@@ -2481,6 +2611,7 @@
         if (mySession !== echoSessionId) return;
 
         const timings = buildProportionalTimings(studioAudio.duration || (normWords.length * 0.55));
+        currentStudioTimings = timings;
 
         state.ttsWarn = false;
         syncKeyIndicators();
@@ -2491,8 +2622,8 @@
         let startWord = state.spokenCount;
         if (startWord >= timings.length) startWord = 0;
 
-        if (isWordHiddenByCurtain(startWord)) {
-          triggerCurtainEchoPause(mySession, startWord, timings);
+        if (isWordCutoffByTulle(startWord)) {
+          triggerTulleEchoPause(mySession, startWord, timings);
         } else {
           if (startWord > 0) {
             studioAudio.currentTime = Math.max(0, timings[startWord].start - 0.04);
@@ -2524,8 +2655,8 @@
           }
 
           if (activeIdx >= 0) {
-            if (isWordHiddenByCurtain(activeIdx)) {
-              triggerCurtainEchoPause(mySession, activeIdx, timings);
+            if (isWordCutoffByTulle(activeIdx)) {
+              triggerTulleEchoPause(mySession, activeIdx, timings);
               studioRaf = requestAnimationFrame(syncLoop);
               return;
             }
@@ -2535,8 +2666,8 @@
             }
 
             const nextIdx = activeIdx + 1;
-            if (nextIdx < timings.length && t >= timings[nextIdx].start - 0.065 && isWordHiddenByCurtain(nextIdx)) {
-              triggerCurtainEchoPause(mySession, nextIdx, timings);
+            if (nextIdx < timings.length && t >= timings[nextIdx].start - 0.065 && isWordCutoffByTulle(nextIdx)) {
+              triggerTulleEchoPause(mySession, nextIdx, timings);
               studioRaf = requestAnimationFrame(syncLoop);
               return;
             }
@@ -2587,7 +2718,7 @@
       const visibleWords = [];
       const hiddenWords = [];
       for (let i = startIdx; i <= endIdx; i++) {
-        if (isWordHiddenByCurtain(i)) hiddenWords.push(i);
+        if (isWordCutoffByTulle(i)) hiddenWords.push(i);
         else visibleWords.push(i);
       }
 
@@ -2602,7 +2733,7 @@
             utter.lang = langPrefix === 'en' ? 'en-US' : 'ru-RU';
             const voice = pickBestVoice(langPrefix);
             if (voice) utter.voice = voice;
-            utter.rate = 0.84;
+            utter.rate = 0.86;
             utter.pitch = 0.92;
             window.speechSynthesis.speak(utter);
           } catch (_) {}
@@ -2610,7 +2741,7 @@
 
         visibleWords.forEach((wordIdx) => {
           const wordLen = Math.max(3, normWords[wordIdx].length);
-          const wordDur = 270 + wordLen * 48;
+          const wordDur = 260 + wordLen * 44;
           const t = setTimeout(() => {
             if (mySession === echoSessionId && state.echoPlaying) setSpokenCount(wordIdx + 1);
           }, elapsedMs);
@@ -2621,7 +2752,7 @@
 
       hiddenWords.forEach((wordIdx) => {
         const wordLen = Math.max(3, normWords[wordIdx].length);
-        const wordDur = Math.round((300 + wordLen * 50) * 3.0);
+        const wordDur = Math.round((270 + wordLen * 46) * 1.9);
         const t = setTimeout(() => {
           if (mySession === echoSessionId && state.echoPlaying) setSpokenCount(wordIdx + 1);
         }, elapsedMs);
@@ -2631,7 +2762,7 @@
 
       const nextLineTimer = setTimeout(() => {
         if (mySession === echoSessionId && state.echoPlaying) playNextBuiltInLine(mySession);
-      }, elapsedMs + 650);
+      }, elapsedMs + 350);
       echoTimers.push(nextLineTimer);
     }
 
@@ -2645,14 +2776,7 @@
           state.spokenCount = 0;
           state.missedIndices.clear();
         }
-        if (state.llmKey.length >= 16) {
-          startStudioEcho();
-        } else {
-          const mySession = ++echoSessionId;
-          state.echoPlaying = true;
-          updateVoiceUI();
-          playNextBuiltInLine(mySession);
-        }
+        startStudioEcho();
       }
     };
 
@@ -2665,22 +2789,23 @@
       scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    const micDrag = { holding: false, startX: 0 };
+    // Свайп ВВЕРХ от микрофона в центре для постановки на замочек
+    const micDrag = { holding: false, startY: 0 };
     micBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       try { micBtn.setPointerCapture(e.pointerId); } catch (_) {}
       if (state.locked) { stopVoice(); return; }
       micDrag.holding = true;
-      micDrag.startX = e.clientX;
+      micDrag.startY = e.clientY;
       startVoice();
     });
 
     micBtn.addEventListener('pointermove', (e) => {
       e.stopPropagation();
       if (!micDrag.holding || state.locked) return;
-      const dx = Math.max(0, Math.min(84, e.clientX - micDrag.startX));
-      micBtn.style.transform = `translate3d(${dx}px, 0, 0)`;
-      if (dx >= 68) {
+      const dy = Math.min(0, Math.max(-84, e.clientY - micDrag.startY));
+      micBtn.style.transform = `translate3d(0, ${dy}px, 0)`;
+      if (dy <= -64) {
         state.locked = true;
         micDrag.holding = false;
         micBtn.style.transform = 'translate3d(0,0,0)';
