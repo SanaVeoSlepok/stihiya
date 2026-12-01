@@ -498,7 +498,7 @@
       background: var(--glass-bg);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(212, 175, 55, 0.6);
+      border: 1px solid var(--glass-border);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -549,7 +549,11 @@
       cursor: pointer;
       touch-action: none;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-      transition: border-color 0.2s ease, background 0.2s ease;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.12s ease;
+    }
+
+    .profile-btn:active {
+      transform: scale(0.92);
     }
 
     /* Увеличенный в 1.5 раза кружок Live-видео с фронтальной камеры (132x132 px) */
@@ -975,6 +979,7 @@
       justify-content: center;
     }
 
+    /* Капсула голосов: тонкая деликатная обводка, идентичная кнопке Play */
     .voice-dock-up {
       position: absolute;
       bottom: 0;
@@ -985,18 +990,18 @@
       background: var(--glass-bg);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(252, 246, 186, 0.38);
+      border: 1px solid var(--glass-border);
       display: flex;
       flex-direction: column-reverse;
       align-items: center;
       gap: 12px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
       transform-origin: bottom center;
       transform: translateX(-50%) scaleY(0.18) translateY(10px);
       opacity: 0;
       pointer-events: none;
       z-index: 1;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
     }
 
     .voice-dock-up.peek {
@@ -1017,8 +1022,8 @@
       transform: translateX(-50%) scaleY(1) translateY(0);
       opacity: 1;
       pointer-events: auto;
-      border-color: var(--gold-light);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), 0 0 16px rgba(245, 196, 56, 0.28);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
     }
 
     #echoBtn {
@@ -1764,6 +1769,13 @@
       voiceDock.classList.remove('open', 'charging', 'peek');
     }
 
+    /* Закрытие капсулы голосов при тапе в любое место экрана вне самой плашки и кнопки Play */
+    document.addEventListener('pointerdown', (e) => {
+      if (!state.voiceDockOpen) return;
+      if (e.target.closest('#voiceDock') || e.target.closest('#echoBtn')) return;
+      closeVoiceDock();
+    }, true);
+
     /* Композитный рендер всего экрана + кругляшка юзера в единое видео */
     let liveStream = null;
     let liveRecorder = null;
@@ -1780,7 +1792,6 @@
       ctx.save();
       ctx.scale(scale, scale);
 
-      // 1. Фон
       const bg = BACKGROUNDS.find(b => b.id === state.bgId) || BACKGROUNDS[0];
       const grad = ctx.createLinearGradient(0, 0, 0, h);
       grad.addColorStop(0, bg.c1);
@@ -1807,7 +1818,6 @@
         } catch (_) {}
       }
 
-      // 2. Текст стиха со всеми состояниями караоке и маски тюля
       const stageTop = 11;
       const scrollTop = scrollContainer.scrollTop;
       const tulleEdgeX = Math.round((1 - state.tulleRatio) * w);
@@ -1847,7 +1857,6 @@
         ctx.fillText(rawText, wx, wy);
       }
 
-      // 3. Тюль
       const tx = state.menuOpen ? w : Math.round((1 - state.tulleRatio) * w);
       if (tx < w) {
         const alpha = Math.min(0.76, 0.24 + (state.tulleBlur / 10) * 0.48);
@@ -1862,7 +1871,6 @@
         ctx.stroke();
       }
 
-      // 4. Плотная штора
       const cx = state.menuOpen ? w : Math.round((1 - state.curtainRatio) * w);
       if (cx < w) {
         const fab = FABRICS.find(f => f.id === state.fabricId) || FABRICS[0];
@@ -1875,7 +1883,6 @@
         }
       }
 
-      // 5. Золотой карниз сверху
       const cGrad = ctx.createLinearGradient(0, 0, 0, 11);
       cGrad.addColorStop(0, '#b88928');
       cGrad.addColorStop(0.3, '#fcf6ba');
@@ -1884,7 +1891,6 @@
       ctx.fillStyle = cGrad;
       ctx.fillRect(0, 0, w, 11);
 
-      // 6. Индикация нижних кнопок (Play и Микрофон)
       const btnY = h - 50;
       ctx.beginPath();
       ctx.arc(38, btnY, 22, 0, Math.PI * 2);
@@ -1916,7 +1922,6 @@
       ctx.roundRect(micX - 4, btnY - 10, 8, 14, 4);
       ctx.fill();
 
-      // 7. Отпечаток пальца при свайпе штор
       if (pointerViz.active) {
         ctx.beginPath();
         ctx.arc(pointerViz.x, pointerViz.y + stageTop, 22, 0, Math.PI * 2);
@@ -1927,7 +1932,6 @@
         ctx.stroke();
       }
 
-      // 8. Увеличенный кругляшок с лицом юзера поверх всего (справа сверху)
       if (liveVideoPreview.readyState >= 2) {
         const orbR = 66;
         const orbCx = w - 16 - orbR;
@@ -1976,7 +1980,6 @@
         const w = appEl.clientWidth || 390;
         const h = appEl.clientHeight || 844;
         compositeCanvas = document.createElement('canvas');
-        // Размеры кадра должны быть строго чётными для аппаратных видеокодеков
         compositeCanvas.width = Math.min(720, Math.round(w * 1.5)) & ~1;
         compositeCanvas.height = Math.round(compositeCanvas.width * (h / w)) & ~1;
         const ctx = compositeCanvas.getContext('2d');
@@ -2071,6 +2074,7 @@
     };
 
     function openProfileRoom() {
+      if (state.profileOpen) return;
       state.profileOpen = true;
       profileRoom.classList.add('active');
       diagTrack.classList.remove('flash');
@@ -2094,22 +2098,22 @@
       startLiveVideo();
     };
 
+    /* Лёгкий мгновенный тап для профиля + диагональный свайп для Live Video */
     const profileDrag = {
       holding: false,
       pointerId: null,
       startX: 0,
       startY: 0,
-      moved: false
+      swiping: false
     };
 
     profileBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
-      try { profileBtn.setPointerCapture(e.pointerId); } catch (_) {}
       profileDrag.holding = true;
       profileDrag.pointerId = e.pointerId;
       profileDrag.startX = e.clientX;
       profileDrag.startY = e.clientY;
-      profileDrag.moved = false;
+      profileDrag.swiping = false;
       diagTrack.classList.remove('flash');
       diagTrack.classList.add('visible');
     });
@@ -2120,17 +2124,22 @@
       const dx = e.clientX - profileDrag.startX;
       const dy = e.clientY - profileDrag.startY;
       const dist = Math.hypot(dx, dy);
-      if (dist > 16) profileDrag.moved = true;
 
-      // Проекция движения вдоль вектора влево-вниз (-1, +1)
+      if (!profileDrag.swiping) {
+        if (dist < 14) return;
+        profileDrag.swiping = true;
+        try { profileBtn.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+
       const proj = Math.max(0, Math.min(92, (-dx + dy) * 0.7071));
       const tx = -proj * 0.7071;
       const ty = proj * 0.7071;
       profileBtn.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
 
-      if (proj >= 68) {
+      if (proj >= 66) {
         profileDrag.holding = false;
         profileDrag.pointerId = null;
+        profileDrag.swiping = false;
         try { profileBtn.releasePointerCapture(e.pointerId); } catch (_) {}
         profileBtn.style.transform = 'translate3d(0,0,0)';
         diagTrack.classList.remove('visible');
@@ -2141,10 +2150,13 @@
     function endProfileHold(e) {
       if (!profileDrag.holding || e.pointerId !== profileDrag.pointerId) return;
       e.stopPropagation();
-      try { profileBtn.releasePointerCapture(e.pointerId); } catch (_) {}
-      const wasTap = !profileDrag.moved;
+      if (profileDrag.swiping) {
+        try { profileBtn.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      const wasTap = !profileDrag.swiping;
       profileDrag.holding = false;
       profileDrag.pointerId = null;
+      profileDrag.swiping = false;
       profileBtn.style.transform = 'translate3d(0,0,0)';
       diagTrack.classList.remove('visible');
 
@@ -2155,12 +2167,6 @@
 
     profileBtn.addEventListener('pointerup', endProfileHold);
     profileBtn.addEventListener('pointercancel', endProfileHold);
-    profileBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (!state.profileOpen && !state.liveVideoActive) {
-        openProfileRoom();
-      }
-    });
 
     function triggerTulleHUD() {
       if (state.menuOpen || state.tulleRatio < 0.85) {
@@ -2641,6 +2647,7 @@
       };
       voicePresetsEl.appendChild(gem);
 
+      /* Нажатие на кружочек внутри выросшей плашки переключает голос, но оставляет саму плашку открытой */
       const dockGem = document.createElement('button');
       dockGem.className = 'voice-gem';
       dockGem.dataset.vid = vp.id;
@@ -2648,7 +2655,6 @@
       dockGem.onclick = (e) => {
         e.stopPropagation();
         selectVoicePreset(vp.id);
-        closeVoiceDock();
       };
       voiceDock.appendChild(dockGem);
     });
@@ -2810,9 +2816,6 @@
     };
 
     stageEl.addEventListener('pointerdown', (e) => {
-      if (state.voiceDockOpen && !e.target.closest('#playControls')) {
-        closeVoiceDock();
-      }
       if (state.menuOpen || e.target.closest('[data-ui="1"]')) return;
       const rect = appEl.getBoundingClientRect();
       const x = e.clientX - rect.left;
