@@ -257,6 +257,25 @@
       );
     }
 
+    /* Кнопка отсечки голоса по тюли: появляется только при включённом Play, симметрично верхним кнопкам */
+    .tulle-cutoff-float {
+      position: fixed;
+      top: calc(31px + env(safe-area-inset-top, 0px));
+      left: 0;
+      z-index: 26;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.82);
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      will-change: left, opacity, transform;
+    }
+
+    .tulle-cutoff-float.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
     /* Раздельные минималистичные ледяные элементы управления тюлем (всегда на тюли, перед шторой) */
     .tulle-hud {
       position: fixed;
@@ -281,7 +300,7 @@
     }
 
     .tulle-slider-unit {
-      margin: 22px 0;
+      margin: 0 0 22px 0;
       padding: 4px 0;
       width: 28px;
       border-radius: 9999px;
@@ -1268,15 +1287,15 @@
         <div class="tulle-folds"></div>
       </div>
 
-      <div class="tulle-hud" id="tullePanel" data-ui="1">
-        <button class="ice-btn" id="tulleCutoffBtn" aria-label="Voice Cutoff">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <line x1="16" y1="7" x2="16" y2="17"/>
-            <path d="M19.5 9.5a4 4 0 0 1 0 5"/>
-          </svg>
-        </button>
+      <button class="ice-btn tulle-cutoff-float" id="tulleCutoffBtn" data-ui="1" aria-label="Voice Cutoff">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="16" y1="7" x2="16" y2="17"/>
+          <path d="M19.5 9.5a4 4 0 0 1 0 5"/>
+        </svg>
+      </button>
 
+      <div class="tulle-hud" id="tullePanel" data-ui="1">
         <div class="tulle-slider-unit">
           <button class="slider-end-btn" id="blurPlus">+</button>
           <div class="blur-slider-wrap">
@@ -2400,6 +2419,21 @@
     profileBtn.addEventListener('pointerup', endProfileHold);
     profileBtn.addEventListener('pointercancel', endProfileHold);
 
+    /* Позиционирование кнопки отсечки голоса у левого верхнего края тюли (видна только при Play) */
+    function positionCutoffBtn() {
+      const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
+      const w = appEl.clientWidth || window.innerWidth || 390;
+      const tx = (1 - state.tulleRatio) * w;
+      const cx = (1 - state.curtainRatio) * w;
+      const btnW = 30;
+      const leftPos = Math.max(70, Math.min(w - 100, tx + 18));
+      const coveredByCurtain = leftPos + btnW > cx - 4;
+      const show = isPlayActive && !state.menuOpen && !coveredByCurtain && state.tulleRatio > 0.12;
+
+      tulleCutoffBtn.style.left = `${Math.round(leftPos)}px`;
+      tulleCutoffBtn.classList.toggle('visible', show);
+    }
+
     /* Позиционирование кнопок тюли строго на тюли перед шторой + автоскрытие через 4 сек */
     function positionTulleHUD() {
       const w = appEl.clientWidth || window.innerWidth || 390;
@@ -2780,6 +2814,7 @@
       curtainLayer.style.transform = `translate3d(${cx}px, 0, 0)`;
 
       positionTulleHUD();
+      positionCutoffBtn();
 
       if (state.curtainRatio < 0.85) {
         fabricList.classList.remove('visible');
@@ -3079,7 +3114,6 @@
       state.tulleVoiceCutoff = !state.tulleVoiceCutoff;
       localStorage.setItem('stihiya_tulle_cutoff', state.tulleVoiceCutoff ? '1' : '0');
       applyStyles();
-      triggerTulleHUD();
     };
 
     function toggleTulleMaskMode(mode) {
@@ -3340,6 +3374,7 @@
       echoBtn.classList.toggle('loading', state.echoLoading);
       const hasProgress = state.spokenCount > 0 || state.anchorStart > 0;
       resetBtn.classList.toggle('visible', hasProgress && !state.recording && !state.echoPlaying && !state.echoLoading);
+      positionCutoffBtn();
 
       if (!state.recording) {
         vuRing.style.opacity = '0';
