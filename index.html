@@ -232,6 +232,59 @@
       );
     }
 
+    /* Тонкая быстрая искра-отсечка по кромке тюли (как блик катаны) */
+    .tulle-spark {
+      position: absolute;
+      left: -1.5px;
+      top: 34px;
+      width: 2.5px;
+      height: 86px;
+      border-radius: 9999px;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 250, 210, 0) 0%,
+        rgba(255, 244, 175, 0.95) 45%,
+        #ffffff 50%,
+        rgba(255, 244, 175, 0.95) 55%,
+        rgba(255, 250, 210, 0) 100%
+      );
+      box-shadow: 0 0 10px 1px rgba(255, 240, 145, 0.95), 0 0 22px 2px rgba(255, 216, 85, 0.55);
+      will-change: transform, opacity;
+    }
+
+    .tulle-spark.flash {
+      animation: katanaSpark 0.64s cubic-bezier(0.35, 0, 0.25, 1);
+    }
+
+    @keyframes katanaSpark {
+      0% {
+        transform: translate3d(0, 0, 0) scaleY(0.35);
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+        transform: translate3d(0, 5vh, 0) scaleY(1.1);
+      }
+      47% {
+        transform: translate3d(0, calc(100dvh - 138px), 0) scaleY(0.85);
+        opacity: 1;
+      }
+      53% {
+        transform: translate3d(0, calc(100dvh - 138px), 0) scaleY(0.75);
+        opacity: 0.95;
+      }
+      90% {
+        opacity: 0.9;
+        transform: translate3d(0, 4vh, 0) scaleY(1.05);
+      }
+      100% {
+        transform: translate3d(0, 0, 0) scaleY(0.35);
+        opacity: 0;
+      }
+    }
+
     .curtain-layer {
       pointer-events: none;
       position: fixed;
@@ -257,7 +310,7 @@
       );
     }
 
-    /* Кнопка отсечки голоса по тюли: появляется только при включённом Play, симметрично верхним кнопкам */
+    /* Кнопка отсечки голоса по тюли: сидит прямо на кромке тюли, появляется при Play */
     .tulle-cutoff-float {
       position: fixed;
       top: calc(31px + env(safe-area-inset-top, 0px));
@@ -1285,6 +1338,7 @@
 
       <div class="tulle-layer" id="tulleLayer">
         <div class="tulle-folds"></div>
+        <div class="tulle-spark" id="tulleSpark"></div>
       </div>
 
       <button class="ice-btn tulle-cutoff-float" id="tulleCutoffBtn" data-ui="1" aria-label="Voice Cutoff">
@@ -1711,6 +1765,7 @@
     const editorWrap = document.getElementById('editorWrap');
     const poemEditor = document.getElementById('poemEditor');
     const tulleLayer = document.getElementById('tulleLayer');
+    const tulleSpark = document.getElementById('tulleSpark');
     const curtainLayer = document.getElementById('curtainLayer');
     const fingerprint = document.getElementById('fingerprint');
     const menuBtn = document.getElementById('menuBtn');
@@ -1834,6 +1889,14 @@
     function closeVoiceDock() {
       state.voiceDockOpen = false;
       voiceDock.classList.remove('open', 'charging', 'peek');
+    }
+
+    function triggerKatanaSpark() {
+      const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
+      if (!state.tulleVoiceCutoff || !isPlayActive || state.menuOpen || state.tulleRatio <= 0.12) return;
+      tulleSpark.classList.remove('flash');
+      void tulleSpark.offsetWidth;
+      tulleSpark.classList.add('flash');
     }
 
     document.addEventListener('pointerdown', (e) => {
@@ -2419,15 +2482,15 @@
     profileBtn.addEventListener('pointerup', endProfileHold);
     profileBtn.addEventListener('pointercancel', endProfileHold);
 
-    /* Позиционирование кнопки отсечки голоса у левого верхнего края тюли (видна только при Play) */
+    /* Позиционирование кнопки отсечки голоса прямо на кромке тюли (половина слева, половина справа) */
     function positionCutoffBtn() {
       const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
       const w = appEl.clientWidth || window.innerWidth || 390;
       const tx = (1 - state.tulleRatio) * w;
       const cx = (1 - state.curtainRatio) * w;
       const btnW = 30;
-      const leftPos = Math.max(70, Math.min(w - 100, tx + 18));
-      const coveredByCurtain = leftPos + btnW > cx - 4;
+      const leftPos = Math.max(62, Math.min(w - 92, tx - btnW * 0.5));
+      const coveredByCurtain = leftPos + btnW * 0.65 > cx;
       const show = isPlayActive && !state.menuOpen && !coveredByCurtain && state.tulleRatio > 0.12;
 
       tulleCutoffBtn.style.left = `${Math.round(leftPos)}px`;
@@ -3114,6 +3177,9 @@
       state.tulleVoiceCutoff = !state.tulleVoiceCutoff;
       localStorage.setItem('stihiya_tulle_cutoff', state.tulleVoiceCutoff ? '1' : '0');
       applyStyles();
+      if (state.tulleVoiceCutoff) {
+        triggerKatanaSpark();
+      }
     };
 
     function toggleTulleMaskMode(mode) {
@@ -3210,13 +3276,19 @@
 
     function finishGesture() {
       if (!gesture.active) return;
+      const movedTulle = gesture.mode === 'tulle';
       if (gesture.pointerId !== null) {
         try { stageEl.releasePointerCapture(gesture.pointerId); } catch (_) {}
       }
       gesture.active = false;
       gesture.pointerId = null;
+      gesture.mode = null;
       pointerViz.active = false;
       fingerprint.style.opacity = '0';
+
+      if (movedTulle) {
+        triggerKatanaSpark();
+      }
     }
 
     stageEl.addEventListener('pointerup', finishGesture);
@@ -3837,6 +3909,7 @@
         state.echoLoading = false;
         state.echoPlaying = true;
         updateVoiceUI();
+        triggerKatanaSpark();
 
         let startWord = state.spokenCount;
         if (startWord >= timings.length) startWord = 0;
