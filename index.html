@@ -16,6 +16,9 @@
       --gold-dark: #9e741c;
       --glass-bg: rgba(14, 18, 28, 0.78);
       --glass-border: rgba(252, 246, 186, 0.25);
+      --ice-bg: rgba(210, 230, 255, 0.08);
+      --ice-border: rgba(225, 240, 255, 0.24);
+      --ice-text: rgba(242, 248, 255, 0.86);
     }
 
     * {
@@ -253,6 +256,166 @@
       );
     }
 
+    /* Раздельные минималистичные ледяные элементы управления тюлем (всегда на тюли, перед шторой) */
+    .tulle-hud {
+      position: fixed;
+      top: 50%;
+      left: 0;
+      z-index: 26;
+      width: 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(44px, -50%, 0);
+      transition: opacity 0.34s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity, left;
+    }
+
+    .tulle-hud.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(0, -50%, 0);
+    }
+
+    .tulle-slider-unit {
+      margin: 14px 0;
+      padding: 4px 0;
+      width: 28px;
+      border-radius: 9999px;
+      background: var(--ice-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--ice-border);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .tulle-mask-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .ice-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--ice-border);
+      background: var(--ice-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--ice-text);
+      font-size: 15px;
+      font-weight: 400;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .ice-btn:active {
+      transform: scale(0.88);
+      background: rgba(225, 240, 255, 0.22);
+    }
+
+    .ice-btn.active {
+      background: rgba(248, 224, 140, 0.22);
+      border-color: rgba(252, 246, 186, 0.72);
+      color: var(--gold-light);
+      box-shadow: 0 0 12px rgba(245, 208, 96, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+
+    .slider-end-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--ice-text);
+      font-size: 15px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, color 0.14s ease;
+    }
+
+    .slider-end-btn:active {
+      transform: scale(0.84);
+      color: #ffffff;
+    }
+
+    .blur-slider-wrap {
+      height: 94px;
+      width: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .blur-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 94px;
+      height: 24px;
+      background: transparent;
+      outline: none;
+      transform: rotate(-90deg);
+      cursor: pointer;
+    }
+
+    .blur-slider::-webkit-slider-runnable-track {
+      height: 1.5px;
+      border-radius: 9999px;
+      background: rgba(225, 240, 255, 0.28);
+    }
+
+    .blur-slider::-moz-range-track {
+      height: 1.5px;
+      border-radius: 9999px;
+      background: rgba(225, 240, 255, 0.28);
+    }
+
+    .blur-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 10px;
+      height: 10px;
+      margin-top: -4.25px;
+      border-radius: 50%;
+      background: rgba(240, 248, 255, 0.94);
+      border: 1px solid rgba(18, 26, 40, 0.72);
+      box-shadow: 0 0 8px rgba(215, 235, 255, 0.65);
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .blur-slider:active::-webkit-slider-thumb {
+      transform: scale(1.24);
+      background: #ffffff;
+    }
+
+    .blur-slider::-moz-range-thumb {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(240, 248, 255, 0.94);
+      border: 1px solid rgba(18, 26, 40, 0.72);
+      box-shadow: 0 0 8px rgba(215, 235, 255, 0.65);
+      cursor: pointer;
+    }
+
+    /* Палитра ткани плотной шторы (остаётся справа поверх шторы) */
     .right-controls {
       position: fixed;
       right: 12px;
@@ -288,100 +451,6 @@
       opacity: 1;
       transform: translateX(0) scale(1);
       pointer-events: auto;
-    }
-
-    .blur-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      border: 1px solid rgba(252, 246, 186, 0.22);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--gold-light);
-      font-size: 16px;
-      font-weight: 500;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .blur-btn:active {
-      transform: scale(0.88);
-      background: rgba(252, 246, 186, 0.24);
-    }
-
-    .tulle-mode-btn {
-      border-color: rgba(252, 246, 186, 0.25);
-      color: rgba(252, 246, 186, 0.72);
-    }
-
-    .tulle-mode-btn.active {
-      background: linear-gradient(135deg, rgba(248, 212, 99, 0.32), rgba(217, 167, 46, 0.22));
-      border-color: var(--gold-light);
-      color: var(--gold-light);
-      box-shadow: 0 0 12px rgba(245, 196, 56, 0.55);
-    }
-
-    .blur-slider-wrap {
-      height: 102px;
-      width: 30px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-
-    .blur-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 102px;
-      height: 28px;
-      background: transparent;
-      outline: none;
-      transform: rotate(-90deg);
-      cursor: pointer;
-    }
-
-    .blur-slider::-webkit-slider-runnable-track {
-      height: 2px;
-      border-radius: 9999px;
-      background: rgba(252, 246, 186, 0.24);
-    }
-
-    .blur-slider::-moz-range-track {
-      height: 2px;
-      border-radius: 9999px;
-      background: rgba(252, 246, 186, 0.24);
-    }
-
-    .blur-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 11px;
-      height: 11px;
-      margin-top: -4.5px;
-      border-radius: 50%;
-      background: rgba(244, 232, 194, 0.92);
-      border: 1px solid rgba(18, 22, 34, 0.85);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
-      cursor: pointer;
-      transition: transform 0.14s ease, background 0.14s ease;
-    }
-
-    .blur-slider:active::-webkit-slider-thumb {
-      transform: scale(1.22);
-      background: #fcf6ba;
-    }
-
-    .blur-slider::-moz-range-thumb {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: rgba(244, 232, 194, 0.92);
-      border: 1px solid rgba(18, 22, 34, 0.85);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
-      cursor: pointer;
     }
 
     .fabric-panel {
@@ -1187,26 +1256,26 @@
         <div class="tulle-folds"></div>
       </div>
 
-      <div class="curtain-layer" id="curtainLayer">
-        <div class="curtain-folds"></div>
-      </div>
+      <div class="tulle-hud" id="tullePanel" data-ui="1">
+        <button class="ice-btn" id="tulleCutoffBtn" aria-label="Voice Cutoff">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="16" y1="7" x2="16" y2="17"/>
+            <path d="M19.5 9.5a4 4 0 0 1 0 5"/>
+          </svg>
+        </button>
 
-      <div class="right-controls" id="rightControls" data-ui="1">
-        <div class="pill-panel" id="tullePanel">
-          <button class="blur-btn tulle-mode-btn" id="tulleCutoffBtn" aria-label="Voice Cutoff">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-              <line x1="16" y1="7" x2="16" y2="17"/>
-              <path d="M19.5 9.5a4 4 0 0 1 0 5"/>
-            </svg>
-          </button>
-          <button class="blur-btn" id="blurPlus">+</button>
+        <div class="tulle-slider-unit">
+          <button class="slider-end-btn" id="blurPlus">+</button>
           <div class="blur-slider-wrap">
             <input type="range" class="blur-slider" id="blurSlider" min="0" max="10" step="0.5" value="6" />
           </div>
-          <button class="blur-btn" id="blurMinus">−</button>
-          <button class="blur-btn tulle-mode-btn" id="skeletonBtn" aria-label="Consonants">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <button class="slider-end-btn" id="blurMinus">−</button>
+        </div>
+
+        <div class="tulle-mask-group">
+          <button class="ice-btn" id="skeletonBtn" aria-label="Consonants">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/>
               <circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/>
               <path d="M8 20v-2a2 2 0 0 1-2-2v-3a6 6 0 0 1 12 0v3a2 2 0 0 1-2 2v2"/>
@@ -1214,8 +1283,8 @@
               <line x1="14" y1="18" x2="14" y2="20"/>
             </svg>
           </button>
-          <button class="blur-btn tulle-mode-btn" id="initialsBtn" aria-label="Initials">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <button class="ice-btn" id="initialsBtn" aria-label="Initials">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 17L8 7l4 10"/>
               <line x1="5.2" y1="14" x2="10.8" y2="14"/>
               <circle cx="15.5" cy="16" r="1.1" fill="currentColor" stroke="none"/>
@@ -1223,6 +1292,13 @@
             </svg>
           </button>
         </div>
+      </div>
+
+      <div class="curtain-layer" id="curtainLayer">
+        <div class="curtain-folds"></div>
+      </div>
+
+      <div class="right-controls" id="rightControls" data-ui="1">
         <div class="pill-panel fabric-panel" id="fabricList"></div>
       </div>
 
@@ -1918,7 +1994,6 @@
       ctx.save();
       ctx.scale(scale, scale);
 
-      // 1. Кэшированный фон (без повторного пересчёта градиента и масштабирования фото)
       const cachedBg = getCachedBackground(w, h);
       ctx.drawImage(cachedBg, 0, 0);
 
@@ -1931,7 +2006,6 @@
         ? state.spokenCount - 1
         : (startIdx > 0 ? startIdx : -1);
 
-      // 2. Открытый текст слева от тюля — максимально чёткий
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, stageTop, Math.max(0, tx), h - stageTop);
@@ -1939,7 +2013,6 @@
       renderWordsPass(ctx, h, stageTop, scrollTop, tx, startIdx, lastSpokenIdx);
       ctx.restore();
 
-      // 3. Зона под тюлем (от tx до cx) — мягкое размытие через микро-буфер
       if (tx < cx) {
         ctx.save();
         ctx.beginPath();
@@ -1987,7 +2060,6 @@
         ctx.restore();
       }
 
-      // 4. Плотная штора
       if (cx < w) {
         const fab = FABRICS.find(f => f.id === state.fabricId) || FABRICS[0];
         ctx.fillStyle = fab.color;
@@ -1999,11 +2071,9 @@
         }
       }
 
-      // 5. Золотой карниз
       ctx.fillStyle = '#d4af37';
       ctx.fillRect(0, 0, w, 11);
 
-      // 6. Кнопки снизу
       const btnY = h - 50;
       ctx.beginPath();
       ctx.arc(38, btnY, 22, 0, Math.PI * 2);
@@ -2045,7 +2115,6 @@
       ctx.lineTo(micX, btnY + 9.5);
       ctx.stroke();
 
-      // 7. Золотой отпечаток пальца при свайпе штор
       if (pointerViz.active) {
         const px = pointerViz.x;
         const py = pointerViz.y + stageTop;
@@ -2074,7 +2143,6 @@
         ctx.restore();
       }
 
-      // 8. Кругляшок с лицом юзера
       if (liveVideoPreview.readyState >= 2) {
         const orbR = 66;
         const orbCx = w - 16 - orbR;
@@ -2138,7 +2206,6 @@
 
         const w = appEl.clientWidth || 390;
         const h = appEl.clientHeight || 844;
-        // 500px по ширине — чёткий шрифт и лицо при безопасном расходе памяти
         const targetW = Math.min(500, Math.round(w * (window.devicePixelRatio > 1.5 ? 1.3 : 1))) & ~1;
         compositeCanvas = document.createElement('canvas');
         compositeCanvas.width = targetW;
@@ -2151,12 +2218,10 @@
 
         compositeTimer = setInterval(() => {
           if (!state.liveVideoActive || !compositeCanvas) return;
-          // Защита от переполнения RAM (автостоп через 3 минуты)
           if (Date.now() - recStartTime > 180000) {
             stopLiveVideo();
             return;
           }
-          // Адаптивный пропуск кадра на слабых процессорах
           if (skipNextFrame) {
             skipNextFrame = false;
             return;
@@ -2360,17 +2425,34 @@
     profileBtn.addEventListener('pointerup', endProfileHold);
     profileBtn.addEventListener('pointercancel', endProfileHold);
 
-    function triggerTulleHUD() {
-      if (state.menuOpen || state.tulleRatio < 0.85) {
+    /* Позиционирование кнопок тюли строго на тюли перед шторой + автоскрытие через 4 сек */
+    function positionTulleHUD() {
+      const w = appEl.clientWidth || window.innerWidth || 390;
+      const tx = (1 - state.tulleRatio) * w;
+      const cx = (1 - state.curtainRatio) * w;
+      const visibleTulleWidth = cx - tx;
+
+      if (state.menuOpen || state.tulleRatio < 0.33 || visibleTulleWidth < 44) {
         tullePanel.classList.remove('visible');
         clearTimeout(tulleHideTimer);
-        return;
+        return false;
       }
+
+      const panelW = 34;
+      const margin = 10;
+      const idealLeft = Math.min(w - panelW - margin, cx - panelW - margin);
+      const clampedLeft = Math.max(tx + 6, idealLeft);
+      tullePanel.style.left = `${Math.round(clampedLeft)}px`;
+      return true;
+    }
+
+    function triggerTulleHUD() {
+      if (!positionTulleHUD()) return;
       tullePanel.classList.add('visible');
       clearTimeout(tulleHideTimer);
       tulleHideTimer = setTimeout(() => {
         tullePanel.classList.remove('visible');
-      }, 8000);
+      }, 4000);
     }
 
     function triggerCurtainHUD() {
@@ -2718,10 +2800,8 @@
       tulleLayer.style.transform = `translate3d(${tx}px, 0, 0)`;
       curtainLayer.style.transform = `translate3d(${cx}px, 0, 0)`;
 
-      if (state.tulleRatio < 0.85) {
-        tullePanel.classList.remove('visible');
-        clearTimeout(tulleHideTimer);
-      }
+      positionTulleHUD();
+
       if (state.curtainRatio < 0.85) {
         fabricList.classList.remove('visible');
         clearTimeout(curtainHideTimer);
@@ -2911,6 +2991,7 @@
         keyBarVoice.classList.add('active');
         bgDock.classList.add('active');
         rightControls.classList.add('hidden');
+        tullePanel.classList.add('hidden');
         playControls.classList.add('hidden');
         rightBottomControls.classList.add('hidden');
         micControls.classList.add('hidden');
@@ -2930,6 +3011,7 @@
         keyBarVoice.classList.remove('active');
         bgDock.classList.remove('active');
         rightControls.classList.remove('hidden');
+        tullePanel.classList.remove('hidden');
         playControls.classList.remove('hidden');
         rightBottomControls.classList.remove('hidden');
         micControls.classList.remove('hidden');
@@ -3027,7 +3109,7 @@
       gesture.startCurtain = state.curtainRatio;
 
       if (gesture.layer === 'curtain' && state.curtainRatio >= 0.85) triggerCurtainHUD();
-      if (gesture.layer === 'tulle' && state.tulleRatio >= 0.85) triggerTulleHUD();
+      if (gesture.layer === 'tulle' && state.tulleRatio >= 0.33) triggerTulleHUD();
 
       try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
     });
@@ -3066,7 +3148,7 @@
       } else {
         state.tulleRatio = Math.max(0.05, Math.min(1, gesture.startTulle + delta));
         state.curtainRatio = Math.min(state.curtainRatio, state.tulleRatio);
-        if (state.tulleRatio >= 0.85) triggerTulleHUD();
+        if (state.tulleRatio >= 0.33) triggerTulleHUD();
       }
       applyCurtains(false);
     });
