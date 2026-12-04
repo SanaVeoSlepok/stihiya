@@ -9,6 +9,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#090b10" />
   <title>Стихия</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
       --gold-light: #fcf6ba;
@@ -20,6 +21,8 @@
       --ice-border: rgba(225, 240, 255, 0.24);
       --ice-text: rgba(242, 248, 255, 0.86);
       --ice-shadow: 0 4px 16px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     * {
@@ -60,8 +63,8 @@
       position: relative;
       z-index: 45;
       width: 100%;
-      height: calc(11px + env(safe-area-inset-top, 0px));
-      padding-top: env(safe-area-inset-top, 0px);
+      height: calc(11px + var(--safe-top));
+      padding-top: var(--safe-top);
       background: linear-gradient(
         180deg,
         #b88928 0%,
@@ -75,7 +78,7 @@
     .stage {
       position: relative;
       width: 100%;
-      height: calc(100dvh - (11px + env(safe-area-inset-top, 0px)));
+      height: calc(100dvh - (11px + var(--safe-top)));
       touch-action: none;
       overflow: hidden;
     }
@@ -202,7 +205,7 @@
     .tulle-layer {
       pointer-events: none;
       position: fixed;
-      top: calc(11px + env(safe-area-inset-top, 0px));
+      top: calc(11px + var(--safe-top));
       bottom: 0;
       left: 0;
       width: 100%;
@@ -232,25 +235,26 @@
       );
     }
 
-    /* Тонкая быстрая искра-отсечка по кромке тюли (как блик катаны) */
+    /* Тонкая быстрая серебряная искра-катана с длинным сильно сужающимся хвостом */
     .tulle-spark {
       position: absolute;
       left: -1.5px;
-      top: 34px;
+      top: -266px;
       width: 2.5px;
-      height: 86px;
-      border-radius: 9999px;
+      height: 300px;
       pointer-events: none;
       opacity: 0;
+      transform-origin: 50% 100%;
+      clip-path: polygon(50% 0%, 100% 94%, 50% 100%, 0% 94%);
       background: linear-gradient(
         180deg,
-        rgba(255, 250, 210, 0) 0%,
-        rgba(255, 244, 175, 0.95) 45%,
-        #ffffff 50%,
-        rgba(255, 244, 175, 0.95) 55%,
-        rgba(255, 250, 210, 0) 100%
+        rgba(190, 224, 255, 0) 0%,
+        rgba(205, 232, 255, 0.22) 36%,
+        rgba(232, 246, 255, 0.8) 82%,
+        #ffffff 95%,
+        rgba(225, 244, 255, 0.95) 100%
       );
-      box-shadow: 0 0 10px 1px rgba(255, 240, 145, 0.95), 0 0 22px 2px rgba(255, 216, 85, 0.55);
+      filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 11px rgba(170, 218, 255, 0.8));
       will-change: transform, opacity;
     }
 
@@ -260,27 +264,27 @@
 
     @keyframes katanaSpark {
       0% {
-        transform: translate3d(0, 0, 0) scaleY(0.35);
+        transform: translate3d(0, 0, 0) scaleY(0.2);
         opacity: 0;
       }
       10% {
         opacity: 1;
-        transform: translate3d(0, 5vh, 0) scaleY(1.1);
+        transform: translate3d(0, 6vh, 0) scaleY(1);
       }
-      47% {
-        transform: translate3d(0, calc(100dvh - 138px), 0) scaleY(0.85);
+      48% {
+        transform: translate3d(0, calc(100dvh - 45px), 0) scaleY(1);
         opacity: 1;
       }
-      53% {
-        transform: translate3d(0, calc(100dvh - 138px), 0) scaleY(0.75);
-        opacity: 0.95;
+      52% {
+        transform: translate3d(0, calc(100dvh - 45px), 0) scaleY(-1);
+        opacity: 1;
       }
       90% {
-        opacity: 0.9;
-        transform: translate3d(0, 4vh, 0) scaleY(1.05);
+        opacity: 0.95;
+        transform: translate3d(0, 6vh, 0) scaleY(-1);
       }
       100% {
-        transform: translate3d(0, 0, 0) scaleY(0.35);
+        transform: translate3d(0, 0, 0) scaleY(-0.2);
         opacity: 0;
       }
     }
@@ -288,7 +292,7 @@
     .curtain-layer {
       pointer-events: none;
       position: fixed;
-      top: calc(11px + env(safe-area-inset-top, 0px));
+      top: calc(11px + var(--safe-top));
       bottom: 0;
       left: 0;
       width: 100%;
@@ -313,7 +317,7 @@
     /* Кнопка отсечки голоса по тюли: сидит прямо на кромке тюли, появляется при Play */
     .tulle-cutoff-float {
       position: fixed;
-      top: calc(31px + env(safe-area-inset-top, 0px));
+      top: calc(31px + var(--safe-top));
       left: 0;
       z-index: 26;
       opacity: 0;
@@ -582,7 +586,7 @@
     /* Единый холодный стеклянный стиль кнопки Творческой студии (44x44) */
     .menu-btn {
       position: fixed;
-      top: calc(24px + env(safe-area-inset-top, 0px));
+      top: calc(24px + var(--safe-top));
       left: 16px;
       z-index: 50;
       width: 44px;
@@ -628,7 +632,7 @@
 
     .profile-controls {
       position: fixed;
-      top: calc(24px + env(safe-area-inset-top, 0px));
+      top: calc(24px + var(--safe-top));
       right: 16px;
       z-index: 50;
       width: 44px;
@@ -708,7 +712,7 @@
     .live-video-orb {
       display: none;
       position: fixed;
-      top: calc(20px + env(safe-area-inset-top, 0px));
+      top: calc(20px + var(--safe-top));
       right: 16px;
       z-index: 52;
       width: 132px;
@@ -759,7 +763,7 @@
       background: rgba(7, 9, 15, 0.88);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      padding: calc(24px + env(safe-area-inset-top, 0px)) 20px max(28px, env(safe-area-inset-bottom));
+      padding: calc(24px + var(--safe-top)) 20px max(28px, var(--safe-bottom));
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
@@ -808,6 +812,7 @@
       width: 82px;
       height: 82px;
       border-radius: 50%;
+      overflow: hidden;
       background: radial-gradient(circle at 30% 30%, rgba(252, 246, 186, 0.16), rgba(14, 18, 28, 0.9));
       border: 1.5px solid var(--gold-light);
       color: var(--gold-light);
@@ -815,6 +820,39 @@
       align-items: center;
       justify-content: center;
       box-shadow: 0 0 24px rgba(212, 175, 55, 0.25);
+    }
+
+    .profile-avatar-large img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .profile-tg-identity {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .profile-tg-identity.active {
+      display: flex;
+    }
+
+    .profile-tg-name {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ice-text);
+      letter-spacing: 0.01em;
+    }
+
+    .profile-tg-handle {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13px;
+      color: rgba(252, 246, 186, 0.68);
     }
 
     .profile-slots {
@@ -856,7 +894,7 @@
     .font-bar {
       display: none;
       position: fixed;
-      top: calc(24px + env(safe-area-inset-top, 0px));
+      top: calc(24px + var(--safe-top));
       left: 70px;
       right: 16px;
       z-index: 50;
@@ -894,9 +932,9 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
     }
 
-    .key-bar.stt { top: calc(74px + env(safe-area-inset-top, 0px)); }
-    .key-bar.llm { top: calc(118px + env(safe-area-inset-top, 0px)); }
-    .key-bar.voice { top: calc(162px + env(safe-area-inset-top, 0px)); }
+    .key-bar.stt { top: calc(74px + var(--safe-top)); }
+    .key-bar.llm { top: calc(118px + var(--safe-top)); }
+    .key-bar.voice { top: calc(162px + var(--safe-top)); }
 
     .key-bar.active { display: flex; }
     .key-bar.connected { border-color: rgba(110, 231, 160, 0.55); }
@@ -1048,7 +1086,7 @@
       left: 0;
       right: 0;
       z-index: 50;
-      padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+      padding: 12px 16px max(16px, var(--safe-bottom));
       background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.65), transparent);
     }
 
@@ -1112,7 +1150,7 @@
     .play-controls {
       position: fixed;
       left: 16px;
-      bottom: max(28px, env(safe-area-inset-bottom));
+      bottom: max(28px, var(--safe-bottom));
       z-index: 40;
       display: flex;
       align-items: center;
@@ -1182,7 +1220,7 @@
     .right-bottom-controls {
       position: fixed;
       right: 16px;
-      bottom: max(28px, env(safe-area-inset-bottom));
+      bottom: max(28px, var(--safe-bottom));
       z-index: 42;
       display: flex;
       align-items: center;
@@ -1193,7 +1231,7 @@
     .mic-controls {
       position: fixed;
       left: 50%;
-      bottom: max(22px, env(safe-area-inset-bottom));
+      bottom: max(22px, var(--safe-bottom));
       transform: translateX(-50%);
       z-index: 40;
       display: flex;
@@ -1450,11 +1488,16 @@
       </div>
 
       <div class="profile-room-card">
-        <div class="profile-avatar-large">
+        <div class="profile-avatar-large" id="profileAvatarLarge">
           <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="9.2" r="3.4"/>
             <path d="M5.6 19.2c1.3-2.9 3.6-4.4 6.4-4.4s5.1 1.5 6.4 4.4"/>
           </svg>
+        </div>
+
+        <div class="profile-tg-identity" id="profileTgIdentity">
+          <div class="profile-tg-name" id="profileTgName"></div>
+          <div class="profile-tg-handle" id="profileTgHandle"></div>
         </div>
 
         <div class="profile-slots">
@@ -1579,6 +1622,78 @@
   </div>
 
   <script>
+    const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+    const isTelegramMiniApp = Boolean(tg && (tg.initData || (tg.platform && tg.platform !== 'unknown')));
+
+    function tgHaptic(kind = 'light') {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (kind === 'selection') tg.HapticFeedback.selectionChanged();
+        else tg.HapticFeedback.impactOccurred(kind);
+      } catch (_) {}
+    }
+
+    function applyTelegramSafeAreas() {
+      if (!isTelegramMiniApp || !tg) return;
+      try {
+        const topSafe = (tg.safeAreaInset && tg.safeAreaInset.top) || 0;
+        const topContent = (tg.contentSafeAreaInset && tg.contentSafeAreaInset.top) || 0;
+        const bottomSafe = (tg.safeAreaInset && tg.safeAreaInset.bottom) || 0;
+        const totalTop = topSafe + topContent;
+        if (totalTop > 0) {
+          document.documentElement.style.setProperty('--safe-top', `${totalTop}px`);
+        }
+        if (bottomSafe > 0) {
+          document.documentElement.style.setProperty('--safe-bottom', `${bottomSafe}px`);
+        }
+      } catch (_) {}
+    }
+
+    function initTelegramMiniApp() {
+      if (!isTelegramMiniApp || !tg) return;
+      try {
+        tg.ready();
+        tg.expand();
+        if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
+        if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#090b10');
+        if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#090b10');
+        applyTelegramSafeAreas();
+
+        if (typeof tg.onEvent === 'function') {
+          tg.onEvent('safeAreaChanged', applyTelegramSafeAreas);
+          tg.onEvent('contentSafeAreaChanged', applyTelegramSafeAreas);
+          tg.onEvent('viewportChanged', () => {
+            applyTelegramSafeAreas();
+            if (typeof measureCharPositions === 'function') measureCharPositions();
+            if (typeof applyCurtains === 'function') applyCurtains(false);
+          });
+        }
+
+        const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+        if (user) {
+          const nameEl = document.getElementById('profileTgName');
+          const handleEl = document.getElementById('profileTgHandle');
+          const identityEl = document.getElementById('profileTgIdentity');
+          const avatarEl = document.getElementById('profileAvatarLarge');
+
+          const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ').trim();
+          if (fullName && nameEl) nameEl.textContent = fullName;
+          if (user.username && handleEl) handleEl.textContent = `@${user.username}`;
+          if ((fullName || user.username) && identityEl) identityEl.classList.add('active');
+
+          if (user.photo_url && avatarEl) {
+            const img = document.createElement('img');
+            img.src = user.photo_url;
+            img.alt = fullName || 'Profile';
+            img.onload = () => {
+              avatarEl.innerHTML = '';
+              avatarEl.appendChild(img);
+            };
+          }
+        }
+      } catch (_) {}
+    }
+
     const WORKER_URL = 'https://stihiya-voice.sanaveoslepok.workers.dev';
 
     const VOICE_PRESETS = [
@@ -1894,6 +2009,7 @@
     function triggerKatanaSpark() {
       const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
       if (!state.tulleVoiceCutoff || !isPlayActive || state.menuOpen || state.tulleRatio <= 0.12) return;
+      tgHaptic('light');
       tulleSpark.classList.remove('flash');
       void tulleSpark.offsetWidth;
       tulleSpark.classList.add('flash');
@@ -2234,6 +2350,7 @@
     async function startLiveVideo() {
       if (state.liveVideoActive) return;
       try {
+        tgHaptic('medium');
         liveStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } },
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -2390,6 +2507,7 @@
 
     function openProfileRoom() {
       if (state.profileOpen) return;
+      tgHaptic('light');
       state.profileOpen = true;
       profileRoom.classList.add('active');
       diagTrack.classList.remove('flash');
@@ -2981,6 +3099,7 @@
     });
 
     function selectVoicePreset(vid) {
+      tgHaptic('selection');
       state.voiceId = vid;
       state.ttsWarn = false;
       localStorage.setItem('stihiya_vsellm_voice', vid);
@@ -3016,6 +3135,7 @@
       btn.style.backgroundColor = fab.color;
       btn.onclick = (e) => {
         e.stopPropagation();
+        tgHaptic('selection');
         state.fabricId = fab.id;
         localStorage.setItem('stihiya_fabric', fab.id);
         applyStyles();
@@ -3048,6 +3168,7 @@
 
     let savedScroll = 0;
     menuBtn.onclick = () => {
+      tgHaptic('light');
       stopVoice();
       stopEcho();
       closeVoiceDock();
@@ -3174,6 +3295,7 @@
 
     tulleCutoffBtn.onclick = (e) => {
       e.stopPropagation();
+      tgHaptic('light');
       state.tulleVoiceCutoff = !state.tulleVoiceCutoff;
       localStorage.setItem('stihiya_tulle_cutoff', state.tulleVoiceCutoff ? '1' : '0');
       applyStyles();
@@ -3183,6 +3305,7 @@
     };
 
     function toggleTulleMaskMode(mode) {
+      tgHaptic('selection');
       state.tulleMaskMode = state.tulleMaskMode === mode ? 'none' : mode;
       localStorage.setItem('stihiya_tulle_mask', state.tulleMaskMode);
       if (state.tulleMaskMode !== 'none' && !maskNodes.length) measureCharPositions();
@@ -3693,6 +3816,7 @@
 
     function startVoice() {
       if (state.recording) return;
+      tgHaptic('medium');
       stopEcho();
       closeVoiceDock();
       recentBuffer = [];
@@ -4108,6 +4232,7 @@
       clearTimeout(echoHold.timer);
       echoHold.timer = setTimeout(() => {
         if (!echoHold.active) return;
+        tgHaptic('light');
         echoHold.longTriggered = true;
         state.voiceDockOpen = true;
         voiceDock.classList.remove('peek', 'charging');
@@ -4137,6 +4262,7 @@
     echoBtn.addEventListener('pointercancel', endEchoHold);
 
     resetBtn.onclick = () => {
+      tgHaptic('light');
       stopVoice();
       stopEcho();
       closeVoiceDock();
@@ -4162,6 +4288,7 @@
       const dy = Math.min(0, Math.max(-84, e.clientY - micDrag.startY));
       micBtn.style.transform = `translate3d(0, ${dy}px, 0)`;
       if (dy <= -64) {
+        tgHaptic('medium');
         state.locked = true;
         micDrag.holding = false;
         micBtn.style.transform = 'translate3d(0,0,0)';
@@ -4184,6 +4311,7 @@
       applyCurtains(false);
     });
 
+    initTelegramMiniApp();
     renderPoem();
     applyStyles();
     applyCurtains(false);
