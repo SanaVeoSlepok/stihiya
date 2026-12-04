@@ -1868,6 +1868,8 @@
       missedIndices: new Set(),
       recording: false,
       locked: false,
+      awaitingMicPermission: false,
+      micPermissionGranted: false,
       echoPlaying: false,
       echoWaiting: false,
       echoLoading: false
@@ -3531,36 +3533,6 @@
       }
     }
 
-    let silentCtx = null;
-    let fallbackRec = null;
-    let fallbackTimer = null;
-    let dgSocket = null;
-    let audioCtx = null;
-    let micStream = null;
-    let scriptNode = null;
-    let keepAliveTimer = null;
-
-    function startSilentAudioFocus() {
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        silentCtx = new AC();
-        const osc = silentCtx.createOscillator();
-        const gain = silentCtx.createGain();
-        gain.gain.value = 0.0001;
-        osc.connect(gain);
-        gain.connect(silentCtx.destination);
-        osc.start();
-      } catch (_) {}
-    }
-
-    function stopSilentAudioFocus() {
-      if (silentCtx) {
-        try { silentCtx.close(); } catch (_) {}
-        silentCtx = null;
-      }
-    }
-
     function updateVoiceUI() {
       micBtn.classList.toggle('recording', state.recording);
       swipeTrack.classList.toggle('visible', state.recording && !state.locked);
@@ -3591,154 +3563,207 @@
       }
     }
 
-    function stopVoice() {
-      state.recording = false;
-      state.locked = false;
-      micBtn.style.transform = 'translate3d(0,0,0)';
-      stopSilentAudioFocus();
+    /* Модульный SpeechEngine: единый слой захвата речи (Telegram Native / Local ONNX / Deepgram / Web Speech) */
+    const SpeechEngine = (() => {
+      let activeProvider = 'none';
+      let sessionToken = 0;
+      let silentCtx = null;
+      let fallbackRec = null;
+      let fallbackTimer = null;
+      let dgSocket = null;
+      let audioCtx = null;
+      let micStream = null;
+      let scriptNode = null;
+      let keepAliveTimer = null;
 
-      if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
-      if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+      function setVuLevel(rms) {
+        if (!state.recording) return;
+        const scale = 0.96 + Math.min(0.45, rms * 3.2);
+        vuRing.style.opacity = rms > 0.015 ? '0.85' : '0.15';
+        vuRing.style.transform = `scale(${scale.toFixed(2)})`;
+      }
 
-      if (scriptNode) {
-        try { scriptNode.disconnect(); } catch (_) {}
-        scriptNode = null;
+      function pulseVu() {
+        if (!state.recording) return;
+        vuRing.style.opacity = '0.9';
+        vuRing.style.transform = 'scale(1.24)';
+        setTimeout(() => {
+          if (state.recording) vuRing.style.transform = 'scale(1.02)';
+        }, 120);
       }
-      if (micStream) {
-        try { micStream.getTracks().forEach(t => t.stop()); } catch (_) {}
-        micStream = null;
-      }
-      if (audioCtx) {
-        try { audioCtx.close(); } catch (_) {}
-        audioCtx = null;
-      }
-      if (dgSocket) {
+
+      function startSilentAudioFocus() {
         try {
-          if (dgSocket.readyState === WebSocket.OPEN) {
-            dgSocket.send(JSON.stringify({ type: 'CloseStream' }));
-          }
-          dgSocket.close();
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          silentCtx = new AC();
+          const osc = silentCtx.createOscillator();
+          const gain = silentCtx.createGain();
+          gain.gain.value = 0.0001;
+          osc.connect(gain);
+          gain.connect(silentCtx.destination);
+          osc.start();
         } catch (_) {}
-        dgSocket = null;
       }
-      if (fallbackRec) {
-        try {
-          fallbackRec.onend = null;
-          fallbackRec.onerror = null;
-          fallbackRec.stop();
-        } catch (_) {}
-        fallbackRec = null;
+
+      function stopSilentAudioFocus() {
+        if (silentCtx) {
+          try { silentCtx.close(); } catch (_) {}
+          silentCtx = null;
+        }
       }
-      updateVoiceUI();
-    }
 
-    function startInstantLocalSpeech() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { stopVoice(); return; }
-
-      startSilentAudioFocus();
-      let sessionConsumedCount = 0;
-
-      try {
-        fallbackRec = new SR();
-        fallbackRec.lang = detectPoemLang(state.poem) === 'en' ? 'en-US' : 'ru-RU';
-        fallbackRec.continuous = true;
-        fallbackRec.interimResults = true;
-        fallbackRec.maxAlternatives = 1;
-
-        fallbackRec.onspeechstart = () => {
-          vuRing.style.opacity = '0.85';
-          vuRing.style.transform = 'scale(1.18)';
-        };
-
-        fallbackRec.onspeechend = () => {
-          vuRing.style.opacity = '0.2';
-          vuRing.style.transform = 'scale(0.98)';
-        };
-
-        fallbackRec.onresult = (event) => {
-          vuRing.style.opacity = '0.9';
-          vuRing.style.transform = 'scale(1.24)';
-          setTimeout(() => {
-            if (state.recording) vuRing.style.transform = 'scale(1.02)';
-          }, 120);
-
-          let fullTokens = [];
-          for (let r = 0; r < event.results.length; r++) {
-            const alt = event.results[r][0];
-            if (!alt || !alt.transcript) continue;
-            const parts = alt.transcript.trim().split(/\s+/).filter(Boolean);
-            fullTokens = fullTokens.concat(parts);
+      function downsampleTo16k(buffer, inputRate) {
+        if (inputRate === 16000) {
+          const out = new Int16Array(buffer.length);
+          for (let i = 0; i < buffer.length; i++) {
+            const s = Math.max(-1, Math.min(1, buffer[i]));
+            out[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
           }
-
-          if (fullTokens.length > sessionConsumedCount) {
-            const fresh = fullTokens.slice(sessionConsumedCount);
-            sessionConsumedCount = fullTokens.length;
-            processSpokenTokens(fresh);
+          return out.buffer;
+        }
+        const ratio = inputRate / 16000;
+        const newLen = Math.round(buffer.length / ratio);
+        const out = new Int16Array(newLen);
+        let offsetResult = 0;
+        let offsetBuffer = 0;
+        while (offsetResult < newLen) {
+          const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+          let accum = 0;
+          let count = 0;
+          for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
+            accum += buffer[i];
+            count++;
           }
-        };
-
-        fallbackRec.onerror = (e) => {
-          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-            stopVoice();
-          }
-        };
-
-        fallbackRec.onend = () => {
-          if (state.recording) {
-            fallbackTimer = setTimeout(() => {
-              if (state.recording) startInstantLocalSpeech();
-            }, 60);
-          }
-        };
-
-        fallbackRec.start();
-      } catch (_) {
-        stopVoice();
-      }
-    }
-
-    function downsampleTo16k(buffer, inputRate) {
-      if (inputRate === 16000) {
-        const out = new Int16Array(buffer.length);
-        for (let i = 0; i < buffer.length; i++) {
-          const s = Math.max(-1, Math.min(1, buffer[i]));
-          out[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+          const avg = count > 0 ? accum / count : 0;
+          const s = Math.max(-1, Math.min(1, avg));
+          out[offsetResult] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+          offsetResult++;
+          offsetBuffer = nextOffsetBuffer;
         }
         return out.buffer;
       }
-      const ratio = inputRate / 16000;
-      const newLen = Math.round(buffer.length / ratio);
-      const out = new Int16Array(newLen);
-      let offsetResult = 0;
-      let offsetBuffer = 0;
-      while (offsetResult < newLen) {
-        const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
-        let accum = 0;
-        let count = 0;
-        for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
-          accum += buffer[i];
-          count++;
-        }
-        const avg = count > 0 ? accum / count : 0;
-        const s = Math.max(-1, Math.min(1, avg));
-        out[offsetResult] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-        offsetResult++;
-        offsetBuffer = nextOffsetBuffer;
-      }
-      return out.buffer;
-    }
 
-    async function startDeepgramLive() {
-      try {
-        micStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
-        });
-        if (!state.recording) { stopVoice(); return; }
+      async function checkPermissionState() {
+        try {
+          if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+            const status = await navigator.permissions.query({ name: 'microphone' });
+            state.micPermissionGranted = status.state === 'granted';
+            status.onchange = () => {
+              state.micPermissionGranted = status.state === 'granted';
+            };
+            return status.state;
+          }
+        } catch (_) {}
+        return state.micPermissionGranted ? 'granted' : 'prompt';
+      }
+
+      async function acquireMicStream(myToken) {
+        const permState = await checkPermissionState();
+        const needsPrompt = permState !== 'granted';
+        if (needsPrompt) {
+          state.awaitingMicPermission = true;
+          // При первом запросе прав сразу ставим на замочек, чтобы плашка Telegram не сбрасывала запись
+          state.locked = true;
+          micBtn.style.transform = 'translate3d(0,0,0)';
+          updateVoiceUI();
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+          });
+          state.awaitingMicPermission = false;
+          state.micPermissionGranted = true;
+          if (!state.recording || myToken !== sessionToken) {
+            try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+            return null;
+          }
+          return stream;
+        } catch (err) {
+          state.awaitingMicPermission = false;
+          throw err;
+        }
+      }
+
+      function startWebSpeechProvider(myToken, existingStream) {
+        if (existingStream) {
+          try { existingStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+        }
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { stop(); return; }
+
+        activeProvider = 'webspeech';
+        startSilentAudioFocus();
+        let sessionConsumedCount = 0;
+
+        try {
+          fallbackRec = new SR();
+          fallbackRec.lang = detectPoemLang(state.poem) === 'en' ? 'en-US' : 'ru-RU';
+          fallbackRec.continuous = true;
+          fallbackRec.interimResults = true;
+          fallbackRec.maxAlternatives = 1;
+
+          fallbackRec.onspeechstart = () => {
+            if (myToken !== sessionToken) return;
+            vuRing.style.opacity = '0.85';
+            vuRing.style.transform = 'scale(1.18)';
+          };
+
+          fallbackRec.onspeechend = () => {
+            if (myToken !== sessionToken) return;
+            vuRing.style.opacity = '0.2';
+            vuRing.style.transform = 'scale(0.98)';
+          };
+
+          fallbackRec.onresult = (event) => {
+            if (myToken !== sessionToken || !state.recording) return;
+            pulseVu();
+            let fullTokens = [];
+            for (let r = 0; r < event.results.length; r++) {
+              const alt = event.results[r][0];
+              if (!alt || !alt.transcript) continue;
+              const parts = alt.transcript.trim().split(/\s+/).filter(Boolean);
+              fullTokens = fullTokens.concat(parts);
+            }
+            if (fullTokens.length > sessionConsumedCount) {
+              const fresh = fullTokens.slice(sessionConsumedCount);
+              sessionConsumedCount = fullTokens.length;
+              processSpokenTokens(fresh);
+            }
+          };
+
+          fallbackRec.onerror = (e) => {
+            if (myToken !== sessionToken) return;
+            if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+              stop();
+            }
+          };
+
+          fallbackRec.onend = () => {
+            if (myToken === sessionToken && state.recording) {
+              fallbackTimer = setTimeout(() => {
+                if (myToken === sessionToken && state.recording) {
+                  startWebSpeechProvider(myToken, null);
+                }
+              }, 60);
+            }
+          };
+
+          fallbackRec.start();
+        } catch (_) {
+          stop();
+        }
+      }
+
+      async function startDeepgramProvider(myToken, stream) {
+        activeProvider = 'deepgram';
+        micStream = stream;
 
         const AC = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AC();
         if (audioCtx.state === 'suspended') await audioCtx.resume();
+        if (!state.recording || myToken !== sessionToken) return;
 
         const lang = detectPoemLang(state.poem);
         const url = `wss://api.deepgram.com/v1/listen?model=nova-2&language=${lang}&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=false&smart_format=false&endpointing=50`;
@@ -3748,19 +3773,17 @@
         let utteranceConsumed = 0;
 
         dgSocket.onopen = () => {
-          if (!state.recording || !audioCtx || !micStream) return;
+          if (!state.recording || myToken !== sessionToken || !audioCtx || !micStream) return;
           const source = audioCtx.createMediaStreamSource(micStream);
           scriptNode = audioCtx.createScriptProcessor(1024, 1, 1);
 
           scriptNode.onaudioprocess = (e) => {
-            if (!state.recording) return;
+            if (!state.recording || myToken !== sessionToken) return;
             const input = e.inputBuffer.getChannelData(0);
             let sum = 0;
             for (let i = 0; i < input.length; i += 8) sum += input[i] * input[i];
             const rms = Math.sqrt(sum / (input.length / 8));
-            const scale = 0.96 + Math.min(0.45, rms * 3.2);
-            vuRing.style.opacity = rms > 0.015 ? '0.85' : '0.15';
-            vuRing.style.transform = `scale(${scale.toFixed(2)})`;
+            setVuLevel(rms);
 
             if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
               dgSocket.send(downsampleTo16k(input, audioCtx.sampleRate));
@@ -3777,7 +3800,7 @@
         };
 
         dgSocket.onmessage = (msg) => {
-          if (!state.recording) return;
+          if (!state.recording || myToken !== sessionToken) return;
           try {
             const data = JSON.parse(msg.data);
             const alt = data.channel && data.channel.alternatives && data.channel.alternatives[0];
@@ -3798,20 +3821,99 @@
         };
 
         dgSocket.onerror = () => {
-          if (state.recording) {
-            stopVoice();
+          if (myToken === sessionToken && state.recording) {
+            const keepLocked = state.locked;
+            stop();
             state.recording = true;
+            state.locked = keepLocked;
             updateVoiceUI();
-            startInstantLocalSpeech();
+            startWebSpeechProvider(++sessionToken, null);
           }
         };
 
         dgSocket.onclose = () => {
-          if (state.recording) stopVoice();
+          if (myToken === sessionToken && state.recording && activeProvider === 'deepgram') {
+            stop();
+          }
         };
-      } catch (_) {
-        startInstantLocalSpeech();
       }
+
+      async function start() {
+        const myToken = ++sessionToken;
+        try {
+          // 1. Точка расширения под будущий нативный/WASM движок Telegram STT:
+          // if (window.TelegramSpeechModel) { ... }
+
+          // 2. Сначала запрашиваем поток микрофона, чтобы в Telegram WebView плашка прав отрабатывала один раз и чисто
+          const stream = await acquireMicStream(myToken);
+          if (!stream || !state.recording || myToken !== sessionToken) return;
+
+          if (state.dgKey.length >= 16) {
+            await startDeepgramProvider(myToken, stream);
+          } else {
+            startWebSpeechProvider(myToken, stream);
+          }
+        } catch (err) {
+          if (myToken !== sessionToken) return;
+          const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+          if (denied) {
+            stop();
+          } else {
+            startWebSpeechProvider(myToken, null);
+          }
+        }
+      }
+
+      function stop() {
+        sessionToken++;
+        activeProvider = 'none';
+        state.recording = false;
+        state.locked = false;
+        state.awaitingMicPermission = false;
+        micBtn.style.transform = 'translate3d(0,0,0)';
+        stopSilentAudioFocus();
+
+        if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
+        if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+
+        if (scriptNode) {
+          try { scriptNode.disconnect(); } catch (_) {}
+          scriptNode = null;
+        }
+        if (micStream) {
+          try { micStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+          micStream = null;
+        }
+        if (audioCtx) {
+          try { audioCtx.close(); } catch (_) {}
+          audioCtx = null;
+        }
+        if (dgSocket) {
+          try {
+            if (dgSocket.readyState === WebSocket.OPEN) {
+              dgSocket.send(JSON.stringify({ type: 'CloseStream' }));
+            }
+            dgSocket.close();
+          } catch (_) {}
+          dgSocket = null;
+        }
+        if (fallbackRec) {
+          try {
+            fallbackRec.onend = null;
+            fallbackRec.onerror = null;
+            fallbackRec.stop();
+          } catch (_) {}
+          fallbackRec = null;
+        }
+        updateVoiceUI();
+      }
+
+      checkPermissionState();
+      return { start, stop, checkPermissionState };
+    })();
+
+    function stopVoice() {
+      SpeechEngine.stop();
     }
 
     function startVoice() {
@@ -3829,12 +3931,7 @@
       }
       updateVoiceUI();
       updateWordHighlight();
-
-      if (state.dgKey.length >= 16) {
-        startDeepgramLive();
-      } else {
-        startInstantLocalSpeech();
-      }
+      SpeechEngine.start();
     }
 
     let studioAudio = null;
@@ -4301,6 +4398,12 @@
       if (!micDrag.holding) return;
       micDrag.holding = false;
       micBtn.style.transform = 'translate3d(0,0,0)';
+      // Если Telegram прямо сейчас показывает окно запроса прав на микрофон — не обрываем запись на pointercancel
+      if (state.awaitingMicPermission) {
+        state.locked = true;
+        updateVoiceUI();
+        return;
+      }
       if (!state.locked) stopVoice();
     };
     micBtn.addEventListener('pointerup', endMicHold);
