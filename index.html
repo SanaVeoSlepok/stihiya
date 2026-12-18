@@ -135,13 +135,6 @@
       text-shadow: 0 0 16px rgba(255, 224, 85, 0.85);
     }
 
-    /* Опережающее «дыхание» следующего слова синхронно с громкостью голоса (0 мс задержки) */
-    .word.anticipating {
-      color: rgba(255, 232, 162, calc(0.9 + var(--v-glow, 0) * 0.1));
-      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78), 0 0 calc(8px + var(--v-glow, 0) * 14px) rgba(255, 214, 102, calc(var(--v-glow, 0) * 0.78));
-      transition: color 0.08s ease-out, text-shadow 0.08s ease-out;
-    }
-
     .word.dust-dissolve {
       animation: wordDustFade 0.32s ease-out forwards;
     }
@@ -1569,8 +1562,9 @@
 
     .mic-status-pill {
       position: absolute;
-      bottom: 66px;
+      bottom: 82px;
       left: 50%;
+      z-index: 25;
       transform: translateX(-50%) translateY(6px);
       padding: 4px 10px;
       border-radius: 9999px;
@@ -4141,8 +4135,9 @@
         return false;
       }
       const minLen = Math.min(target.length, spoken.length);
+      const maxWordLen = Math.max(target.length, spoken.length);
       if (minLen >= 4) {
-        const stemLen = Math.max(4, Math.ceil(minLen * 0.72));
+        const stemLen = Math.max(4, Math.ceil(maxWordLen * 0.65));
         if (minLen >= stemLen && target.slice(0, stemLen) === spoken.slice(0, stemLen)) return true;
       }
       if (target.length >= 5 && spoken.length >= 4 && (target.endsWith(spoken) || spoken.startsWith(target))) return true;
@@ -4323,50 +4318,10 @@
       });
     }
 
-    let anticipatingWordEl = null;
-    function clearAnticipatingWord() {
-      if (anticipatingWordEl) {
-        anticipatingWordEl.classList.remove('anticipating');
-        anticipatingWordEl.style.removeProperty('--v-glow');
-        anticipatingWordEl = null;
-      }
-    }
-
-    function updateAnticipatingGlow(rms) {
-      if (!state.recording || state.micLoading || state.menuOpen || !wordEls.length) {
-        clearAnticipatingWord();
-        return;
-      }
-      const nextIdx = state.spokenCount;
-      if (nextIdx < 0 || nextIdx >= wordEls.length) {
-        clearAnticipatingWord();
-        return;
-      }
-      const el = wordEls[nextIdx];
-      if (!el) return;
-      if (anticipatingWordEl && anticipatingWordEl !== el) {
-        clearAnticipatingWord();
-      }
-      if (rms > 0.016) {
-        const level = Math.min(1, Math.max(0.22, (rms - 0.012) * 8.5));
-        el.classList.add('anticipating');
-        el.style.setProperty('--v-glow', level.toFixed(2));
-        anticipatingWordEl = el;
-      } else if (anticipatingWordEl === el) {
-        el.style.setProperty('--v-glow', '0');
-        el.classList.remove('anticipating');
-        anticipatingWordEl = null;
-      }
-    }
-
     function updateWordHighlight() {
       const startIdx = state.anchorStart;
       const lastSpokenIdx = state.spokenCount > 0 ? state.spokenCount - 1 : -1;
       const useSessionSet = state.recording || sessionReadWords.size > 0 || state.missedIndices.size > 0;
-
-      if (anticipatingWordEl && anticipatingWordEl !== wordEls[state.spokenCount]) {
-        clearAnticipatingWord();
-      }
 
       wordEls.forEach((el, idx) => {
         let isMissed = false;
@@ -5170,10 +5125,10 @@
         }
         earlyPrefixPending = null;
 
-        // 1. Прямое совпадение текущего слова (включая Кубла <-> Кугла, стране <-> стороне и ранний 3-буквенный префикс)
+        // 1. Прямое совпадение текущего слова (включая Кубла <-> Кугла, стране <-> стороне и ранний 4-буквенный префикс для длинных слов)
         const curTarget = normWords[cursor];
         const exactMatch = isWordMatch(curTarget, sp);
-        const isEarlyPrefix = !exactMatch && sp.length >= 3 && curTarget.length >= 5 && curTarget.startsWith(sp);
+        const isEarlyPrefix = !exactMatch && sp.length >= 4 && curTarget.length >= 6 && curTarget.startsWith(sp);
         if (exactMatch || isEarlyPrefix) {
           state.missedIndices.delete(cursor);
           sessionReadWords.add(cursor);
@@ -5225,7 +5180,13 @@
           const nextWord = normWords[cursor + 1];
           const sameOrNextLine = wordLines[cursor + 1] - wordLines[cursor] <= 1;
           if (sameOrNextLine && nextWord.length >= 3 && sp.length >= 3 && isWordMatch(nextWord, sp)) {
-            if (normWords[cursor].length >= 2) state.missedIndices.add(cursor);
+            if (normWords[cursor].length >= 2) {
+              state.missedIndices.add(cursor);
+            } else {
+              // 1-буквенный предлог («В», «и», «с», «к») не оставляем белой дыркой
+              state.missedIndices.delete(cursor);
+              sessionReadWords.add(cursor);
+            }
             state.missedIndices.delete(cursor + 1);
             sessionReadWords.add(cursor + 1);
             cursor += 2;
@@ -5239,8 +5200,14 @@
         if (cursor + 2 < normWords.length) {
           const word2 = normWords[cursor + 2];
           if (wordLines[cursor + 2] - wordLines[cursor] <= 1 && word2.length >= 5 && sp.length >= 5 && isWordMatch(word2, sp)) {
-            if (normWords[cursor].length >= 2) state.missedIndices.add(cursor);
-            if (normWords[cursor + 1].length >= 2) state.missedIndices.add(cursor + 1);
+            for (const skipped of [cursor, cursor + 1]) {
+              if (normWords[skipped].length >= 2) {
+                state.missedIndices.add(skipped);
+              } else {
+                state.missedIndices.delete(skipped);
+                sessionReadWords.add(skipped);
+              }
+            }
             state.missedIndices.delete(cursor + 2);
             sessionReadWords.add(cursor + 2);
             cursor += 3;
@@ -5255,6 +5222,18 @@
         if (missStreak >= 3) {
           const jumpAnchor = findPhraseAnchor(recentBuffer, true, cursor);
           if (jumpAnchor) {
+            // Если это локальный подхват через 1-4 слова вперёд — закрываем пропущенные слова (не оставляем белых дырок),
+            // а если прыжок в другое четверостишие (>4 слов) — пропущенные строфы остаются чистыми белыми!
+            if (jumpAnchor.start > cursor && jumpAnchor.start - cursor <= 4) {
+              for (let s = cursor; s < jumpAnchor.start; s++) {
+                if (normWords[s].length >= 2) {
+                  state.missedIndices.add(s);
+                } else {
+                  state.missedIndices.delete(s);
+                  sessionReadWords.add(s);
+                }
+              }
+            }
             if (jumpAnchor.start < state.anchorStart) state.anchorStart = jumpAnchor.start;
             for (let c = jumpAnchor.start; c < jumpAnchor.end; c++) {
               state.missedIndices.delete(c);
@@ -5669,7 +5648,7 @@
           this.t = t - n;
           this.p = c[n - 1];
           this.q = x[n - 1];
-          if (this.o.length >= 320) {
+          if (this.o.length >= 640) {
             const out = Float32Array.from(this.o);
             this.o = [];
             this.port.postMessage(out, [out.buffer]);
@@ -5787,7 +5766,6 @@
         const scale = 0.96 + Math.min(0.45, rms * 3.2);
         vuRing.style.opacity = rms > 0.012 ? '0.85' : '0.15';
         vuRing.style.transform = `scale(${scale.toFixed(2)})`;
-        updateAnticipatingGlow(rms);
       }
 
       function pulseVu() {
@@ -6151,8 +6129,8 @@
         if (!state.recording || myToken !== sessionToken) return;
 
         state.micLoading = false;
-        const thBadge = tinyThreadsActive > 1 ? ` · ${tinyThreadsActive}×` : '';
-        setMicStatus(`TinyASR · ${cfg.lang.toUpperCase()}${thBadge}`, 2200);
+        const thBadge = ` · ${tinyThreadsActive}×`;
+        setMicStatus(`TinyASR · ${cfg.lang.toUpperCase()}${thBadge}`, 3500);
         updateVoiceUI();
 
         // Трекинг потоковых слов TinyASR: отправляем в матчер каждое новое и уточнённое слово с минимальной задержкой
@@ -6210,7 +6188,7 @@
         activeProvider = 'webspeech';
         state.micLoading = false;
         const cfgWs = detectPoemTinyAsrConfig(state.poem);
-        setMicStatus(`Браузер · ${cfgWs.lang.toUpperCase()}`, 1800);
+        setMicStatus(`Браузер · ${cfgWs.lang.toUpperCase()}`, 3500);
         updateVoiceUI();
         startSilentAudioFocus();
         let lastNorms = [];
@@ -6433,7 +6411,6 @@
         state.recording = false;
         state.micLoading = false;
         state.locked = false;
-        clearAnticipatingWord();
         setMicStatus('');
         micBtn.style.transform = 'translate3d(0,0,0)';
 
