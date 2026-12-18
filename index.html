@@ -110,12 +110,13 @@
       letter-spacing: 0.018em;
       line-height: 1.72;
       font-size: 16px;
-      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78), 0 0 0px rgba(252, 246, 186, 0);
     }
 
     .word {
       cursor: pointer;
       color: rgba(255, 255, 255, 0.9);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78), 0 0 0px rgba(252, 246, 186, 0);
       transition: color 0.14s ease, text-shadow 0.14s ease;
       border-radius: 4px;
     }
@@ -142,27 +143,27 @@
       animation: wordDustFadeMiss 0.32s ease-out forwards;
     }
 
-    /* Режим тепловой карты на основном тексте (включается вместе с лупой и плавно гаснет за 1с) */
+    /* Режим тепловой карты на основном тексте: плавное появление 1с и плавное исчезновение 1с */
     .poem-text.heatmap-active .word {
       color: var(--heat-color, rgba(255, 255, 255, 0.56));
-      text-shadow: var(--heat-shadow, 0 1px 8px rgba(0, 0, 0, 0.78));
-      transition: color 0.28s ease, text-shadow 0.28s ease;
+      text-shadow: var(--heat-shadow, 0 1px 8px rgba(0, 0, 0, 0.78), 0 0 0px rgba(252, 246, 186, 0));
+      transition: color 1s ease-in-out, text-shadow 1s ease-in-out;
     }
 
     .poem-text.heatmap-active .word .mask-char.masked::after {
       color: var(--heat-color, rgba(252, 246, 186, 0.42));
-      transition: color 0.28s ease;
+      transition: color 1s ease-in-out;
     }
 
     .poem-text.heatmap-fading .word {
       color: rgba(255, 255, 255, 0.9);
-      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
-      transition: color 1s ease, text-shadow 1s ease;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78), 0 0 0px rgba(252, 246, 186, 0);
+      transition: color 1s ease-in-out, text-shadow 1s ease-in-out;
     }
 
     .poem-text.heatmap-fading .word .mask-char.masked::after {
       color: rgba(252, 246, 186, 0.55);
-      transition: color 1s ease;
+      transition: color 1s ease-in-out;
     }
 
     @keyframes wordDustFade {
@@ -438,8 +439,8 @@
         inset 0 -4px 10px rgba(0, 0, 0, 0.65);
       opacity: 0;
       pointer-events: none;
-      transform: translate3d(-50%, -50%, 0) scale(0.14);
-      transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translate3d(-50%, -50%, 0) scale(0.45);
+      transition: opacity 1s ease-in-out, transform 1s cubic-bezier(0.22, 0.85, 0.36, 1);
       will-change: left, top, transform, opacity;
       touch-action: none;
       cursor: grab;
@@ -454,13 +455,13 @@
     /* Плавное 1-секундное затухание лупы (стартует через 3с бездействия или сразу при тапе по экрану) */
     .heatmap-lens.visible.fading-out {
       opacity: 0;
-      transform: translate3d(-50%, -50%, 0) scale(0.18);
-      transition: opacity 1s ease, transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: translate3d(-50%, -50%, 0) scale(0.68);
+      transition: opacity 1s ease-in-out, transform 1s ease-in-out;
     }
 
     /* Плавный перелёт лупы при двойном тапе по полоске */
     .heatmap-lens.jumping {
-      transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 1s ease-in-out, transform 1s cubic-bezier(0.22, 0.85, 0.36, 1);
     }
 
     .heatmap-lens::before {
@@ -2302,6 +2303,7 @@
     let barFlares = [];
     let lensFadeTimer = null;
     let lensHideTimer = null;
+    let lensAppearRaf = null;
 
     const lensState = {
       visible: false,
@@ -2850,12 +2852,7 @@
       };
     }
 
-    function applyTextHeatmap(active) {
-      if (!active) {
-        poemDisplay.classList.remove('heatmap-active', 'heatmap-fading');
-        return;
-      }
-
+    function prepareTextHeatmapVars() {
       for (let i = 0; i < wordEls.length; i++) {
         const el = wordEls[i];
         const ok = state.wordHeat[i] || 0;
@@ -2898,7 +2895,14 @@
           `0 1px 8px rgba(0, 0, 0, 0.78), 0 0 ${glowBlur}px rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${glowAlpha.toFixed(2)})`
         );
       }
+    }
 
+    function applyTextHeatmap(active) {
+      if (!active) {
+        poemDisplay.classList.remove('heatmap-active', 'heatmap-fading');
+        return;
+      }
+      prepareTextHeatmapVars();
       poemDisplay.classList.remove('heatmap-fading');
       poemDisplay.classList.add('heatmap-active');
     }
@@ -2906,6 +2910,10 @@
     function startLensFadeOut() {
       if (!lensState.visible || lensState.dragging) return;
       if (heatmapLens.classList.contains('fading-out')) return;
+      if (lensAppearRaf) {
+        cancelAnimationFrame(lensAppearRaf);
+        lensAppearRaf = null;
+      }
       clearTimeout(lensFadeTimer);
       clearTimeout(lensHideTimer);
 
@@ -2915,11 +2923,12 @@
         poemDisplay.classList.add('heatmap-fading');
       }
 
+      // Даём 50мс запаса после 1000мс CSS-перехода, чтобы анимация гарантированно доиграла до нуля
       lensHideTimer = setTimeout(() => {
         if (!lensState.dragging) {
           hideHeatmapLens();
         }
-      }, 1000);
+      }, 1050);
     }
 
     function resetLensHideTimer() {
@@ -2933,6 +2942,10 @@
     }
 
     function hideHeatmapLens() {
+      if (lensAppearRaf) {
+        cancelAnimationFrame(lensAppearRaf);
+        lensAppearRaf = null;
+      }
       clearTimeout(lensFadeTimer);
       clearTimeout(lensHideTimer);
       clearTimeout(lensState.jumpClassTimer);
@@ -3035,13 +3048,31 @@
 
         positionLensEl(curP);
         updateLensPreview(curP);
-        if (wasHidden) {
-          void heatmapLens.offsetWidth;
+        prepareTextHeatmapVars();
+
+        if (lensAppearRaf) {
+          cancelAnimationFrame(lensAppearRaf);
+          lensAppearRaf = null;
         }
-        heatmapLens.classList.remove('fading-out');
-        heatmapLens.classList.add('visible');
-        // Включаем режим тепловой карты на основном тексте синхронно с лупой
-        applyTextHeatmap(true);
+
+        if (wasHidden) {
+          // Запускаем 1-секундное плавное появление лупы и тепловой карты строго со следующего кадра, чтобы браузер не «перепрыгнул» анимацию
+          void heatmapLens.offsetWidth;
+          void poemDisplay.offsetWidth;
+          lensAppearRaf = requestAnimationFrame(() => {
+            lensAppearRaf = null;
+            if (!lensState.visible) return;
+            heatmapLens.classList.remove('fading-out');
+            heatmapLens.classList.add('visible');
+            poemDisplay.classList.remove('heatmap-fading');
+            poemDisplay.classList.add('heatmap-active');
+          });
+        } else {
+          heatmapLens.classList.remove('fading-out');
+          heatmapLens.classList.add('visible');
+          poemDisplay.classList.remove('heatmap-fading');
+          poemDisplay.classList.add('heatmap-active');
+        }
         scheduleHeatmapRender();
       });
 
