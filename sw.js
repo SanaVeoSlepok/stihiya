@@ -1,5 +1,4 @@
 // Включает crossOriginIsolated (SharedArrayBuffer + 4 потока WebAssembly) на GitHub Pages
-
 // с мягким режимом COEP: credentialless, чтобы не ломать Telegram Mini App и внешние ресурсы.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (ev) => ev.waitUntil(self.clients.claim()));
