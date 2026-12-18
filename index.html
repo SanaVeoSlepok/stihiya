@@ -609,7 +609,7 @@
       opacity: 0;
       pointer-events: none;
       touch-action: none;
-      transform: translate3d(44px, calc(-50% - 7px), 0);
+      transform: translate3d(44px, calc(-50% + 13px), 0);
       transition: opacity 0.34s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform, opacity, left;
     }
@@ -617,7 +617,7 @@
     .tulle-hud.visible {
       opacity: 1;
       pointer-events: auto;
-      transform: translate3d(0, calc(-50% - 7px), 0);
+      transform: translate3d(0, calc(-50% + 13px), 0);
     }
 
     /* Кнопка таймера «Песочные часы» над кнопкой звука + выдвижная капсула выбора минут слева */
@@ -976,6 +976,103 @@
       opacity: 0;
       pointer-events: none;
       transform: translateY(-6px) scale(0.88);
+    }
+
+    /* Кнопка переворота стиха (учить с конца) под «скелетом согласных» + хлястик смены режима */
+    .tulle-reverse-unit {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      margin: 10px 0 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .reverse-main-btn {
+      position: relative;
+      z-index: 3;
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      touch-action: none;
+    }
+
+    .reverse-peek-tab {
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 1;
+      width: 31px;
+      height: 22px;
+      padding: 0 15px 0 3px;
+      border-radius: 12px 0 0 12px;
+      border: 1px solid rgba(215, 232, 255, 0.05);
+      border-right: none;
+      background: linear-gradient(90deg, rgba(210, 230, 255, 0.09) 0%, rgba(185, 210, 242, 0.05) 55%, rgba(185, 210, 242, 0.02) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      -webkit-mask-image: radial-gradient(circle at 100% 50%, transparent 14.5px, #000 15.2px);
+      mask-image: radial-gradient(circle at 100% 50%, transparent 14.5px, #000 15.2px);
+      color: rgba(215, 232, 252, 0.30);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: inset 1px 1px 3px rgba(235, 246, 255, 0.08), inset 0 -1px 4px rgba(0, 0, 0, 0.18);
+      opacity: 0.94;
+      transition: opacity 0.22s ease 0.16s, background 0.16s ease, color 0.16s ease;
+    }
+
+    .reverse-peek-tab:active {
+      background: rgba(225, 240, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .tulle-reverse-unit.drawer-open .reverse-peek-tab {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.1s ease 0s;
+    }
+
+    .tulle-reverse-unit.drawer-open .reverse-main-btn {
+      border-color: transparent;
+      box-shadow: inset 0 1px 3px rgba(235, 246, 255, 0.10);
+    }
+
+    .reverse-drawer {
+      position: absolute;
+      right: 0;
+      top: 0;
+      z-index: 2;
+      height: 30px;
+      width: 30px;
+      padding: 0 33px 0 4px;
+      border-radius: 9999px;
+      border: 1px solid rgba(215, 232, 255, 0.06);
+      background: linear-gradient(160deg, rgba(215, 235, 255, 0.11) 0%, rgba(170, 200, 236, 0.05) 60%, rgba(130, 160, 205, 0.015) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: inset 0 1px 4px rgba(235, 246, 255, 0.13), inset 0 -2px 6px rgba(0, 0, 0, 0.24), 0 6px 18px rgba(0, 0, 0, 0.20);
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 4px;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      touch-action: none;
+      transform: translateX(4px);
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tulle-reverse-unit.drawer-open .reverse-drawer {
+      width: 88px;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
     }
 
     .ice-btn {
@@ -2273,6 +2370,25 @@
             </svg>
           </button>
         </div>
+
+        <div class="tulle-reverse-unit" id="tulleReverseUnit">
+          <button class="reverse-peek-tab" id="reversePeekTab" aria-label="Сменить режим переворота">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+
+          <div class="reverse-drawer" id="reverseDrawer">
+            <button class="ambient-close-btn" id="reverseCloseBtn" aria-label="Свернуть режим переворота">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+            <button class="ambient-mode-btn" id="reverseAltBtn" aria-label="Переключить на другой режим переворота"></button>
+          </div>
+
+          <button class="ice-btn reverse-main-btn" id="reverseMainBtn" aria-label="Учить с конца"></button>
+        </div>
       </div>
 
       <div class="curtain-layer" id="curtainLayer">
@@ -2790,6 +2906,9 @@
       timerRunning: false,
       timerSelectedMin: Number(localStorage.getItem('stihiya_timer_min')) || 0,
       timerEndAt: 0,
+      reverseEnabled: localStorage.getItem('stihiya_reverse_on') === '1',
+      reverseMode: localStorage.getItem('stihiya_reverse_mode') === 'lines' ? 'lines' : 'blocks',
+      reverseDrawerOpen: false,
       tulleRatio: 0.78,
       curtainRatio: 0.24,
       menuOpen: false,
@@ -2876,6 +2995,12 @@
     const blurSlider = document.getElementById('blurSlider');
     const skeletonBtn = document.getElementById('skeletonBtn');
     const initialsBtn = document.getElementById('initialsBtn');
+    const tulleReverseUnit = document.getElementById('tulleReverseUnit');
+    const reverseMainBtn = document.getElementById('reverseMainBtn');
+    const reversePeekTab = document.getElementById('reversePeekTab');
+    const reverseDrawer = document.getElementById('reverseDrawer');
+    const reverseCloseBtn = document.getElementById('reverseCloseBtn');
+    const reverseAltBtn = document.getElementById('reverseAltBtn');
     const fabricList = document.getElementById('fabricList');
     const playControls = document.getElementById('playControls');
     const rightBottomControls = document.getElementById('rightBottomControls');
@@ -2901,6 +3026,8 @@
     let wordNormEnd = [];
     let displayHeat = [];
     let displayMissHeat = [];
+    let displayToOrigIdx = [];
+    let totalOrigWordCount = 0;
     let poemLineEntries = [];
     let sessionReadWords = new Set();
     let lastTulleEdgeX = -1;
@@ -3019,8 +3146,9 @@
       displayHeat = new Array(len).fill(0);
       displayMissHeat = new Array(len).fill(0);
       for (let i = 0; i < len; i++) {
-        const vOk = Math.max(0, Number(loadedOk[i]) || 0);
-        const vMiss = Math.max(0, Number(loadedMiss[i]) || 0);
+        const origIdx = displayToOrigIdx[i] !== undefined ? displayToOrigIdx[i] : i;
+        const vOk = Math.max(0, Number(loadedOk[origIdx]) || 0);
+        const vMiss = Math.max(0, Number(loadedMiss[origIdx]) || 0);
         state.wordHeat[i] = vOk;
         displayHeat[i] = vOk;
         state.wordMissHeat[i] = vMiss;
@@ -3030,9 +3158,30 @@
 
     function saveWordHeat() {
       try {
+        const canonLen = Math.max(totalOrigWordCount, normWords.length);
+        const canonOk = new Array(canonLen).fill(0);
+        const canonMiss = new Array(canonLen).fill(0);
+        try {
+          const prev = JSON.parse(localStorage.getItem(getHeatStorageKey()) || 'null');
+          if (prev && typeof prev === 'object') {
+            const pOk = Array.isArray(prev) ? prev : (Array.isArray(prev.ok) ? prev.ok : []);
+            const pMiss = Array.isArray(prev.miss) ? prev.miss : [];
+            for (let i = 0; i < canonLen; i++) {
+              canonOk[i] = Math.max(0, Number(pOk[i]) || 0);
+              canonMiss[i] = Math.max(0, Number(pMiss[i]) || 0);
+            }
+          }
+        } catch (_) {}
+        for (let d = 0; d < normWords.length; d++) {
+          const origIdx = displayToOrigIdx[d] !== undefined ? displayToOrigIdx[d] : d;
+          if (origIdx >= 0 && origIdx < canonLen) {
+            canonOk[origIdx] = state.wordHeat[d] || 0;
+            canonMiss[origIdx] = state.wordMissHeat[d] || 0;
+          }
+        }
         localStorage.setItem(getHeatStorageKey(), JSON.stringify({
-          ok: state.wordHeat,
-          miss: state.wordMissHeat
+          ok: canonOk,
+          miss: canonMiss
         }));
       } catch (_) {}
     }
@@ -4765,6 +4914,10 @@
           state.timerMenuOpen = false;
           tulleTimerUnit.classList.remove('menu-open');
         }
+        if (state.reverseDrawerOpen) {
+          state.reverseDrawerOpen = false;
+          tulleReverseUnit.classList.remove('drawer-open');
+        }
         clearTimeout(tulleHideTimer);
         return false;
       }
@@ -4788,6 +4941,10 @@
         state.timerMenuOpen = false;
         tulleTimerUnit.classList.remove('menu-open');
       }
+      if (state.reverseDrawerOpen) {
+        state.reverseDrawerOpen = false;
+        tulleReverseUnit.classList.remove('drawer-open');
+      }
     }
 
     function hideCurtainHUD() {
@@ -4799,7 +4956,7 @@
       if (!positionTulleHUD()) return;
       tullePanel.classList.add('visible');
       clearTimeout(tulleHideTimer);
-      const delay = (state.ambientDrawerOpen || state.timerMenuOpen) ? 7000 : 4000;
+      const delay = (state.ambientDrawerOpen || state.timerMenuOpen || state.reverseDrawerOpen) ? 7000 : 4000;
       tulleHideTimer = setTimeout(() => {
         hideTulleHUD();
       }, delay);
@@ -4997,18 +5154,108 @@
       }
     }
 
+    /* Автономная нарезка длинных строф (>6 строк) на аккуратные смысловые блоки ~4 строки по знакам препинания + переворот */
+    function splitLongStanzaOffline(stanzaLines) {
+      if (stanzaLines.length <= 6) return [stanzaLines];
+      const chunks = [];
+      let pos = 0;
+      const sentenceEndRe = /[.!?…;]["»'”)\]]*$/;
+      while (pos < stanzaLines.length) {
+        const rem = stanzaLines.length - pos;
+        if (rem <= 6) {
+          chunks.push(stanzaLines.slice(pos));
+          break;
+        }
+        let cutLen = 4;
+        // Ищем естественный конец предложения на 4-й, 5-й, 3-й или 6-й строке блока (не оставляя одинокий «хвост» в 1 строку)
+        const candidates = [4, 5, 3, 6];
+        for (const c of candidates) {
+          if (c < rem && rem - c >= 2 && sentenceEndRe.test(stanzaLines[pos + c - 1].text.trim())) {
+            cutLen = c;
+            break;
+          }
+        }
+        chunks.push(stanzaLines.slice(pos, pos + cutLen));
+        pos += cutLen;
+      }
+      return chunks;
+    }
+
+    function buildDisplayPoemLines(poemText, reverseOn, mode) {
+      const rawLines = (poemText || '').split('\n');
+      let origCursor = 0;
+      const annotated = rawLines.map((text) => {
+        const parts = text.split(/(\s+)/);
+        let count = 0;
+        for (const p of parts) {
+          if (p && normalizeWord(p).length > 0) count++;
+        }
+        const entry = { text, origStart: origCursor, count };
+        origCursor += count;
+        return entry;
+      });
+
+      if (!reverseOn) {
+        return { lines: annotated, totalOrigWords: origCursor };
+      }
+
+      // Собираем строфы по пустым строкам
+      const rawStanzas = [];
+      let cur = [];
+      for (const entry of annotated) {
+        if (entry.text.trim() === '') {
+          if (cur.length) { rawStanzas.push(cur); cur = []; }
+        } else {
+          cur.push(entry);
+        }
+      }
+      if (cur.length) rawStanzas.push(cur);
+
+      const blankLine = () => ({ text: '', origStart: -1, count: 0 });
+      const out = [];
+
+      if (mode === 'lines') {
+        // Построчный переворот снизу вверх (с сохранением пустых разделителей между строфами)
+        const revStanzas = rawStanzas.slice().reverse();
+        revStanzas.forEach((st, sIdx) => {
+          st.slice().reverse().forEach((ln) => out.push(ln));
+          if (sIdx < revStanzas.length - 1) out.push(blankLine());
+        });
+      } else {
+        // Обратный порядок строф / смысловых блоков (внутри каждого блока строки читаются нормально сверху вниз)
+        const blocks = [];
+        for (const st of rawStanzas) {
+          const sub = splitLongStanzaOffline(st);
+          for (const b of sub) blocks.push(b);
+        }
+        blocks.reverse();
+        blocks.forEach((blk, bIdx) => {
+          blk.forEach((ln) => out.push(ln));
+          if (bIdx < blocks.length - 1) out.push(blankLine());
+        });
+      }
+
+      return { lines: out.length ? out : annotated, totalOrigWords: origCursor };
+    }
+
     function renderPoem() {
       poemDisplay.innerHTML = '';
       wordEls = [];
       normWords = [];
       wordLines = [];
       lineStarts = [];
-      const lines = state.poem.split('\n');
+      displayToOrigIdx = [];
+
+      const built = buildDisplayPoemLines(state.poem, state.reverseEnabled, state.reverseMode);
+      totalOrigWordCount = built.totalOrigWords;
+      const lines = built.lines;
       let wIdx = 0;
 
-      lines.forEach((line, lineIdx) => {
+      lines.forEach((lineObj, lineIdx) => {
+        const line = lineObj.text;
         const parts = line.split(/(\s+)/);
         let firstInLine = true;
+        let localWordOffset = 0;
         for (const part of parts) {
           if (!part) continue;
           const norm = normalizeWord(part);
@@ -5029,6 +5276,8 @@
             wordEls.push(span);
             normWords.push(norm);
             wordLines.push(lineIdx);
+            displayToOrigIdx.push(lineObj.origStart + localWordOffset);
+            localWordOffset++;
             wIdx++;
           } else {
             poemDisplay.appendChild(document.createTextNode(part));
@@ -5875,9 +6124,15 @@
 
     function setAmbientDrawerOpen(open) {
       state.ambientDrawerOpen = Boolean(open);
-      if (state.ambientDrawerOpen && state.timerMenuOpen) {
-        state.timerMenuOpen = false;
-        tulleTimerUnit.classList.remove('menu-open');
+      if (state.ambientDrawerOpen) {
+        if (state.timerMenuOpen) {
+          state.timerMenuOpen = false;
+          tulleTimerUnit.classList.remove('menu-open');
+        }
+        if (state.reverseDrawerOpen) {
+          state.reverseDrawerOpen = false;
+          tulleReverseUnit.classList.remove('drawer-open');
+        }
       }
       syncAmbientUI();
       triggerTulleHUD();
@@ -5896,6 +6151,10 @@
         if (state.timerMenuOpen) {
           state.timerMenuOpen = false;
           tulleTimerUnit.classList.remove('menu-open');
+        }
+        if (state.reverseDrawerOpen) {
+          state.reverseDrawerOpen = false;
+          tulleReverseUnit.classList.remove('drawer-open');
         }
         AmbientSoundEngine.play(state.ambientTrack);
       }
@@ -6035,9 +6294,15 @@
       e.stopPropagation();
       tgHaptic('light');
       state.timerMenuOpen = !state.timerMenuOpen;
-      if (state.timerMenuOpen && state.ambientDrawerOpen) {
-        state.ambientDrawerOpen = false;
-        syncAmbientUI();
+      if (state.timerMenuOpen) {
+        if (state.ambientDrawerOpen) {
+          state.ambientDrawerOpen = false;
+          syncAmbientUI();
+        }
+        if (state.reverseDrawerOpen) {
+          state.reverseDrawerOpen = false;
+          syncReverseUI();
+        }
       }
       syncTimerUI();
       triggerTulleHUD();
@@ -6060,6 +6325,101 @@
     };
 
     syncTimerUI();
+
+    /* ==================== УЧИТЬ С КОНЦА (ПЕРЕВОРОТ СТРОФ / СТРОК + ХЛЯСТИК ЗАМЕНЫ) ==================== */
+    const REVERSE_ICONS = {
+      blocks: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="9" height="6" rx="1.6"/>
+        <rect x="3" y="14" width="9" height="6" rx="1.6"/>
+        <path d="M18 5v14"/>
+        <polyline points="15.5 7.5 18 5 20.5 7.5"/>
+        <polyline points="15.5 16.5 18 19 20.5 16.5"/>
+      </svg>`,
+      lines: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="3" y1="6" x2="12" y2="6"/>
+        <line x1="3" y1="10" x2="10" y2="10"/>
+        <line x1="3" y1="14" x2="12" y2="14"/>
+        <line x1="3" y1="18" x2="9" y2="18"/>
+        <path d="M18 5v14"/>
+        <polyline points="15.5 7.5 18 5 20.5 7.5"/>
+        <polyline points="15.5 16.5 18 19 20.5 16.5"/>
+      </svg>`
+    };
+
+    function syncReverseUI() {
+      const mainMode = state.reverseMode === 'lines' ? 'lines' : 'blocks';
+      const altMode = mainMode === 'blocks' ? 'lines' : 'blocks';
+      reverseMainBtn.innerHTML = REVERSE_ICONS[mainMode];
+      reverseAltBtn.innerHTML = REVERSE_ICONS[altMode];
+      reverseMainBtn.title = mainMode === 'blocks' ? 'Учить с конца (по строфам)' : 'Учить с конца (по строкам)';
+      reverseAltBtn.title = altMode === 'blocks' ? 'Переключить на строфы' : 'Переключить на строки';
+      reverseMainBtn.classList.toggle('active', state.reverseEnabled);
+      tulleReverseUnit.classList.toggle('drawer-open', state.reverseDrawerOpen);
+    }
+
+    function applyReversePoemOrder() {
+      stopVoice();
+      stopEcho();
+      hideHeatmapLens();
+      state.anchorStart = 0;
+      state.spokenCount = 0;
+      state.missedIndices.clear();
+      sessionReadWords.clear();
+      scrollContainer.scrollTop = 0;
+      renderPoem();
+      syncReverseUI();
+    }
+
+    function setReverseDrawerOpen(open) {
+      state.reverseDrawerOpen = Boolean(open);
+      if (state.reverseDrawerOpen) {
+        if (state.ambientDrawerOpen) {
+          state.ambientDrawerOpen = false;
+          syncAmbientUI();
+        }
+        if (state.timerMenuOpen) {
+          state.timerMenuOpen = false;
+          syncTimerUI();
+        }
+      }
+      syncReverseUI();
+      triggerTulleHUD();
+    }
+
+    reverseMainBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('selection');
+      state.reverseEnabled = !state.reverseEnabled;
+      localStorage.setItem('stihiya_reverse_on', state.reverseEnabled ? '1' : '0');
+      applyReversePoemOrder();
+      triggerTulleHUD();
+    };
+
+    reversePeekTab.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      setReverseDrawerOpen(true);
+    };
+
+    reverseCloseBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      setReverseDrawerOpen(false);
+    };
+
+    reverseAltBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('selection');
+      // Меняем местами главную кнопку и кнопку в хлястике, сразу применяя новый режим
+      state.reverseMode = state.reverseMode === 'blocks' ? 'lines' : 'blocks';
+      state.reverseEnabled = true;
+      localStorage.setItem('stihiya_reverse_mode', state.reverseMode);
+      localStorage.setItem('stihiya_reverse_on', '1');
+      applyReversePoemOrder();
+      triggerTulleHUD();
+    };
+
+    syncReverseUI();
 
     const gesture = {
       active: false,
@@ -8257,7 +8617,26 @@
       }
     });
 
-    // 5. Весь блок управления на тюли (блюр + часы + звук + маски): смахнуть вправо -> сразу спрятать, не дожидаясь 4 сек
+    // 5. Кнопка переворота стиха (учить с конца): влево за хлястик или толчок кнопки влево -> открыть смену режима, вправо по капсуле -> свернуть
+    attachDirectionalSwipe(reversePeekTab, {
+      dir: 'left',
+      threshold: 14,
+      onSwipe: () => setReverseDrawerOpen(true)
+    });
+    attachDirectionalSwipe(reverseMainBtn, {
+      dir: 'left',
+      threshold: 16,
+      guard: () => !state.reverseDrawerOpen,
+      onSwipe: () => setReverseDrawerOpen(true)
+    });
+    attachDirectionalSwipe(reverseDrawer, {
+      dir: 'right',
+      threshold: 20,
+      guard: () => state.reverseDrawerOpen,
+      onSwipe: () => setReverseDrawerOpen(false)
+    });
+
+    // 6. Весь блок управления на тюли (блюр + часы + звук + маски + переворот): смахнуть вправо -> сразу спрятать, не дожидаясь 4 сек
     attachDirectionalSwipe(tullePanel, {
       dir: 'right',
       threshold: 28,
@@ -8266,6 +8645,7 @@
         if (!tullePanel.classList.contains('visible')) return false;
         if (e.target.closest('#ambientDrawer') && state.ambientDrawerOpen) return false;
         if (e.target.closest('#timerMenu') && state.timerMenuOpen) return false;
+        if (e.target.closest('#reverseDrawer') && state.reverseDrawerOpen) return false;
         return true;
       },
       onSwipe: () => hideTulleHUD()
