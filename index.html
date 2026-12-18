@@ -654,37 +654,37 @@
       width: 32px;
       height: 44px;
       display: block;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.36));
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.24));
       transition: filter 0.24s ease;
     }
 
     .hourglass-glass {
-      fill: var(--ice-bg);
-      stroke: var(--ice-border);
-      stroke-width: 1.25;
+      fill: url(#hgGlassGrad);
+      stroke: rgba(210, 230, 255, 0.14);
+      stroke-width: 0.95;
       transition: fill 0.24s ease, stroke 0.24s ease;
     }
 
     .hourglass-rim {
-      stroke: rgba(225, 240, 255, 0.52);
-      stroke-width: 1.4;
+      stroke: rgba(210, 230, 255, 0.18);
+      stroke-width: 1.0;
       stroke-linecap: round;
       transition: stroke 0.24s ease;
     }
 
     .hourglass-btn.running .hourglass-glass,
     .tulle-timer-unit.menu-open .hourglass-glass {
-      fill: rgba(248, 224, 140, 0.14);
-      stroke: rgba(252, 246, 186, 0.62);
+      fill: url(#hgGoldGrad);
+      stroke: rgba(252, 240, 185, 0.34);
     }
 
     .hourglass-btn.running .hourglass-rim,
     .tulle-timer-unit.menu-open .hourglass-rim {
-      stroke: rgba(252, 246, 186, 0.78);
+      stroke: rgba(252, 240, 185, 0.38);
     }
 
     .hourglass-btn.done-flash .hourglass-svg {
-      filter: drop-shadow(0 0 12px rgba(252, 232, 138, 0.85));
+      filter: drop-shadow(0 0 12px rgba(252, 232, 138, 0.78));
     }
 
     .hourglass-num {
@@ -698,7 +698,7 @@
       line-height: 1;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
-      color: rgba(225, 240, 255, 0.42);
+      color: rgba(220, 236, 255, 0.4);
       pointer-events: none;
       user-select: none;
       transition: color 0.24s ease, opacity 0.24s ease;
@@ -713,7 +713,7 @@
     }
 
     .hourglass-btn.running .hourglass-num {
-      color: rgba(252, 242, 202, 0.64);
+      color: rgba(252, 242, 202, 0.6);
     }
 
     .timer-menu {
@@ -724,11 +724,11 @@
       width: 68px;
       padding: 6px 5px;
       border-radius: 18px;
-      border: 1px solid var(--ice-border);
-      background: var(--ice-bg);
+      border: 1px solid rgba(215, 232, 255, 0.06);
+      background: linear-gradient(155deg, rgba(215, 235, 255, 0.11) 0%, rgba(165, 195, 232, 0.05) 55%, rgba(120, 150, 195, 0.02) 100%);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      box-shadow: var(--ice-shadow);
+      box-shadow: inset 0 1px 4px rgba(235, 246, 255, 0.12), inset 0 -2px 6px rgba(0, 0, 0, 0.22), 0 6px 18px rgba(0, 0, 0, 0.22);
       display: flex;
       flex-direction: column;
       align-items: stretch;
@@ -823,31 +823,31 @@
 
     .ambient-peek-tab {
       position: absolute;
-      right: 17px;
+      right: 29px;
       top: 50%;
       transform: translateY(-50%) translateX(0);
       z-index: 1;
-      width: 24px;
+      width: 17px;
       height: 22px;
-      padding: 0 7px 0 3px;
-      border-radius: 9999px 0 0 9999px;
-      border: 1px solid var(--ice-border);
+      padding: 0 2px 0 3px;
+      border-radius: 12px 0 0 12px;
+      border: 1px solid rgba(215, 232, 255, 0.06);
       border-right: none;
-      background: var(--ice-bg);
+      background: linear-gradient(90deg, rgba(210, 230, 255, 0.10) 0%, rgba(185, 210, 242, 0.05) 70%, rgba(185, 210, 242, 0.01) 100%);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      color: var(--ice-text);
+      color: rgba(218, 234, 252, 0.64);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: var(--ice-shadow);
+      box-shadow: inset 1px 1px 3px rgba(235, 246, 255, 0.10), inset 0 -1px 4px rgba(0, 0, 0, 0.20), -2px 3px 10px rgba(0, 0, 0, 0.16);
       opacity: 0.92;
       transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, color 0.16s ease;
     }
 
     .ambient-peek-tab:active {
-      background: rgba(225, 240, 255, 0.22);
+      background: rgba(225, 240, 255, 0.16);
       color: #ffffff;
     }
 
@@ -855,6 +855,11 @@
       opacity: 0;
       pointer-events: none;
       transform: translateY(-50%) translateX(8px);
+    }
+
+    .tulle-sound-unit.drawer-open .ambient-main-btn {
+      border-color: transparent;
+      box-shadow: inset 0 1px 3px rgba(235, 246, 255, 0.10);
     }
 
     .ambient-drawer {
@@ -866,11 +871,11 @@
       width: 30px;
       padding: 0 33px 0 4px;
       border-radius: 9999px;
-      border: 1px solid var(--ice-border);
-      background: var(--ice-bg);
+      border: 1px solid rgba(215, 232, 255, 0.06);
+      background: linear-gradient(160deg, rgba(215, 235, 255, 0.11) 0%, rgba(170, 200, 236, 0.05) 60%, rgba(130, 160, 205, 0.015) 100%);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      box-shadow: var(--ice-shadow);
+      box-shadow: inset 0 1px 4px rgba(235, 246, 255, 0.13), inset 0 -2px 6px rgba(0, 0, 0, 0.24), 0 6px 18px rgba(0, 0, 0, 0.20);
       display: flex;
       align-items: center;
       justify-content: flex-start;
@@ -896,7 +901,7 @@
       border: none;
       border-radius: 9999px;
       background: transparent;
-      color: var(--ice-text);
+      color: rgba(218, 234, 252, 0.66);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -915,14 +920,15 @@
       height: 24px;
       flex-shrink: 0;
       border-radius: 50%;
-      border: 1px solid rgba(220, 238, 255, 0.18);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--ice-text);
+      border: 1px solid rgba(220, 238, 255, 0.07);
+      background: radial-gradient(circle at 36% 30%, rgba(220, 238, 255, 0.11) 0%, rgba(175, 202, 236, 0.03) 70%, transparent 100%);
+      color: rgba(218, 234, 252, 0.72);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       padding: 0;
+      box-shadow: inset 0 1px 2px rgba(235, 246, 255, 0.10), inset 0 -1px 3px rgba(0, 0, 0, 0.18);
       transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
     }
 
@@ -931,10 +937,10 @@
     }
 
     .ambient-mode-btn.active {
-      background: rgba(248, 224, 140, 0.24);
-      border-color: rgba(252, 246, 186, 0.78);
+      background: radial-gradient(circle at 36% 30%, rgba(250, 226, 142, 0.24) 0%, rgba(240, 200, 95, 0.08) 72%, transparent 100%);
+      border-color: rgba(252, 246, 186, 0.38);
       color: var(--gold-light);
-      box-shadow: 0 0 10px rgba(245, 208, 96, 0.42);
+      box-shadow: 0 0 10px rgba(245, 208, 96, 0.30), inset 0 1px 2px rgba(255, 248, 210, 0.18);
     }
 
     .tulle-slider-unit {
@@ -942,11 +948,11 @@
       padding: 4px 0;
       width: 28px;
       border-radius: 9999px;
-      background: var(--ice-bg);
+      background: linear-gradient(180deg, rgba(210, 230, 255, 0.05) 0%, rgba(215, 235, 255, 0.11) 50%, rgba(200, 224, 252, 0.04) 100%);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border: 1px solid var(--ice-border);
-      box-shadow: var(--ice-shadow);
+      border: 1px solid rgba(215, 232, 255, 0.06);
+      box-shadow: inset 1px 0 4px rgba(235, 246, 255, 0.12), inset -1px 0 4px rgba(0, 0, 0, 0.24), 0 6px 18px rgba(0, 0, 0, 0.18);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -971,31 +977,31 @@
       width: 30px;
       height: 30px;
       border-radius: 50%;
-      border: 1px solid var(--ice-border);
-      background: var(--ice-bg);
+      border: 1px solid rgba(215, 232, 255, 0.06);
+      background: radial-gradient(circle at 36% 30%, rgba(225, 240, 255, 0.14) 0%, rgba(180, 208, 240, 0.055) 58%, rgba(150, 182, 222, 0.01) 100%);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      color: var(--ice-text);
+      color: rgba(218, 234, 252, 0.72);
       font-size: 15px;
       font-weight: 400;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: var(--ice-shadow);
+      box-shadow: inset 0 1px 3px rgba(235, 246, 255, 0.14), inset 0 -2px 5px rgba(0, 0, 0, 0.22), 0 4px 14px rgba(0, 0, 0, 0.18);
       transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
     }
 
     .ice-btn:active {
       transform: scale(0.88);
-      background: rgba(225, 240, 255, 0.22);
+      background: radial-gradient(circle at 36% 30%, rgba(230, 244, 255, 0.22) 0%, rgba(190, 218, 248, 0.09) 65%, transparent 100%);
     }
 
     .ice-btn.active {
-      background: rgba(248, 224, 140, 0.22);
-      border-color: rgba(252, 246, 186, 0.72);
-      color: var(--gold-light);
-      box-shadow: 0 0 12px rgba(245, 208, 96, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      background: radial-gradient(circle at 36% 30%, rgba(250, 226, 142, 0.22) 0%, rgba(240, 200, 95, 0.08) 65%, rgba(220, 175, 65, 0.015) 100%);
+      border-color: rgba(252, 246, 186, 0.34);
+      color: rgba(252, 242, 188, 0.9);
+      box-shadow: 0 0 12px rgba(245, 208, 96, 0.26), inset 0 1px 3px rgba(255, 250, 220, 0.18), inset 0 -2px 4px rgba(0, 0, 0, 0.20);
     }
 
     .slider-end-btn {
@@ -1004,7 +1010,7 @@
       border-radius: 50%;
       border: none;
       background: transparent;
-      color: var(--ice-text);
+      color: rgba(215, 232, 252, 0.56);
       font-size: 15px;
       line-height: 1;
       display: flex;
@@ -1017,7 +1023,7 @@
 
     .slider-end-btn:active {
       transform: scale(0.84);
-      color: #ffffff;
+      color: rgba(240, 248, 255, 0.9);
     }
 
     .blur-slider-wrap {
@@ -1043,13 +1049,13 @@
     .blur-slider::-webkit-slider-runnable-track {
       height: 1.5px;
       border-radius: 9999px;
-      background: rgba(225, 240, 255, 0.28);
+      background: rgba(215, 232, 255, 0.16);
     }
 
     .blur-slider::-moz-range-track {
       height: 1.5px;
       border-radius: 9999px;
-      background: rgba(225, 240, 255, 0.28);
+      background: rgba(215, 232, 255, 0.16);
     }
 
     .blur-slider::-webkit-slider-thumb {
@@ -1059,25 +1065,26 @@
       height: 10px;
       margin-top: -4.25px;
       border-radius: 50%;
-      background: rgba(240, 248, 255, 0.94);
-      border: 1px solid rgba(18, 26, 40, 0.72);
-      box-shadow: 0 0 8px rgba(215, 235, 255, 0.65);
+      background: rgba(210, 226, 246, 0.46);
+      border: 1px solid rgba(18, 28, 44, 0.42);
+      box-shadow: 0 0 4px rgba(190, 215, 245, 0.16);
       cursor: pointer;
-      transition: transform 0.14s ease, background 0.14s ease;
+      transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
     }
 
     .blur-slider:active::-webkit-slider-thumb {
-      transform: scale(1.24);
-      background: #ffffff;
+      transform: scale(1.22);
+      background: rgba(235, 245, 255, 0.78);
+      box-shadow: 0 0 6px rgba(215, 235, 255, 0.35);
     }
 
     .blur-slider::-moz-range-thumb {
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: rgba(240, 248, 255, 0.94);
-      border: 1px solid rgba(18, 26, 40, 0.72);
-      box-shadow: 0 0 8px rgba(215, 235, 255, 0.65);
+      background: rgba(210, 226, 246, 0.46);
+      border: 1px solid rgba(18, 28, 44, 0.42);
+      box-shadow: 0 0 4px rgba(190, 215, 245, 0.16);
       cursor: pointer;
     }
 
@@ -2021,6 +2028,18 @@
 
           <button class="hourglass-btn" id="hourglassBtn" aria-label="Таймер">
             <svg class="hourglass-svg" viewBox="0 0 32 46" fill="none">
+              <defs>
+                <radialGradient id="hgGlassGrad" cx="42%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="rgba(225, 240, 255, 0.13)"/>
+                  <stop offset="60%" stop-color="rgba(180, 208, 240, 0.05)"/>
+                  <stop offset="100%" stop-color="rgba(150, 182, 222, 0.01)"/>
+                </radialGradient>
+                <radialGradient id="hgGoldGrad" cx="42%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="rgba(250, 226, 142, 0.2)"/>
+                  <stop offset="65%" stop-color="rgba(240, 200, 95, 0.07)"/>
+                  <stop offset="100%" stop-color="rgba(220, 175, 65, 0.01)"/>
+                </radialGradient>
+              </defs>
               <path class="hourglass-glass" d="M5 4 H27 C27 14 21 19.6 17.6 22.4 C17 22.9 17 23.1 17.6 23.6 C21 26.4 27 32 27 42 H5 C5 32 11 26.4 14.4 23.6 C15 23.1 15 22.9 14.4 22.4 C11 19.6 5 14 5 4 Z"/>
               <line class="hourglass-rim" x1="3.5" y1="4" x2="28.5" y2="4"/>
               <line class="hourglass-rim" x1="3.5" y1="42" x2="28.5" y2="42"/>
