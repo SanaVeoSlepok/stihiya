@@ -142,6 +142,29 @@
       animation: wordDustFadeMiss 0.32s ease-out forwards;
     }
 
+    /* Режим тепловой карты на основном тексте (включается вместе с лупой и плавно гаснет за 1с) */
+    .poem-text.heatmap-active .word {
+      color: var(--heat-color, rgba(255, 255, 255, 0.56));
+      text-shadow: var(--heat-shadow, 0 1px 8px rgba(0, 0, 0, 0.78));
+      transition: color 0.28s ease, text-shadow 0.28s ease;
+    }
+
+    .poem-text.heatmap-active .word .mask-char.masked::after {
+      color: var(--heat-color, rgba(252, 246, 186, 0.42));
+      transition: color 0.28s ease;
+    }
+
+    .poem-text.heatmap-fading .word {
+      color: rgba(255, 255, 255, 0.9);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
+      transition: color 1s ease, text-shadow 1s ease;
+    }
+
+    .poem-text.heatmap-fading .word .mask-char.masked::after {
+      color: rgba(252, 246, 186, 0.55);
+      transition: color 1s ease;
+    }
+
     @keyframes wordDustFade {
       0% {
         color: #fff08a;
@@ -426,6 +449,13 @@
       opacity: 1;
       pointer-events: auto;
       transform: translate3d(-50%, -50%, 0) scale(1);
+    }
+
+    /* Плавное 1-секундное затухание лупы (стартует через 3с бездействия) */
+    .heatmap-lens.visible.fading-out {
+      opacity: 0;
+      transform: translate3d(-50%, -50%, 0) scale(0.18);
+      transition: opacity 1s ease, transform 1s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .heatmap-lens::before {
@@ -2265,6 +2295,7 @@
     let dustAnimRaf = null;
     let dustParticles = [];
     let barFlares = [];
+    let lensFadeTimer = null;
     let lensHideTimer = null;
 
     const lensState = {
@@ -2776,8 +2807,108 @@
       }
     }
 
+    function getTextHeatRGB(lvl, kind) {
+      const stops = kind === 'miss'
+        ? [
+            { v: 0.0,  r: 238, g: 164, b: 164 },
+            { v: 0.22, r: 235, g: 142, b: 144 },
+            { v: 0.55, r: 228, g: 106, b: 114 },
+            { v: 1.0,  r: 218, g: 74,  b: 96  }
+          ]
+        : [
+            { v: 0.0,  r: 252, g: 245, b: 196 },
+            { v: 0.16, r: 252, g: 240, b: 172 },
+            { v: 0.28, r: 250, g: 218, b: 112 },
+            { v: 0.46, r: 246, g: 186, b: 68  },
+            { v: 0.70, r: 242, g: 136, b: 58  },
+            { v: 0.88, r: 234, g: 98,  b: 76  },
+            { v: 1.05, r: 204, g: 126, b: 246 }
+          ];
+      let lo = stops[0];
+      let hi = stops[stops.length - 1];
+      for (let i = 0; i < stops.length - 1; i++) {
+        if (lvl >= stops[i].v && lvl <= stops[i + 1].v) {
+          lo = stops[i];
+          hi = stops[i + 1];
+          break;
+        }
+      }
+      const t = hi.v > lo.v ? Math.max(0, Math.min(1, (lvl - lo.v) / (hi.v - lo.v))) : 1;
+      return {
+        r: Math.round(lo.r + (hi.r - lo.r) * t),
+        g: Math.round(lo.g + (hi.g - lo.g) * t),
+        b: Math.round(lo.b + (hi.b - lo.b) * t)
+      };
+    }
+
+    function applyTextHeatmap(active) {
+      if (!active) {
+        poemDisplay.classList.remove('heatmap-active', 'heatmap-fading');
+        return;
+      }
+
+      for (let i = 0; i < wordEls.length; i++) {
+        const el = wordEls[i];
+        const ok = state.wordHeat[i] || 0;
+        const miss = state.wordMissHeat[i] || 0;
+
+        if (ok <= 0.01 && miss <= 0.01) {
+          el.style.removeProperty('--heat-color');
+          el.style.removeProperty('--heat-shadow');
+          continue;
+        }
+
+        const okLvl = heatToLevel(ok);
+        const missLvl = heatToLevel(miss);
+        let rgb;
+        let glowLvl;
+
+        if (miss > 0.01 && ok <= 0.01) {
+          rgb = getTextHeatRGB(missLvl, 'miss');
+          glowLvl = missLvl;
+        } else if (ok > 0.01 && miss <= 0.01) {
+          rgb = getTextHeatRGB(okLvl, 'ok');
+          glowLvl = okLvl;
+        } else {
+          const cOk = getTextHeatRGB(okLvl, 'ok');
+          const cMiss = getTextHeatRGB(missLvl, 'miss');
+          const wMiss = Math.min(0.85, miss / (ok + miss));
+          rgb = {
+            r: Math.round(cOk.r + (cMiss.r - cOk.r) * wMiss),
+            g: Math.round(cOk.g + (cMiss.g - cOk.g) * wMiss),
+            b: Math.round(cOk.b + (cMiss.b - cOk.b) * wMiss)
+          };
+          glowLvl = Math.max(okLvl, missLvl);
+        }
+
+        const glowBlur = Math.round(7 + glowLvl * 12);
+        const glowAlpha = Math.min(0.82, 0.24 + glowLvl * 0.56);
+        el.style.setProperty('--heat-color', `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`);
+        el.style.setProperty(
+          '--heat-shadow',
+          `0 1px 8px rgba(0, 0, 0, 0.78), 0 0 ${glowBlur}px rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${glowAlpha.toFixed(2)})`
+        );
+      }
+
+      poemDisplay.classList.remove('heatmap-fading');
+      poemDisplay.classList.add('heatmap-active');
+    }
+
     function resetLensHideTimer() {
+      clearTimeout(lensFadeTimer);
       clearTimeout(lensHideTimer);
+
+      // 3 секунды держим на 100%, затем за 1 секунду плавно гасим и лупу, и тепловую карту на тексте
+      lensFadeTimer = setTimeout(() => {
+        if (!lensState.dragging && lensState.visible) {
+          heatmapLens.classList.add('fading-out');
+          if (poemDisplay.classList.contains('heatmap-active')) {
+            poemDisplay.classList.remove('heatmap-active');
+            poemDisplay.classList.add('heatmap-fading');
+          }
+        }
+      }, 3000);
+
       lensHideTimer = setTimeout(() => {
         if (!lensState.dragging) {
           hideHeatmapLens();
@@ -2786,14 +2917,16 @@
     }
 
     function hideHeatmapLens() {
+      clearTimeout(lensFadeTimer);
       clearTimeout(lensHideTimer);
       lensState.visible = false;
       lensState.dragging = false;
       lensState.pointerId = null;
       lensState.captureEl = null;
       lensState.hasDragged = false;
-      heatmapLens.classList.remove('visible');
+      heatmapLens.classList.remove('visible', 'fading-out');
       lensTether.classList.remove('active');
+      applyTextHeatmap(false);
       scheduleHeatmapRender();
     }
 
@@ -2833,6 +2966,7 @@
         tgHaptic('light');
 
         const wasHidden = !lensState.visible;
+        clearTimeout(lensFadeTimer);
         clearTimeout(lensHideTimer);
 
         // По тапу лупа НЕ прыгает под палец и НЕ скроллит текст — появляется ровно на текущей позиции точки на полоске
@@ -2854,7 +2988,10 @@
         if (wasHidden) {
           void heatmapLens.offsetWidth;
         }
+        heatmapLens.classList.remove('fading-out');
         heatmapLens.classList.add('visible');
+        // Включаем режим тепловой карты на основном тексте синхронно с лупой
+        applyTextHeatmap(true);
         scheduleHeatmapRender();
       });
 
@@ -5055,6 +5192,7 @@
       tgHaptic('medium');
       stopEcho();
       closeVoiceDock();
+      hideHeatmapLens();
       recentBuffer = [];
       missStreak = 0;
       sessionReadWords.clear();
@@ -5420,6 +5558,7 @@
         stopEcho();
       } else {
         stopVoice();
+        hideHeatmapLens();
         if (state.spokenCount >= normWords.length) {
           state.anchorStart = 0;
           state.spokenCount = 0;
