@@ -608,7 +608,7 @@
       align-items: center;
       opacity: 0;
       pointer-events: none;
-      transform: translate3d(44px, -50%, 0);
+      transform: translate3d(44px, calc(-50% - 7px), 0);
       transition: opacity 0.34s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform, opacity, left;
     }
@@ -616,7 +616,325 @@
     .tulle-hud.visible {
       opacity: 1;
       pointer-events: auto;
-      transform: translate3d(0, -50%, 0);
+      transform: translate3d(0, calc(-50% - 7px), 0);
+    }
+
+    /* Кнопка таймера «Песочные часы» над кнопкой звука + выдвижная капсула выбора минут слева */
+    .tulle-timer-unit {
+      position: relative;
+      width: 32px;
+      height: 44px;
+      margin: 0 0 14px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hourglass-btn {
+      position: relative;
+      z-index: 3;
+      width: 32px;
+      height: 44px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.14s ease, filter 0.22s ease;
+    }
+
+    .hourglass-btn:active {
+      transform: scale(0.9);
+    }
+
+    .hourglass-svg {
+      width: 32px;
+      height: 44px;
+      display: block;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.36));
+      transition: filter 0.24s ease;
+    }
+
+    .hourglass-glass {
+      fill: var(--ice-bg);
+      stroke: var(--ice-border);
+      stroke-width: 1.25;
+      transition: fill 0.24s ease, stroke 0.24s ease;
+    }
+
+    .hourglass-rim {
+      stroke: rgba(225, 240, 255, 0.52);
+      stroke-width: 1.4;
+      stroke-linecap: round;
+      transition: stroke 0.24s ease;
+    }
+
+    .hourglass-btn.running .hourglass-glass,
+    .tulle-timer-unit.menu-open .hourglass-glass {
+      fill: rgba(248, 224, 140, 0.14);
+      stroke: rgba(252, 246, 186, 0.62);
+    }
+
+    .hourglass-btn.running .hourglass-rim,
+    .tulle-timer-unit.menu-open .hourglass-rim {
+      stroke: rgba(252, 246, 186, 0.78);
+    }
+
+    .hourglass-btn.done-flash .hourglass-svg {
+      filter: drop-shadow(0 0 12px rgba(252, 232, 138, 0.85));
+    }
+
+    .hourglass-num {
+      position: absolute;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 9px;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: rgba(225, 240, 255, 0.42);
+      pointer-events: none;
+      user-select: none;
+      transition: color 0.24s ease, opacity 0.24s ease;
+    }
+
+    .hourglass-num.top {
+      top: 7px;
+    }
+
+    .hourglass-num.bottom {
+      bottom: 7px;
+    }
+
+    .hourglass-btn.running .hourglass-num {
+      color: rgba(252, 242, 202, 0.64);
+    }
+
+    .timer-menu {
+      position: absolute;
+      top: 4px;
+      right: 38px;
+      z-index: 4;
+      width: 68px;
+      padding: 6px 5px;
+      border-radius: 18px;
+      border: 1px solid var(--ice-border);
+      background: var(--ice-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--ice-shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 3px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(10px) scale(0.92);
+      transform-origin: top right;
+      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tulle-timer-unit.menu-open .timer-menu {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0) scale(1);
+    }
+
+    .timer-opt-btn {
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ice-text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+
+    .timer-opt-btn:active {
+      transform: scale(0.92);
+      background: rgba(225, 240, 255, 0.16);
+    }
+
+    .timer-opt-btn.active {
+      background: rgba(248, 224, 140, 0.2);
+      border-color: rgba(252, 246, 186, 0.68);
+      color: var(--gold-light);
+    }
+
+    .timer-stop-btn {
+      display: none;
+      height: 22px;
+      margin-top: 2px;
+      border-radius: 9999px;
+      border: 1px solid rgba(226, 141, 141, 0.35);
+      background: rgba(226, 141, 141, 0.12);
+      color: rgba(246, 186, 186, 0.9);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 10px;
+      font-weight: 400;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background 0.16s ease;
+    }
+
+    .timer-stop-btn.visible {
+      display: flex;
+    }
+
+    .timer-stop-btn:active {
+      transform: scale(0.92);
+      background: rgba(226, 141, 141, 0.24);
+    }
+
+    /* Кнопка звукового сопровождения над капсулой блюра + выдвижная капсула влево */
+    .tulle-sound-unit {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      margin: 0 0 18px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ambient-main-btn {
+      position: relative;
+      z-index: 3;
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+
+    .ambient-peek-tab {
+      position: absolute;
+      right: 17px;
+      top: 50%;
+      transform: translateY(-50%) translateX(0);
+      z-index: 1;
+      width: 24px;
+      height: 22px;
+      padding: 0 7px 0 3px;
+      border-radius: 9999px 0 0 9999px;
+      border: 1px solid var(--ice-border);
+      border-right: none;
+      background: var(--ice-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--ice-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--ice-shadow);
+      opacity: 0.92;
+      transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, color 0.16s ease;
+    }
+
+    .ambient-peek-tab:active {
+      background: rgba(225, 240, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .tulle-sound-unit.drawer-open .ambient-peek-tab {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-50%) translateX(8px);
+    }
+
+    .ambient-drawer {
+      position: absolute;
+      right: 0;
+      top: 0;
+      z-index: 2;
+      height: 30px;
+      width: 30px;
+      padding: 0 33px 0 4px;
+      border-radius: 9999px;
+      border: 1px solid var(--ice-border);
+      background: var(--ice-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--ice-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 4px;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(4px);
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tulle-sound-unit.drawer-open .ambient-drawer {
+      width: 148px;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .ambient-close-btn {
+      width: 20px;
+      height: 22px;
+      flex-shrink: 0;
+      border: none;
+      border-radius: 9999px;
+      background: transparent;
+      color: var(--ice-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.14s ease, color 0.16s ease;
+    }
+
+    .ambient-close-btn:active {
+      transform: scale(0.84);
+      color: #ffffff;
+    }
+
+    .ambient-mode-btn {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(220, 238, 255, 0.18);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ice-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .ambient-mode-btn:active {
+      transform: scale(0.86);
+    }
+
+    .ambient-mode-btn.active {
+      background: rgba(248, 224, 140, 0.24);
+      border-color: rgba(252, 246, 186, 0.78);
+      color: var(--gold-light);
+      box-shadow: 0 0 10px rgba(245, 208, 96, 0.42);
     }
 
     .tulle-slider-unit {
@@ -1689,6 +2007,74 @@
       </button>
 
       <div class="tulle-hud" id="tullePanel" data-ui="1">
+        <div class="tulle-timer-unit" id="tulleTimerUnit">
+          <div class="timer-menu" id="timerMenu">
+            <button class="timer-opt-btn" data-min="1">1 мин</button>
+            <button class="timer-opt-btn" data-min="3">3 мин</button>
+            <button class="timer-opt-btn" data-min="5">5 мин</button>
+            <button class="timer-opt-btn" data-min="10">10 мин</button>
+            <button class="timer-opt-btn" data-min="15">15 мин</button>
+            <button class="timer-opt-btn" data-min="20">20 мин</button>
+            <button class="timer-opt-btn" data-min="30">30 мин</button>
+            <button class="timer-stop-btn" id="timerStopBtn">Стоп</button>
+          </div>
+
+          <button class="hourglass-btn" id="hourglassBtn" aria-label="Таймер">
+            <svg class="hourglass-svg" viewBox="0 0 32 46" fill="none">
+              <path class="hourglass-glass" d="M5 4 H27 C27 14 21 19.6 17.6 22.4 C17 22.9 17 23.1 17.6 23.6 C21 26.4 27 32 27 42 H5 C5 32 11 26.4 14.4 23.6 C15 23.1 15 22.9 14.4 22.4 C11 19.6 5 14 5 4 Z"/>
+              <line class="hourglass-rim" x1="3.5" y1="4" x2="28.5" y2="4"/>
+              <line class="hourglass-rim" x1="3.5" y1="42" x2="28.5" y2="42"/>
+            </svg>
+            <span class="hourglass-num top" id="hourglassMin">00</span>
+            <span class="hourglass-num bottom" id="hourglassSec">00</span>
+          </button>
+        </div>
+
+        <div class="tulle-sound-unit" id="tulleSoundUnit">
+          <button class="ambient-peek-tab" id="ambientPeekTab" aria-label="Выбрать фон">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+
+          <div class="ambient-drawer" id="ambientDrawer">
+            <button class="ambient-close-btn" id="ambientCloseBtn" aria-label="Свернуть выбор звука">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+            <button class="ambient-mode-btn" data-track="white" aria-label="Белый шум" title="Белый шум">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 8c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0 3.2-1.2 4.8 0"/>
+                <path d="M3 13c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0 3.2-1.2 4.8 0"/>
+                <path d="M3 18c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0 3.2-1.2 4.8 0"/>
+              </svg>
+            </button>
+            <button class="ambient-mode-btn" data-track="focus" aria-label="Шум для концентрации" title="Шум для концентрации">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+                <circle cx="12" cy="12" r="6" stroke-opacity="0.8"/>
+                <circle cx="12" cy="12" r="9.5" stroke-opacity="0.45"/>
+              </svg>
+            </button>
+            <button class="ambient-mode-btn" data-track="melody" aria-label="Лёгкая мелодия для концентрации" title="Лёгкая мелодия">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"/>
+                <circle cx="6" cy="18" r="3"/>
+                <circle cx="18" cy="16" r="3"/>
+              </svg>
+            </button>
+          </div>
+
+          <button class="ice-btn ambient-main-btn" id="ambientMainBtn" aria-label="Звуковое сопровождение">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V6l11-2v12"/>
+              <circle cx="6.5" cy="18" r="2.5"/>
+              <circle cx="17.5" cy="16" r="2.5"/>
+            </svg>
+          </button>
+        </div>
+
         <div class="tulle-slider-unit">
           <button class="slider-end-btn" id="blurPlus">+</button>
           <div class="blur-slider-wrap">
@@ -2180,6 +2566,13 @@
       fabricId: localStorage.getItem('stihiya_fabric') || 'obsidian',
       tulleBlur: initialBlur,
       tulleMaskMode: savedMaskMode,
+      ambientTrack: localStorage.getItem('stihiya_ambient_track') || 'white',
+      ambientPlaying: false,
+      ambientDrawerOpen: false,
+      timerMenuOpen: false,
+      timerRunning: false,
+      timerSelectedMin: Number(localStorage.getItem('stihiya_timer_min')) || 0,
+      timerEndAt: 0,
       tulleRatio: 0.78,
       curtainRatio: 0.24,
       menuOpen: false,
@@ -2239,6 +2632,19 @@
     const bgFileInput = document.getElementById('bgFileInput');
     const rightControls = document.getElementById('rightControls');
     const tullePanel = document.getElementById('tullePanel');
+    const tulleTimerUnit = document.getElementById('tulleTimerUnit');
+    const hourglassBtn = document.getElementById('hourglassBtn');
+    const hourglassMinEl = document.getElementById('hourglassMin');
+    const hourglassSecEl = document.getElementById('hourglassSec');
+    const timerMenu = document.getElementById('timerMenu');
+    const timerStopBtn = document.getElementById('timerStopBtn');
+    const timerOptBtns = Array.from(document.querySelectorAll('.timer-opt-btn'));
+    const tulleSoundUnit = document.getElementById('tulleSoundUnit');
+    const ambientMainBtn = document.getElementById('ambientMainBtn');
+    const ambientPeekTab = document.getElementById('ambientPeekTab');
+    const ambientDrawer = document.getElementById('ambientDrawer');
+    const ambientCloseBtn = document.getElementById('ambientCloseBtn');
+    const ambientModeBtns = Array.from(document.querySelectorAll('.ambient-mode-btn'));
     const tulleMaskGroup = document.getElementById('tulleMaskGroup');
     const tulleCutoffBtn = document.getElementById('tulleCutoffBtn');
     const blurSlider = document.getElementById('blurSlider');
@@ -4053,6 +4459,14 @@
 
       if (state.menuOpen || state.tulleRatio < 0.33 || visibleTulleWidth < 44) {
         tullePanel.classList.remove('visible');
+        if (state.ambientDrawerOpen) {
+          state.ambientDrawerOpen = false;
+          tulleSoundUnit.classList.remove('drawer-open');
+        }
+        if (state.timerMenuOpen) {
+          state.timerMenuOpen = false;
+          tulleTimerUnit.classList.remove('menu-open');
+        }
         clearTimeout(tulleHideTimer);
         return false;
       }
@@ -4069,9 +4483,18 @@
       if (!positionTulleHUD()) return;
       tullePanel.classList.add('visible');
       clearTimeout(tulleHideTimer);
+      const delay = (state.ambientDrawerOpen || state.timerMenuOpen) ? 7000 : 4000;
       tulleHideTimer = setTimeout(() => {
         tullePanel.classList.remove('visible');
-      }, 4000);
+        if (state.ambientDrawerOpen) {
+          state.ambientDrawerOpen = false;
+          tulleSoundUnit.classList.remove('drawer-open');
+        }
+        if (state.timerMenuOpen) {
+          state.timerMenuOpen = false;
+          tulleTimerUnit.classList.remove('menu-open');
+        }
+      }, delay);
     }
 
     function triggerCurtainHUD() {
@@ -4773,6 +5196,520 @@
 
     skeletonBtn.onclick = (e) => { e.stopPropagation(); toggleTulleMaskMode('skeleton'); };
     initialsBtn.onclick = (e) => { e.stopPropagation(); toggleTulleMaskMode('initials'); };
+
+    /* ==================== ЗВУКОВОЕ СОПРОВОЖДЕНИЕ НА ТЮЛИ (WEB AUDIO, ОФЛАЙН) ==================== */
+    const AmbientSoundEngine = (() => {
+      let ctx = null;
+      let masterGain = null;
+      let currentStopFn = null;
+      let activeTrack = null;
+
+      function ensureContext() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!ctx) {
+          ctx = new AC();
+          masterGain = ctx.createGain();
+          masterGain.gain.value = 0.0001;
+          masterGain.connect(ctx.destination);
+        }
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function createSeamlessNoiseBuffer(c, seconds, mode) {
+        const len = Math.floor(c.sampleRate * seconds);
+        const buf = c.createBuffer(1, len, c.sampleRate);
+        const out = buf.getChannelData(0);
+        if (mode === 'white') {
+          // Бархатный розово-белый шум (мягкий, как ровный воздух/дождик, без рези в ушах)
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + w * 0.0555179;
+            b1 = 0.99332 * b1 + w * 0.0750759;
+            b2 = 0.96900 * b2 + w * 0.1538520;
+            b3 = 0.86650 * b3 + w * 0.3104856;
+            b4 = 0.55000 * b4 + w * 0.5329522;
+            b5 = -0.7616 * b5 - w * 0.0168980;
+            const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.095;
+            b6 = w * 0.115926;
+            out[i] = pink * 0.72 + w * 0.14;
+          }
+        } else {
+          // Глубокий тёплый коричневый шум для глубокой концентрации
+          let last = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            last = (last + 0.024 * w) / 1.024;
+            out[i] = Math.max(-1, Math.min(1, last * 3.4));
+          }
+        }
+        // Плавная склейка стыка петли, чтобы цикл был абсолютно бесшовным
+        const fade = Math.min(2048, Math.floor(len * 0.05));
+        for (let i = 0; i < fade; i++) {
+          const t = i / fade;
+          out[i] = out[i] * t + out[len - fade + i] * (1 - t);
+        }
+        return buf;
+      }
+
+      function buildTrack(trackId) {
+        const c = ensureContext();
+        if (!c || !masterGain) return null;
+
+        const trackGain = c.createGain();
+        const now = c.currentTime;
+        trackGain.gain.setValueAtTime(0.0001, now);
+        trackGain.gain.linearRampToValueAtTime(1, now + 0.38);
+        trackGain.connect(masterGain);
+
+        const nodes = [trackGain];
+        const timers = [];
+
+        if (trackId === 'white') {
+          const src = c.createBufferSource();
+          src.buffer = createSeamlessNoiseBuffer(c, 4, 'white');
+          src.loop = true;
+
+          const hp = c.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 180;
+
+          const lp = c.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 2700;
+          lp.Q.value = 0.5;
+
+          const lfo = c.createOscillator();
+          const lfoGain = c.createGain();
+          lfo.frequency.value = 0.07;
+          lfoGain.gain.value = 280;
+          lfo.connect(lfoGain);
+          lfoGain.connect(lp.frequency);
+
+          const vol = c.createGain();
+          vol.gain.value = 0.24;
+
+          src.connect(hp);
+          hp.connect(lp);
+          lp.connect(vol);
+          vol.connect(trackGain);
+
+          src.start(now);
+          lfo.start(now);
+          nodes.push(src, hp, lp, lfo, lfoGain, vol);
+        } else if (trackId === 'focus') {
+          // 1. Глубокий обволакивающий коричневый шум
+          const src = c.createBufferSource();
+          src.buffer = createSeamlessNoiseBuffer(c, 5, 'brown');
+          src.loop = true;
+
+          const lp = c.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 390;
+          lp.Q.value = 0.6;
+
+          const noiseVol = c.createGain();
+          noiseVol.gain.value = 0.36;
+
+          src.connect(lp);
+          lp.connect(noiseVol);
+          noiseVol.connect(trackGain);
+          src.start(now);
+          nodes.push(src, lp, noiseVol);
+
+          // 2. Едва слышный тёплый альфа-фон (144 Гц + 152 Гц = мягкий 8 Гц ритм концентрации)
+          const osc1 = c.createOscillator();
+          const osc2 = c.createOscillator();
+          osc1.type = 'sine';
+          osc2.type = 'sine';
+          osc1.frequency.value = 144;
+          osc2.frequency.value = 152;
+
+          const droneLp = c.createBiquadFilter();
+          droneLp.type = 'lowpass';
+          droneLp.frequency.value = 260;
+
+          const droneVol = c.createGain();
+          droneVol.gain.value = 0.042;
+
+          osc1.connect(droneLp);
+          osc2.connect(droneLp);
+          droneLp.connect(droneVol);
+          droneVol.connect(trackGain);
+
+          osc1.start(now);
+          osc2.start(now);
+          nodes.push(osc1, osc2, droneLp, droneVol);
+        } else {
+          // 3. Лёгкая генеративная мелодия для концентрации (тёплые эмбиент-аккорды + нежные ноты с эхом)
+          const delay = c.createDelay(1.0);
+          delay.delayTime.value = 0.42;
+          const fb = c.createGain();
+          fb.gain.value = 0.32;
+          const echoLp = c.createBiquadFilter();
+          echoLp.type = 'lowpass';
+          echoLp.frequency.value = 1550;
+          const wet = c.createGain();
+          wet.gain.value = 0.42;
+
+          delay.connect(echoLp);
+          echoLp.connect(fb);
+          fb.connect(delay);
+          echoLp.connect(wet);
+          wet.connect(trackGain);
+          nodes.push(delay, fb, echoLp, wet);
+
+          const chords = [
+            [130.81, 196.00, 246.94, 329.63], // Cmaj7
+            [110.00, 164.81, 220.00, 261.63], // Am7
+            [87.31, 130.81, 174.61, 220.00],  // Fmaj7
+            [98.00, 146.83, 196.00, 246.94]   // G6
+          ];
+          const melodyScale = [329.63, 392.00, 440.00, 493.88, 523.25, 587.33, 659.25];
+          let chordIdx = 0;
+          let disposed = false;
+
+          const playPadChord = () => {
+            if (disposed || !ctx) return;
+            const t0 = c.currentTime;
+            const freqs = chords[chordIdx % chords.length];
+            chordIdx++;
+
+            freqs.forEach((f) => {
+              const osc = c.createOscillator();
+              const filt = c.createBiquadFilter();
+              const env = c.createGain();
+              osc.type = 'triangle';
+              osc.frequency.value = f;
+              filt.type = 'lowpass';
+              filt.frequency.value = 640;
+
+              env.gain.setValueAtTime(0.0001, t0);
+              env.gain.linearRampToValueAtTime(0.032, t0 + 1.8);
+              env.gain.exponentialRampToValueAtTime(0.0001, t0 + 6.4);
+
+              osc.connect(filt);
+              filt.connect(env);
+              env.connect(trackGain);
+              env.connect(delay);
+
+              osc.start(t0);
+              osc.stop(t0 + 6.6);
+            });
+          };
+
+          let prevNoteIdx = 2;
+          const scheduleNote = () => {
+            if (disposed || !ctx) return;
+            const t0 = c.currentTime;
+            const step = Math.floor(Math.random() * 3) - 1;
+            prevNoteIdx = Math.max(0, Math.min(melodyScale.length - 1, prevNoteIdx + step));
+            const freq = melodyScale[prevNoteIdx];
+
+            const osc = c.createOscillator();
+            const overtone = c.createOscillator();
+            const env = c.createGain();
+            const overEnv = c.createGain();
+            const lp = c.createBiquadFilter();
+
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            overtone.type = 'sine';
+            overtone.frequency.value = freq * 2;
+
+            lp.type = 'lowpass';
+            lp.frequency.value = 1800;
+
+            env.gain.setValueAtTime(0.0001, t0);
+            env.gain.linearRampToValueAtTime(0.075, t0 + 0.045);
+            env.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.6);
+
+            overEnv.gain.setValueAtTime(0.0001, t0);
+            overEnv.gain.linearRampToValueAtTime(0.016, t0 + 0.03);
+            overEnv.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
+
+            osc.connect(lp);
+            overtone.connect(overEnv);
+            overEnv.connect(lp);
+            lp.connect(env);
+            env.connect(trackGain);
+            env.connect(delay);
+
+            osc.start(t0);
+            overtone.start(t0);
+            osc.stop(t0 + 2.75);
+            overtone.stop(t0 + 1.0);
+
+            const nextMs = 1650 + Math.round(Math.random() * 1450);
+            timers.push(setTimeout(scheduleNote, nextMs));
+          };
+
+          playPadChord();
+          const chordInterval = setInterval(playPadChord, 5400);
+          timers.push(setTimeout(scheduleNote, 650));
+
+          nodes.push({
+            _cleanup: () => {
+              disposed = true;
+              clearInterval(chordInterval);
+            }
+          });
+        }
+
+        return () => {
+          timers.forEach((t) => clearTimeout(t));
+          const tStop = c.currentTime;
+          try {
+            trackGain.gain.cancelScheduledValues(tStop);
+            trackGain.gain.setValueAtTime(Math.max(0.0001, trackGain.gain.value), tStop);
+            trackGain.gain.linearRampToValueAtTime(0.0001, tStop + 0.32);
+          } catch (_) {}
+          setTimeout(() => {
+            nodes.forEach((n) => {
+              try {
+                if (n && typeof n._cleanup === 'function') n._cleanup();
+                if (n && typeof n.stop === 'function') n.stop();
+                if (n && typeof n.disconnect === 'function') n.disconnect();
+              } catch (_) {}
+            });
+          }, 360);
+        };
+      }
+
+      function play(trackId) {
+        const c = ensureContext();
+        if (!c || !masterGain) return;
+        const now = c.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+        masterGain.gain.linearRampToValueAtTime(0.92, now + 0.32);
+
+        if (currentStopFn) {
+          currentStopFn();
+          currentStopFn = null;
+        }
+        activeTrack = trackId;
+        currentStopFn = buildTrack(trackId);
+      }
+
+      function stop() {
+        activeTrack = null;
+        if (currentStopFn) {
+          currentStopFn();
+          currentStopFn = null;
+        }
+        if (ctx && masterGain) {
+          const now = ctx.currentTime;
+          try {
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+            masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.32);
+          } catch (_) {}
+        }
+      }
+
+      return { play, stop };
+    })();
+
+    function syncAmbientUI() {
+      ambientMainBtn.classList.toggle('active', state.ambientPlaying);
+      tulleSoundUnit.classList.toggle('drawer-open', state.ambientDrawerOpen);
+      ambientModeBtns.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.track === state.ambientTrack);
+      });
+    }
+
+    function setAmbientDrawerOpen(open) {
+      state.ambientDrawerOpen = Boolean(open);
+      if (state.ambientDrawerOpen && state.timerMenuOpen) {
+        state.timerMenuOpen = false;
+        tulleTimerUnit.classList.remove('menu-open');
+      }
+      syncAmbientUI();
+      triggerTulleHUD();
+    }
+
+    ambientMainBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('selection');
+      if (state.ambientPlaying) {
+        state.ambientPlaying = false;
+        state.ambientDrawerOpen = false;
+        AmbientSoundEngine.stop();
+      } else {
+        state.ambientPlaying = true;
+        state.ambientDrawerOpen = true;
+        if (state.timerMenuOpen) {
+          state.timerMenuOpen = false;
+          tulleTimerUnit.classList.remove('menu-open');
+        }
+        AmbientSoundEngine.play(state.ambientTrack);
+      }
+      syncAmbientUI();
+      triggerTulleHUD();
+    };
+
+    ambientPeekTab.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      setAmbientDrawerOpen(true);
+    };
+
+    ambientCloseBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      setAmbientDrawerOpen(false);
+    };
+
+    ambientModeBtns.forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        tgHaptic('selection');
+        const nextTrack = btn.dataset.track || 'white';
+        state.ambientTrack = nextTrack;
+        localStorage.setItem('stihiya_ambient_track', nextTrack);
+        state.ambientPlaying = true;
+        AmbientSoundEngine.play(nextTrack);
+        syncAmbientUI();
+        triggerTulleHUD();
+      };
+    });
+
+    syncAmbientUI();
+
+    /* ==================== ТАЙМЕР «ПЕСОЧНЫЕ ЧАСЫ» НА ТЮЛИ ==================== */
+    let countdownInterval = null;
+    let timerDoneFlashTimeout = null;
+
+    function playTimerDoneChime() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const c = new AC();
+        const now = c.currentTime;
+        const notes = [523.25, 659.25];
+        notes.forEach((freq, idx) => {
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          const t0 = now + idx * 0.24;
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.linearRampToValueAtTime(0.11, t0 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.9);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + 2.0);
+        });
+        setTimeout(() => { try { c.close(); } catch (_) {} }, 2600);
+      } catch (_) {}
+    }
+
+    function pad2(n) {
+      return n < 10 ? '0' + n : String(n);
+    }
+
+    function syncTimerUI() {
+      tulleTimerUnit.classList.toggle('menu-open', state.timerMenuOpen);
+      hourglassBtn.classList.toggle('running', state.timerRunning);
+      timerStopBtn.classList.toggle('visible', state.timerRunning);
+      timerOptBtns.forEach((btn) => {
+        const m = Number(btn.dataset.min);
+        btn.classList.toggle('active', state.timerRunning && m === state.timerSelectedMin);
+      });
+
+      if (state.timerRunning && state.timerEndAt > 0) {
+        const remSec = Math.max(0, Math.ceil((state.timerEndAt - Date.now()) / 1000));
+        const mins = Math.floor(remSec / 60);
+        const secs = remSec % 60;
+        hourglassMinEl.textContent = pad2(mins);
+        hourglassSecEl.textContent = pad2(secs);
+      } else {
+        hourglassMinEl.textContent = '00';
+        hourglassSecEl.textContent = '00';
+      }
+    }
+
+    function stopCountdownTimer() {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      state.timerRunning = false;
+      state.timerEndAt = 0;
+      syncTimerUI();
+    }
+
+    function startCountdownTimer(minutes) {
+      const m = Math.max(1, Number(minutes) || 1);
+      state.timerSelectedMin = m;
+      localStorage.setItem('stihiya_timer_min', String(m));
+      state.timerRunning = true;
+      state.timerEndAt = Date.now() + m * 60 * 1000;
+      state.timerMenuOpen = false;
+      hourglassBtn.classList.remove('done-flash');
+      clearTimeout(timerDoneFlashTimeout);
+
+      if (countdownInterval) clearInterval(countdownInterval);
+      countdownInterval = setInterval(() => {
+        if (!state.timerRunning) {
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+          return;
+        }
+        const remMs = state.timerEndAt - Date.now();
+        if (remMs <= 0) {
+          stopCountdownTimer();
+          tgHaptic('medium');
+          playTimerDoneChime();
+          hourglassBtn.classList.add('done-flash');
+          triggerTulleHUD();
+          timerDoneFlashTimeout = setTimeout(() => {
+            hourglassBtn.classList.remove('done-flash');
+          }, 2600);
+          return;
+        }
+        syncTimerUI();
+      }, 250);
+
+      syncTimerUI();
+      triggerTulleHUD();
+    }
+
+    hourglassBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      state.timerMenuOpen = !state.timerMenuOpen;
+      if (state.timerMenuOpen && state.ambientDrawerOpen) {
+        state.ambientDrawerOpen = false;
+        syncAmbientUI();
+      }
+      syncTimerUI();
+      triggerTulleHUD();
+    };
+
+    timerOptBtns.forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        tgHaptic('selection');
+        startCountdownTimer(Number(btn.dataset.min));
+      };
+    });
+
+    timerStopBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      state.timerMenuOpen = false;
+      stopCountdownTimer();
+      triggerTulleHUD();
+    };
+
+    syncTimerUI();
 
     const gesture = {
       active: false,
