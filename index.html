@@ -1550,6 +1550,43 @@
       animation: micPulse 1.6s infinite ease-in-out;
     }
 
+    .mic-btn.loading {
+      border-color: rgba(252, 246, 186, 0.85);
+      color: var(--gold-light);
+      box-shadow: 0 0 20px rgba(245, 196, 56, 0.45);
+    }
+
+    .mic-btn.loading #micIcon {
+      animation: spinPulse 1.05s infinite linear;
+    }
+
+    .mic-status-pill {
+      position: absolute;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      color: var(--gold-light);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .mic-status-pill.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
     @keyframes micPulse {
       0%, 100% { box-shadow: 0 0 20px rgba(245, 196, 56, 0.75); }
       50% { box-shadow: 0 0 34px rgba(255, 228, 110, 1); }
@@ -1883,6 +1920,7 @@
     </div>
 
     <div class="mic-controls" id="micControls" data-ui="1">
+      <div class="mic-status-pill" id="micStatusPill"></div>
       <div class="swipe-track-up" id="swipeTrack">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
@@ -2151,6 +2189,7 @@
       spokenCount: 0,
       missedIndices: new Set(),
       recording: false,
+      micLoading: false,
       locked: false,
       echoPlaying: false,
       echoWaiting: false,
@@ -2209,6 +2248,7 @@
     const rightBottomControls = document.getElementById('rightBottomControls');
     const extraBtn = document.getElementById('extraBtn');
     const micControls = document.getElementById('micControls');
+    const micStatusPill = document.getElementById('micStatusPill');
     const micBtn = document.getElementById('micBtn');
     const micIcon = document.getElementById('micIcon');
     const vuRing = document.getElementById('vuRing');
@@ -4047,7 +4087,7 @@
     }
 
     function normalizeWord(s) {
-      return s.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/gi, '');
+      return s.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]/gu, '');
     }
 
     function phoneticKey(s) {
@@ -4062,6 +4102,10 @@
         .replace(/з/g, 'с')
         .replace(/ж/g, 'ш')
         .replace(/(.)\1+/g, '$1');
+    }
+
+    function consonantSkeleton(s) {
+      return phoneticKey(s).replace(/[аиуяюaeiouy]/g, '');
     }
 
     function levenshtein(a, b) {
@@ -4083,20 +4127,27 @@
       if (!target || !spoken) return false;
       if (target === spoken) return true;
       if (target.length <= 2 || spoken.length <= 2) {
-        return target === spoken || (target.length === 2 && spoken.length === 2 && phoneticKey(target) === phoneticKey(spoken));
+        if (target === spoken) return true;
+        if (target.length === 2 && spoken.length === 2 && phoneticKey(target) === phoneticKey(spoken)) return true;
+        // Короткое начало слова в потоке (например «мглу» -> «мг»)
+        if (spoken.length === 2 && target.length <= 4 && target.startsWith(spoken)) return true;
+        return false;
       }
       const minLen = Math.min(target.length, spoken.length);
       if (minLen >= 4) {
         const stemLen = Math.min(4, minLen - 1);
         if (target.slice(0, stemLen) === spoken.slice(0, stemLen)) return true;
       }
-      if (target.length >= 5 && spoken.length >= 4 && target.endsWith(spoken)) return true;
+      if (target.length >= 5 && spoken.length >= 4 && (target.endsWith(spoken) || spoken.startsWith(target))) return true;
       const pt = phoneticKey(target);
       const ps = phoneticKey(spoken);
       if (pt === ps) return true;
+      const ct = consonantSkeleton(target);
+      const cs = consonantSkeleton(spoken);
+      if (ct.length >= 3 && ct === cs) return true;
       const dist = levenshtein(pt, ps);
       const maxLen = Math.max(pt.length, ps.length);
-      return 1 - dist / maxLen >= 0.65;
+      return 1 - dist / maxLen >= 0.62;
     }
 
     function escapeHTML(ch) {
@@ -4107,8 +4158,8 @@
     }
 
     function buildWordHTML(wordText) {
-      const letterRegex = /[а-яёa-z0-9]/i;
-      const vowelRegex = /[аеёиоуыэюяaeiouy]/i;
+      const letterRegex = /[\p{L}\p{N}]/u;
+      const vowelRegex = /[аеёиоуыэюяaeiouyáéíóúàèìòùäëïöüâêîôû]/i;
       let letterPos = 0;
       let html = '';
 
@@ -4818,6 +4869,7 @@
 
     let recentBuffer = [];
     let missStreak = 0;
+    let prevUnmatchedToken = '';
 
     function findPhraseAnchor(tokens, preferLineStartsOnly = false) {
       if (tokens.length < 2 || !normWords.length) return null;
@@ -4860,12 +4912,18 @@
       let cursor = state.spokenCount;
       let needVisualSync = false;
 
-      for (const rawTok of rawTokens) {
-        const sp = normalizeWord(rawTok);
+      const cleanTokens = [];
+      for (let i = 0; i < rawTokens.length; i++) {
+        const sp = normalizeWord(rawTokens[i]);
+        if (sp) cleanTokens.push(sp);
+      }
+
+      for (let ti = 0; ti < cleanTokens.length; ti++) {
+        const sp = cleanTokens[ti];
         if (!sp || cursor >= normWords.length) continue;
 
         recentBuffer.push(sp);
-        if (recentBuffer.length > 5) recentBuffer.shift();
+        if (recentBuffer.length > 6) recentBuffer.shift();
 
         if (cursor === 0) {
           if (isWordMatch(normWords[0], sp)) {
@@ -4874,6 +4932,18 @@
             sessionReadWords.add(0);
             cursor = 1;
             missStreak = 0;
+            prevUnmatchedToken = '';
+            continue;
+          }
+          if (normWords.length >= 2 && isWordMatch(normWords[0] + normWords[1], sp)) {
+            state.anchorStart = 0;
+            state.missedIndices.delete(0);
+            state.missedIndices.delete(1);
+            sessionReadWords.add(0);
+            sessionReadWords.add(1);
+            cursor = 2;
+            missStreak = 0;
+            prevUnmatchedToken = '';
             continue;
           }
           const anchor = findPhraseAnchor(recentBuffer, false);
@@ -4883,32 +4953,91 @@
             for (let c = anchor.start; c < anchor.end; c++) sessionReadWords.add(c);
             cursor = anchor.end;
             missStreak = 0;
+            prevUnmatchedToken = '';
             needVisualSync = true;
             continue;
           }
+          prevUnmatchedToken = sp;
           continue;
         }
 
+        // 1. Прямое совпадение текущего слова (включая Кубла <-> Кугла, стране <-> стороне)
         if (isWordMatch(normWords[cursor], sp)) {
           state.missedIndices.delete(cursor);
           sessionReadWords.add(cursor);
           cursor += 1;
           missStreak = 0;
+          prevUnmatchedToken = '';
           continue;
         }
 
-        if (cursor + 1 < normWords.length && wordLines[cursor + 1] === wordLines[cursor]) {
+        // 2. Склейка 2 произнесённых слов в 1 целевое (например «к» + «сонатам» -> «ксонатам» ≈ «Ксанад»)
+        if (prevUnmatchedToken && isWordMatch(normWords[cursor], prevUnmatchedToken + sp)) {
+          state.missedIndices.delete(cursor);
+          sessionReadWords.add(cursor);
+          cursor += 1;
+          missStreak = 0;
+          prevUnmatchedToken = '';
+          continue;
+        }
+        if (ti + 1 < cleanTokens.length && isWordMatch(normWords[cursor], sp + cleanTokens[ti + 1])) {
+          state.missedIndices.delete(cursor);
+          sessionReadWords.add(cursor);
+          cursor += 1;
+          ti += 1;
+          missStreak = 0;
+          prevUnmatchedToken = '';
+          continue;
+        }
+
+        // 3. Одно произнесённое слово склеило 2 слова стиха (например «стены» -> «стен» + «и»)
+        if (
+          cursor + 1 < normWords.length &&
+          sp.length >= Math.max(normWords[cursor].length, normWords[cursor + 1].length) + 1 &&
+          !isWordMatch(normWords[cursor + 1], sp) &&
+          isWordMatch(normWords[cursor] + normWords[cursor + 1], sp)
+        ) {
+          state.missedIndices.delete(cursor);
+          state.missedIndices.delete(cursor + 1);
+          sessionReadWords.add(cursor);
+          sessionReadWords.add(cursor + 1);
+          cursor += 2;
+          missStreak = 0;
+          prevUnmatchedToken = '';
+          continue;
+        }
+
+        // 4. Пропуск 1 слова (или короткого предлога в начале/конце строки, напр. «Где» -> «Там», далее «Альф»)
+        if (cursor + 1 < normWords.length) {
           const nextWord = normWords[cursor + 1];
-          if (nextWord.length >= 4 && sp.length >= 4 && isWordMatch(nextWord, sp)) {
-            if (normWords[cursor].length >= 3) state.missedIndices.add(cursor);
+          const sameOrNextLine = wordLines[cursor + 1] - wordLines[cursor] <= 1;
+          if (sameOrNextLine && nextWord.length >= 3 && sp.length >= 3 && isWordMatch(nextWord, sp)) {
+            if (normWords[cursor].length >= 2) state.missedIndices.add(cursor);
             state.missedIndices.delete(cursor + 1);
             sessionReadWords.add(cursor + 1);
             cursor += 2;
             missStreak = 0;
+            prevUnmatchedToken = '';
             continue;
           }
         }
 
+        // 5. Пропуск 2 слов внутри текущей/соседней строки по точному совпадению длинного слова (>=5 букв)
+        if (cursor + 2 < normWords.length) {
+          const word2 = normWords[cursor + 2];
+          if (wordLines[cursor + 2] - wordLines[cursor] <= 1 && word2.length >= 5 && sp.length >= 5 && isWordMatch(word2, sp)) {
+            if (normWords[cursor].length >= 2) state.missedIndices.add(cursor);
+            if (normWords[cursor + 1].length >= 2) state.missedIndices.add(cursor + 1);
+            state.missedIndices.delete(cursor + 2);
+            sessionReadWords.add(cursor + 2);
+            cursor += 3;
+            missStreak = 0;
+            prevUnmatchedToken = '';
+            continue;
+          }
+        }
+
+        prevUnmatchedToken = sp;
         missStreak++;
         if (missStreak >= 3) {
           const jumpAnchor = findPhraseAnchor(recentBuffer, true);
@@ -4920,6 +5049,7 @@
             }
             cursor = jumpAnchor.end;
             missStreak = 0;
+            prevUnmatchedToken = '';
             needVisualSync = true;
           }
         }
@@ -4933,9 +5063,20 @@
       }
     }
 
+    function setMicStatus(text) {
+      if (!micStatusPill) return;
+      if (text) {
+        micStatusPill.textContent = text;
+        micStatusPill.classList.add('visible');
+      } else {
+        micStatusPill.classList.remove('visible');
+      }
+    }
+
     function updateVoiceUI() {
-      micBtn.classList.toggle('recording', state.recording);
-      swipeTrack.classList.toggle('visible', !isTelegramMiniApp && state.recording && !state.locked);
+      micBtn.classList.toggle('recording', state.recording && !state.micLoading);
+      micBtn.classList.toggle('loading', state.micLoading);
+      swipeTrack.classList.toggle('visible', !isTelegramMiniApp && state.recording && !state.micLoading && !state.locked);
       echoBtn.classList.toggle('active', state.echoPlaying);
       echoBtn.classList.toggle('waiting', state.echoWaiting);
       echoBtn.classList.toggle('loading', state.echoLoading);
@@ -4943,12 +5084,14 @@
       resetBtn.classList.toggle('visible', hasProgress && !state.recording && !state.echoPlaying && !state.echoLoading);
       positionCutoffBtn();
 
-      if (!state.recording) {
+      if (!state.recording || state.micLoading) {
         vuRing.style.opacity = '0';
         vuRing.style.transform = 'scale(0.95)';
       }
 
-      if (state.recording && !isTelegramMiniApp && state.locked) {
+      if (state.micLoading) {
+        micIcon.innerHTML = '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>';
+      } else if (state.recording && !isTelegramMiniApp && state.locked) {
         micIcon.innerHTML = '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
       } else {
         micIcon.innerHTML = '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>';
@@ -4963,7 +5106,341 @@
       }
     }
 
-    /* Модульный SpeechEngine: чистый тап в Telegram, передача keywords стиха в Deepgram, локальный фолбэк */
+    /* ==================== TINYASR (ON-DEVICE WASM, 75+ ЯЗЫКОВ, КЭШ В INDEXEDDB) ==================== */
+    const TINYASR_REMOTE_WEB = 'https://dkaraush.github.io/tinyasr/web/';
+    const TINYASR_REMOTE_MODELS = 'https://dkaraush.github.io/tinyasr/models/';
+
+    const TINYASR_MODELS = [
+      { file: 'en-ru-uk.tzf', langs: ['en', 'ru', 'uk'], mb: 33.4 },
+      { file: 'en-es-it-pt.tzf', langs: ['en', 'es', 'it', 'pt'], mb: 32.2 },
+      { file: 'fr-de.tzf', langs: ['fr', 'de'], mb: 32.3 },
+      { file: 'pl-cs-sk.tzf', langs: ['pl', 'cs', 'sk'], mb: 31.8 },
+      { file: 'bg-sr-hr-bs-sl-mk.tzf', langs: ['bg', 'sr', 'sr_latn', 'hr', 'bs', 'sl', 'mk'], mb: 35.8 },
+      { file: 'nl-sv-no-da-is-af.tzf', langs: ['nl', 'sv', 'no-Bokmål', 'no-Nynorsk', 'da', 'is', 'af'], mb: 36.5 },
+      { file: 'tr-az.tzf', langs: ['tr', 'az'], mb: 31.3 },
+      { file: 'kk-ky.tzf', langs: ['kk', 'ky'], mb: 36.0 },
+      { file: 'uz.tzf', langs: ['uz-Latn', 'uz-Latin-Russian', 'uz-Cyrl'], mb: 34.2 },
+      { file: 'tt-ba.tzf', langs: ['tt', 'ba'], mb: 36.0 },
+      { file: 'be.tzf', langs: ['be'], mb: 35.1 },
+      { file: 'mn.tzf', langs: ['mn'], mb: 35.0 },
+      { file: 'tg.tzf', langs: ['tg'], mb: 35.0 },
+      { file: 'tk.tzf', langs: ['tk'], mb: 35.0 },
+      { file: 'ar.tzf', langs: ['ar'], mb: 31.3 },
+      { file: 'fa.tzf', langs: ['fa'], mb: 35.8 },
+      { file: 'he.tzf', langs: ['he'], mb: 36.1 },
+      { file: 'zh.tzf', langs: ['zh-Hans', 'zh-Hant'], mb: 37.2 },
+      { file: 'ja.tzf', langs: ['ja', 'ja-Hira', 'ja-Kana'], mb: 37.0 },
+      { file: 'ko.tzf', langs: ['ko'], mb: 36.0 },
+      { file: 'vi.tzf', langs: ['vi'], mb: 35.1 },
+      { file: 'id-ms.tzf', langs: ['id', 'ms'], mb: 31.3 },
+      { file: 'hi-mr-ur.tzf', langs: ['hi', 'mr', 'ur'], mb: 31.8 },
+      { file: 'gu-bn-pa-si-or-as.tzf', langs: ['gu', 'bn', 'pa', 'si', 'or', 'as'], mb: 36.5 },
+      { file: 'ta-te-kn-ml.tzf', langs: ['ta', 'te', 'kn', 'ml'], mb: 37.0 },
+      { file: 'th-lo.tzf', langs: ['th', 'lo'], mb: 35.1 },
+      { file: 'en-km.tzf', langs: ['en', 'km'], mb: 30.1 },
+      { file: 'my.tzf', langs: ['my'], mb: 34.2 },
+      { file: 'hu-fi-et.tzf', langs: ['hu', 'fi', 'et'], mb: 36.2 },
+      { file: 'ro-sq.tzf', langs: ['ro', 'sq'], mb: 35.1 },
+      { file: 'el.tzf', langs: ['el'], mb: 34.2 },
+      { file: 'ka-hy.tzf', langs: ['ka', 'hy'], mb: 35.1 },
+      { file: 'lt-lv.tzf', langs: ['lt', 'lv'], mb: 35.1 },
+      { file: 'ku.tzf', langs: ['ku-Kurmanji', 'ku-Sorani'], mb: 35.1 },
+      { file: 'am.tzf', langs: ['am'], mb: 35.0 },
+      { file: 'yue.tzf', langs: ['yue'], mb: 37.9 },
+      { file: 'bn.tzf', langs: ['bn'], mb: 34.2 }
+    ];
+
+    function detectPoemTinyAsrConfig(text) {
+      const sample = (text || '').slice(0, 2000);
+      const count = (re) => (sample.match(re) || []).length;
+
+      let lang = null;
+
+      // 1. Уникальные письменности
+      if (count(/[\uAC00-\uD7AF]/g) >= 3) lang = 'ko';
+      else if (count(/[\u3040-\u30FF]/g) >= 2) lang = 'ja';
+      else if (count(/[\u4E00-\u9FFF]/g) >= 3) lang = 'zh-Hans';
+      else if (count(/[\u0590-\u05FF]/g) >= 3) lang = 'he';
+      else if (count(/[\u0370-\u03FF]/g) >= 3) lang = 'el';
+      else if (count(/[\u10A0-\u10FF]/g) >= 3) lang = 'ka';
+      else if (count(/[\u0530-\u058F]/g) >= 3) lang = 'hy';
+      else if (count(/[\u0E00-\u0E7F]/g) >= 3) lang = 'th';
+      else if (count(/[\u0E80-\u0EFF]/g) >= 3) lang = 'lo';
+      else if (count(/[\u1780-\u17FF]/g) >= 3) lang = 'km';
+      else if (count(/[\u1000-\u109F]/g) >= 3) lang = 'my';
+      else if (count(/[\u1200-\u137F]/g) >= 3) lang = 'am';
+      else if (count(/[\u0900-\u097F]/g) >= 3) lang = 'hi';
+      else if (count(/[\u0980-\u09FF]/g) >= 3) lang = 'bn';
+      else if (count(/[\u0A00-\u0A7F]/g) >= 3) lang = 'pa';
+      else if (count(/[\u0A80-\u0AFF]/g) >= 3) lang = 'gu';
+      else if (count(/[\u0B80-\u0BFF]/g) >= 3) lang = 'ta';
+      else if (count(/[\u0C00-\u0C7F]/g) >= 3) lang = 'te';
+      else if (count(/[\u0C80-\u0CFF]/g) >= 3) lang = 'kn';
+      else if (count(/[\u0D00-\u0D7F]/g) >= 3) lang = 'ml';
+      else if (count(/[\u0D80-\u0DFF]/g) >= 3) lang = 'si';
+      else if (count(/[\u0600-\u06FF]/g) >= 3) {
+        if (count(/[ٹڈڑےں]/g) >= 2) lang = 'ur';
+        else if (count(/[ێۆڕڵ]/g) >= 2) lang = 'ku-Sorani';
+        else if (count(/[پچژگ]/g) >= 1) lang = 'fa';
+        else lang = 'ar';
+      }
+
+      // 2. Кириллица: точное различие языков СНГ и славянских
+      if (!lang) {
+        const cyr = count(/[\u0400-\u04FF]/g);
+        const lat = count(/[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF]/g);
+        if (cyr >= lat && cyr >= 3) {
+          if (count(/[ў]/gi) >= 1) lang = 'be';
+          else if (count(/[ӣӯҳҷ]/gi) >= 1) lang = 'tg';
+          else if (count(/[әғқңөұүһҗҙҡҫ]/gi) >= 2) {
+            if (count(/[құі]/gi) >= 1) lang = 'kk';
+            else if (count(/[ҙҡҫ]/gi) >= 1) lang = 'ba';
+            else if (count(/[җ]/gi) >= 1) lang = 'tt';
+            else lang = 'kk';
+          }
+          else if (count(/[өүң]/gi) >= 2) lang = count(/[ң]/gi) >= 1 ? 'ky' : 'mn';
+          else if (count(/[їєґ]/gi) >= 1 || count(/[і]/gi) >= 1) lang = 'uk';
+          else if (count(/[ђјљњћџ]/gi) >= 1) lang = 'sr';
+          else if (count(/[ѓќѕ]/gi) >= 1) lang = 'mk';
+          else if (count(/[ъ]/gi) >= 4 && count(/[ыэё]/gi) === 0) lang = 'bg';
+          else lang = 'ru';
+        } else if (lat >= 3) {
+          // 3. Латиница: характерные диакритики и частые слова
+          const low = sample.toLowerCase();
+          if (count(/[ăâđêôơư]/gi) >= 2) lang = 'vi';
+          else if (count(/[ğış]/gi) >= 2) lang = count(/[ə]/gi) >= 1 ? 'az' : 'tr';
+          else if (count(/[ąćęłńśźż]/gi) >= 2) lang = 'pl';
+          else if (count(/[ěůř]/gi) >= 1) lang = 'cs';
+          else if (
+            count(/[ß]/gi) >= 1 ||
+            count(/[äöü]/gi) >= 2 ||
+            (count(/[äöü]/gi) >= 1 && /\b(der|die|das|und|ist|ein|eine|nicht|mit|durch|von|dem|den|sich|auf|ich|du|wir)\b/.test(low)) ||
+            (low.match(/\b(der|die|das|und|ist|ein|eine|nicht|mit|durch|von|dem|den|sich|auf|ich|wir)\b/g) || []).length >= 3
+          ) lang = 'de';
+          else if (
+            (count(/[éèêëàùçœ]/gi) >= 1 && /\b(le|la|les|des|est|que|dans|pour|avec|une|je|tu|nous|vous)\b/.test(low)) ||
+            count(/[éèêëàùçœ]/gi) >= 3
+          ) lang = 'fr';
+          else if (count(/[ñ¿¡]/gi) >= 1 || /\b(el|la|los|las|que|por|para|con|una|como|del)\b/.test(low)) lang = 'es';
+          else if (count(/[ãõç]/gi) >= 1 && /\b(não|que|uma|para|com|por|dos|das)\b/.test(low)) lang = 'pt';
+          else if (/\b(che|non|per|una|con|nel|della|sono|come)\b/.test(low)) lang = 'it';
+          else if (count(/[őű]/gi) >= 1) lang = 'hu';
+          else if (count(/[ăâîșț]/gi) >= 2) lang = 'ro';
+          else if (count(/[åäö]/gi) >= 2 && /\b(och|att|det|som|för|med|inte)\b/.test(low)) lang = 'sv';
+          else if (count(/[æøå]/gi) >= 2) lang = 'da';
+          else if (/\b(het|een|van|dat|niet|voor|met|maar)\b/.test(low)) lang = 'nl';
+          else if (count(/[āēīūķļņ]/gi) >= 2) lang = 'lv';
+          else if (count(/[ąčęėįšųūž]/gi) >= 2) lang = 'lt';
+          else if (count(/[oʻgʻ]/gi) >= 2) lang = 'uz-Latn';
+          else lang = 'en';
+        }
+      }
+
+      // Фолбэк на язык Telegram или браузера, если текст совсем короткий
+      if (!lang) {
+        const tgLang = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code;
+        const navLang = (tgLang || navigator.language || 'ru').slice(0, 2).toLowerCase();
+        lang = navLang || 'ru';
+      }
+
+      let model = TINYASR_MODELS.find(m => m.langs.includes(lang))
+        || TINYASR_MODELS.find(m => m.langs.some(l => l.split('-')[0].toLowerCase() === lang.split('-')[0].toLowerCase()))
+        || TINYASR_MODELS[0];
+
+      const exactLang = model.langs.includes(lang)
+        ? lang
+        : (model.langs.find(l => l.split('-')[0].toLowerCase() === lang.split('-')[0].toLowerCase()) || model.langs[0]);
+
+      const langsList = [exactLang];
+      if (model.langs.includes('en') && exactLang !== 'en') langsList.push('en');
+
+      return { file: model.file, lang: exactLang, langs: langsList.join(','), mb: model.mb };
+    }
+
+    const TINYASR_WORKER_SRC = `
+      let MEM = null, x = null, vad = null;
+      const models = {};
+      const BEAM = 1;
+      let S = 0;
+      const mem = () => new Uint8Array(MEM.buffer);
+      function str(p) { if (!p) return null; const m = mem(); let e = p; while (m[e]) e++; return new TextDecoder().decode(m.slice(p, e)); }
+      function put(b) { const p = x.tinyasr_alloc(b.length); mem().set(b, p); return [p, b.length]; }
+      function cstr(s) { return put(new TextEncoder().encode(s + String.fromCharCode(0))); }
+      function free([p, n]) { x.tinyasr_dealloc(p, n); }
+      function withPcm(a, f) {
+        const p = x.tinyasr_alloc(a.length * 4);
+        new Float32Array(MEM.buffer, p, a.length).set(a);
+        try { return f(p); } finally { x.tinyasr_dealloc(p, a.length * 4); }
+      }
+      function loadModel(file, buf) {
+        if (models[file]) return;
+        const a = put(new Uint8Array(buf)), v = put(vad), err = x.tinyasr_alloc(256);
+        const m = x.tinyasr_load(a[0], a[1], v[0], v[1], err, 256);
+        free(a); free(v);
+        const e = str(err); x.tinyasr_dealloc(err, 256);
+        if (!m) throw new Error(e || 'load_failed_' + file);
+        models[file] = m;
+      }
+      function stopSession() {
+        if (!S) return;
+        try {
+          const ev = JSON.parse(str(x.tinyasr_session_finish(S)) || '[]');
+          postMessage({ type: 'events', ev });
+        } catch (_) {}
+        x.tinyasr_session_free(S);
+        S = 0;
+      }
+      onmessage = (ev) => {
+        const m = ev.data;
+        try {
+          if (m.type === 'init') {
+            vad = new Uint8Array(m.vad);
+            const now = () => performance.now() / 1000;
+            x = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env: { now } }).exports;
+            MEM = x.memory;
+            postMessage({ type: 'ready' });
+          } else if (m.type === 'model') {
+            loadModel(m.file, m.buf);
+            postMessage({ type: 'loaded', file: m.file });
+          } else if (m.type === 'start') {
+            stopSession();
+            const M = models[m.file];
+            if (!M) throw new Error('model_not_loaded');
+            const l = cstr(m.langs), s0 = m.start ? cstr(m.start) : null;
+            S = x.tinyasr_session_new(M, l[0], s0 ? s0[0] : 0, x.tinyasr_clock(), BEAM, 0);
+            free(l); if (s0) free(s0);
+            postMessage({ type: 'started' });
+          } else if (m.type === 'audio') {
+            if (!S) return;
+            const raw = withPcm(m.x, p => x.tinyasr_session_push(S, p, m.x.length));
+            if (raw) {
+              const evList = JSON.parse(str(raw) || '[]');
+              if (evList.length) postMessage({ type: 'events', ev: evList });
+            }
+          } else if (m.type === 'stop') {
+            stopSession();
+            postMessage({ type: 'stopped' });
+          }
+        } catch (err) {
+          postMessage({ type: 'error', text: String(err && err.message || err) });
+        }
+      };
+    `;
+
+    const TINYASR_WORKLET_SRC = `
+      class TinyAsrResampler extends AudioWorkletProcessor {
+        constructor() { super(); this.r = sampleRate / 16000; this.t = 0; this.p = 0; this.q = 0; this.o = []; }
+        process(inputs) {
+          const c = inputs[0] && inputs[0][0];
+          if (!c) return true;
+          const r = this.r, n = c.length, x = new Float32Array(n);
+          for (let j = 0; j < n; j++) {
+            const a = j > 0 ? c[j - 1] : this.p;
+            const b = c[j];
+            const d = j + 1 < n ? c[j + 1] : c[j];
+            x[j] = r >= 2 ? (a + b + d) / 3 : b;
+          }
+          let t = this.t;
+          while (t < n - 1) {
+            const k = Math.floor(t), f = t - k, a = k < 0 ? this.q : x[k];
+            this.o.push(a + (x[k + 1] - a) * f);
+            t += r;
+          }
+          this.t = t - n;
+          this.p = c[n - 1];
+          this.q = x[n - 1];
+          if (this.o.length >= 640) {
+            const out = Float32Array.from(this.o);
+            this.o = [];
+            this.port.postMessage(out, [out.buffer]);
+          }
+          return true;
+        }
+      }
+      registerProcessor('tinyasr-resampler', TinyAsrResampler);
+    `;
+
+    function openTinyAsrCache() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('StihiyaTinyAsrCache', 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains('assets')) {
+            req.result.createObjectStore('assets');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function getCachedTinyAsset(key) {
+      try {
+        const db = await openTinyAsrCache();
+        return await new Promise((resolve) => {
+          const tx = db.transaction('assets', 'readonly');
+          const req = tx.objectStore('assets').get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) { return null; }
+    }
+
+    async function putCachedTinyAsset(key, buf) {
+      try {
+        const db = await openTinyAsrCache();
+        await new Promise((resolve) => {
+          const tx = db.transaction('assets', 'readwrite');
+          tx.objectStore('assets').put(buf, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch (_) {}
+    }
+
+    async function gunzipBuffer(buf) {
+      const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+      if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+      return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    }
+
+    async function fetchAssetWithCache(cacheKey, urls, estBytes, onProgress) {
+      const cached = await getCachedTinyAsset(cacheKey);
+      if (cached && cached.byteLength > 0) return cached.slice(0);
+
+      let res = null;
+      for (const u of urls) {
+        try {
+          const r = await fetch(u);
+          if (r.ok) { res = r; break; }
+        } catch (_) {}
+      }
+      if (!res) throw new Error('download_failed_' + cacheKey);
+
+      let rawBuf;
+      if (onProgress && res.body && typeof res.body.getReader === 'function') {
+        const total = Number(res.headers.get('content-length')) || estBytes || 1;
+        const reader = res.body.getReader();
+        const parts = [];
+        let got = 0;
+        onProgress(0);
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          parts.push(value);
+          got += value.length;
+          onProgress(Math.min(99, Math.round((got / total) * 100)));
+        }
+        rawBuf = await new Blob(parts).arrayBuffer();
+      } else {
+        rawBuf = await res.arrayBuffer();
+      }
+
+      const unpacked = await gunzipBuffer(rawBuf);
+      await putCachedTinyAsset(cacheKey, unpacked.slice(0));
+      return unpacked;
+    }
+
+    /* Модульный SpeechEngine: Deepgram (если введён ключ) -> TinyASR WASM (75+ языков офлайн, по умолчанию) -> WebSpeech фолбэк */
     const SpeechEngine = (() => {
       let activeProvider = 'none';
       let sessionToken = 0;
@@ -4974,17 +5451,25 @@
       let audioCtx = null;
       let micStream = null;
       let scriptNode = null;
+      let workletNode = null;
       let keepAliveTimer = null;
 
+      // Постоянный TinyASR воркер (живёт между сессиями, чтобы модель не перезагружалась каждый раз)
+      let tinyWorker = null;
+      let tinyReadyPromise = null;
+      const tinyModelsLoaded = {};
+      const tinyModelPromises = {};
+      let tinySessionEventsHandler = null;
+
       function setVuLevel(rms) {
-        if (!state.recording) return;
+        if (!state.recording || state.micLoading) return;
         const scale = 0.96 + Math.min(0.45, rms * 3.2);
-        vuRing.style.opacity = rms > 0.015 ? '0.85' : '0.15';
+        vuRing.style.opacity = rms > 0.012 ? '0.85' : '0.15';
         vuRing.style.transform = `scale(${scale.toFixed(2)})`;
       }
 
       function pulseVu() {
-        if (!state.recording) return;
+        if (!state.recording || state.micLoading) return;
         vuRing.style.opacity = '0.9';
         vuRing.style.transform = 'scale(1.24)';
         setTimeout(() => {
@@ -5053,7 +5538,7 @@
           if (w && w.length >= 4 && !seen.has(w)) {
             seen.add(w);
             keywords.push(`keywords=${encodeURIComponent(w + ':2')}`);
-            if (keywords.length >= 65) break;
+            if (keywords.length >= 30) break;
           }
         }
         return keywords.length ? '&' + keywords.join('&') : '';
@@ -5064,6 +5549,10 @@
         if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
         stopSilentAudioFocus();
 
+        if (workletNode) {
+          try { workletNode.port.onmessage = null; workletNode.disconnect(); } catch (_) {}
+          workletNode = null;
+        }
         if (scriptNode) {
           try { scriptNode.disconnect(); } catch (_) {}
           scriptNode = null;
@@ -5085,6 +5574,10 @@
           } catch (_) {}
           dgSocket = null;
         }
+        if (tinyWorker && activeProvider === 'tinyasr') {
+          try { tinyWorker.postMessage({ type: 'stop' }); } catch (_) {}
+          tinySessionEventsHandler = null;
+        }
         if (fallbackRec) {
           try {
             fallbackRec.onend = null;
@@ -5092,6 +5585,263 @@
             fallbackRec.stop();
           } catch (_) {}
           fallbackRec = null;
+        }
+      }
+
+      async function ensureTinyAsrBooted() {
+        if (tinyReadyPromise) return tinyReadyPromise;
+        tinyReadyPromise = (async () => {
+          // Сначала пробуем relaxed-SIMD (быстрее), иначе обычный WASM
+          let wasmBuf = null;
+          try {
+            const rel = await fetchAssetWithCache(
+              'tinyasr-relaxed.wasm',
+              ['./tinyasr/tinyasr-relaxed.wasm', TINYASR_REMOTE_WEB + 'tinyasr-relaxed.wasm'],
+              840000
+            );
+            if (WebAssembly.validate(rel)) wasmBuf = rel;
+          } catch (_) {}
+
+          if (!wasmBuf) {
+            wasmBuf = await fetchAssetWithCache(
+              'tinyasr.wasm',
+              ['./tinyasr/tinyasr.wasm', TINYASR_REMOTE_WEB + 'tinyasr.wasm'],
+              840000
+            );
+          }
+
+          const vadBuf = await fetchAssetWithCache(
+            'silero_vad.onnx',
+            ['./tinyasr/silero_vad.onnx.gz', TINYASR_REMOTE_MODELS + 'silero_vad.onnx.gz'],
+            1950000
+          );
+
+          const blobUrl = URL.createObjectURL(new Blob([TINYASR_WORKER_SRC], { type: 'text/javascript' }));
+          tinyWorker = new Worker(blobUrl);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+
+          await new Promise((resolve, reject) => {
+            const onMsg = (ev) => {
+              const m = ev.data;
+              if (m.type === 'ready') {
+                resolve();
+              } else if (m.type === 'loaded') {
+                tinyModelsLoaded[m.file] = true;
+                if (tinyModelPromises[m.file] && tinyModelPromises[m.file].resolve) {
+                  tinyModelPromises[m.file].resolve();
+                }
+              } else if (m.type === 'events') {
+                if (tinySessionEventsHandler) tinySessionEventsHandler(m.ev);
+              } else if (m.type === 'error') {
+                reject(new Error(m.text));
+                Object.values(tinyModelPromises).forEach(entry => entry.reject && entry.reject(new Error(m.text)));
+              }
+            };
+            tinyWorker.onmessage = onMsg;
+            tinyWorker.onerror = (e) => reject(new Error(e.message || 'worker_error'));
+            tinyWorker.postMessage({ type: 'init', wasm: wasmBuf, vad: vadBuf }, [wasmBuf, vadBuf]);
+          });
+        })().catch((err) => {
+          tinyReadyPromise = null;
+          if (tinyWorker) { try { tinyWorker.terminate(); } catch (_) {} tinyWorker = null; }
+          throw err;
+        });
+        return tinyReadyPromise;
+      }
+
+      async function ensureTinyAsrModel(cfg, onProgress) {
+        if (tinyModelsLoaded[cfg.file]) return;
+        if (tinyModelPromises[cfg.file]) return tinyModelPromises[cfg.file].promise;
+
+        let resFn, rejFn;
+        const promise = new Promise((res, rej) => { resFn = res; rejFn = rej; });
+        tinyModelPromises[cfg.file] = { promise, resolve: resFn, reject: rejFn };
+
+        try {
+          const buf = await fetchAssetWithCache(
+            'model_' + cfg.file,
+            ['./tinyasr/' + cfg.file + '.gz', TINYASR_REMOTE_MODELS + cfg.file + '.gz', TINYASR_REMOTE_MODELS + cfg.file],
+            cfg.mb * 1000000,
+            onProgress
+          );
+          tinyWorker.postMessage({ type: 'model', file: cfg.file, buf }, [buf]);
+          await promise;
+        } catch (err) {
+          delete tinyModelPromises[cfg.file];
+          throw err;
+        }
+      }
+
+      async function openMic16k(rawAudio, onChunk) {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: rawAudio
+            ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
+            : { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+        });
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AC();
+        if (ctx.state === 'suspended') await ctx.resume();
+
+        if (ctx.audioWorklet) {
+          const wUrl = URL.createObjectURL(new Blob([TINYASR_WORKLET_SRC], { type: 'text/javascript' }));
+          try {
+            await ctx.audioWorklet.addModule(wUrl);
+          } finally {
+            URL.revokeObjectURL(wUrl);
+          }
+          const src = ctx.createMediaStreamSource(stream);
+          const node = new AudioWorkletNode(ctx, 'tinyasr-resampler');
+          node.port.onmessage = (ev) => onChunk(ev.data);
+          src.connect(node);
+          return { stream, ctx, worklet: node, script: null };
+        } else {
+          // Фолбэк для старых браузеров без AudioWorklet
+          const src = ctx.createMediaStreamSource(stream);
+          const node = ctx.createScriptProcessor(1024, 1, 1);
+          const zeroGain = ctx.createGain();
+          zeroGain.gain.value = 0;
+          node.onaudioprocess = (e) => {
+            const input = e.inputBuffer.getChannelData(0);
+            const ratio = ctx.sampleRate / 16000;
+            const outLen = Math.max(1, Math.round(input.length / ratio));
+            const out = new Float32Array(outLen);
+            for (let i = 0; i < outLen; i++) {
+              const idx = Math.min(input.length - 1, Math.floor(i * ratio));
+              out[i] = input[idx];
+            }
+            onChunk(out);
+          };
+          src.connect(node);
+          node.connect(zeroGain);
+          zeroGain.connect(ctx.destination);
+          return { stream, ctx, worklet: null, script: node };
+        }
+      }
+
+      async function startTinyAsrProvider(myToken) {
+        activeProvider = 'tinyasr';
+        const cfg = detectPoemTinyAsrConfig(state.poem);
+        const alreadyLoaded = Boolean(tinyModelsLoaded[cfg.file] && tinyWorker);
+
+        if (!alreadyLoaded) {
+          state.micLoading = true;
+          updateVoiceUI();
+          setMicStatus(`Загрузка голоса (${cfg.lang.toUpperCase()})…`);
+        }
+
+        // Сначала запрашиваем микрофон прямо в жесте пользователя, чтобы iOS/Android Safari не заблокировал доступ
+        let rawMode = true;
+        let peak = 0;
+        let heardSamples = 0;
+        let sessionStarted = false;
+        const pendingChunks = [];
+
+        const handleAudioChunk = (chunk) => {
+          if (!state.recording || myToken !== sessionToken) return;
+          let sum = 0;
+          for (let i = 0; i < chunk.length; i += 4) {
+            const v = chunk[i];
+            sum += v * v;
+            const av = Math.abs(v);
+            if (av > peak) peak = av;
+          }
+          setVuLevel(Math.sqrt(sum / (chunk.length / 4)));
+          if (sessionStarted) {
+            heardSamples += chunk.length;
+            // Если сырой микрофон дал 2с тишины (бывает на некоторых Android/Bluetooth) — мягко переоткрываем со стандартной обработкой
+            if (heardSamples >= 32000 && peak < 0.001 && rawMode) {
+              rawMode = false;
+              heardSamples = 0;
+              if (workletNode) { try { workletNode.port.onmessage = null; workletNode.disconnect(); } catch (_) {} workletNode = null; }
+              if (scriptNode) { try { scriptNode.disconnect(); } catch (_) {} scriptNode = null; }
+              if (micStream) { try { micStream.getTracks().forEach(t => t.stop()); } catch (_) {} micStream = null; }
+              if (audioCtx) { try { audioCtx.close(); } catch (_) {} audioCtx = null; }
+              openMic16k(false, handleAudioChunk).then((m) => {
+                if (!state.recording || myToken !== sessionToken) {
+                  try { m.stream.getTracks().forEach(t => t.stop()); m.ctx.close(); } catch (_) {}
+                  return;
+                }
+                micStream = m.stream;
+                audioCtx = m.ctx;
+                workletNode = m.worklet;
+                scriptNode = m.script;
+              }).catch(() => {});
+            }
+          }
+
+          if (sessionStarted && tinyWorker) {
+            tinyWorker.postMessage({ type: 'audio', x: chunk }, [chunk.buffer]);
+          } else if (!state.micLoading && pendingChunks.length < 40) {
+            pendingChunks.push(chunk);
+          }
+        };
+
+        const mic = await openMic16k(true, handleAudioChunk);
+        if (!state.recording || myToken !== sessionToken) {
+          try { mic.stream.getTracks().forEach(t => t.stop()); mic.ctx.close(); } catch (_) {}
+          return;
+        }
+        micStream = mic.stream;
+        audioCtx = mic.ctx;
+        workletNode = mic.worklet;
+        scriptNode = mic.script;
+
+        await ensureTinyAsrBooted();
+        if (!state.recording || myToken !== sessionToken) return;
+
+        await ensureTinyAsrModel(cfg, (pct) => {
+          if (state.recording && myToken === sessionToken) {
+            setMicStatus(`${cfg.lang.toUpperCase()} · ${pct}%`);
+          }
+        });
+        if (!state.recording || myToken !== sessionToken) return;
+
+        state.micLoading = false;
+        setMicStatus('');
+        updateVoiceUI();
+
+        // Трекинг потоковых слов TinyASR: отправляем в матчер каждое новое и уточнённое слово с минимальной задержкой
+        let lastPartialNorms = [];
+        const feedDiff = (wordObjs, isFinal) => {
+          const rawList = [];
+          for (let i = 0; i < wordObjs.length; i++) {
+            const txt = (wordObjs[i] && wordObjs[i].text || '').trim();
+            if (!txt) continue;
+            const parts = txt.split(/\s+/);
+            for (let p = 0; p < parts.length; p++) {
+              if (parts[p]) rawList.push(parts[p]);
+            }
+          }
+          const norms = rawList.map(normalizeWord).filter(Boolean);
+          let common = 0;
+          while (common < lastPartialNorms.length && common < norms.length && lastPartialNorms[common] === norms[common]) {
+            common++;
+          }
+          if (common < norms.length) {
+            processSpokenTokens(norms.slice(common));
+          }
+          lastPartialNorms = isFinal ? [] : norms;
+        };
+
+        tinySessionEventsHandler = (evList) => {
+          if (!state.recording || myToken !== sessionToken) return;
+          for (let i = 0; i < evList.length; i++) {
+            const e = evList[i];
+            if (e.type === 'partial') {
+              const combined = (e.open || []).concat(e.tail || []);
+              if (combined.length) feedDiff(combined, false);
+            } else if (e.type === 'commit' || e.type === 'replace') {
+              if (e.words && e.words.length) feedDiff(e.words, true);
+              else lastPartialNorms = [];
+            }
+          }
+        };
+
+        tinyWorker.postMessage({ type: 'start', file: cfg.file, langs: cfg.langs, start: cfg.lang });
+        sessionStarted = true;
+        while (pendingChunks.length) {
+          const ch = pendingChunks.shift();
+          tinyWorker.postMessage({ type: 'audio', x: ch }, [ch.buffer]);
         }
       }
 
@@ -5103,12 +5853,16 @@
         if (!SR) { stop(); return; }
 
         activeProvider = 'webspeech';
+        state.micLoading = false;
+        setMicStatus('');
+        updateVoiceUI();
         startSilentAudioFocus();
-        let sessionConsumedCount = 0;
+        let lastNorms = [];
 
         try {
           fallbackRec = new SR();
-          fallbackRec.lang = detectPoemLang(state.poem) === 'en' ? 'en-US' : 'ru-RU';
+          const cfg = detectPoemTinyAsrConfig(state.poem);
+          fallbackRec.lang = cfg.lang === 'en' ? 'en-US' : (cfg.lang === 'ru' ? 'ru-RU' : cfg.lang);
           fallbackRec.continuous = true;
           fallbackRec.interimResults = true;
           fallbackRec.maxAlternatives = 1;
@@ -5135,11 +5889,13 @@
               const parts = alt.transcript.trim().split(/\s+/).filter(Boolean);
               fullTokens = fullTokens.concat(parts);
             }
-            if (fullTokens.length > sessionConsumedCount) {
-              const fresh = fullTokens.slice(sessionConsumedCount);
-              sessionConsumedCount = fullTokens.length;
-              processSpokenTokens(fresh);
+            const norms = fullTokens.map(normalizeWord).filter(Boolean);
+            let common = 0;
+            while (common < lastNorms.length && common < norms.length && lastNorms[common] === norms[common]) common++;
+            if (common < norms.length) {
+              processSpokenTokens(norms.slice(common));
             }
+            lastNorms = norms;
           };
 
           fallbackRec.onerror = (e) => {
@@ -5174,18 +5930,21 @@
         if (audioCtx.state === 'suspended') await audioCtx.resume();
         if (!state.recording || myToken !== sessionToken) return;
 
-        const lang = detectPoemLang(state.poem);
+        const cfg = detectPoemTinyAsrConfig(state.poem);
+        const lang = cfg.lang.split('-')[0];
         const kwParams = buildPoemKeywordsParams();
         const url = `wss://api.deepgram.com/v1/listen?model=nova-2&language=${lang}&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&punctuate=false&smart_format=false&endpointing=50${kwParams}`;
 
         dgSocket = new WebSocket(url, ['token', state.dgKey]);
         dgSocket.binaryType = 'arraybuffer';
-        let utteranceConsumed = 0;
+        let lastUtteranceNorms = [];
 
         dgSocket.onopen = () => {
           if (!state.recording || myToken !== sessionToken || !audioCtx || !micStream) return;
           const source = audioCtx.createMediaStreamSource(micStream);
           scriptNode = audioCtx.createScriptProcessor(1024, 1, 1);
+          const zeroGain = audioCtx.createGain();
+          zeroGain.gain.value = 0;
 
           scriptNode.onaudioprocess = (e) => {
             if (!state.recording || myToken !== sessionToken) return;
@@ -5201,7 +5960,8 @@
           };
 
           source.connect(scriptNode);
-          scriptNode.connect(audioCtx.destination);
+          scriptNode.connect(zeroGain);
+          zeroGain.connect(audioCtx.destination);
           keepAliveTimer = setInterval(() => {
             if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
               dgSocket.send(JSON.stringify({ type: 'KeepAlive' }));
@@ -5217,23 +5977,23 @@
             if (!alt) return;
             const transcript = (alt.transcript || '').trim();
             if (!transcript) {
-              if (data.is_final) utteranceConsumed = 0;
+              if (data.is_final) lastUtteranceNorms = [];
               return;
             }
-            const tokens = transcript.split(/\s+/).filter(Boolean);
-            if (tokens.length > utteranceConsumed) {
-              const fresh = tokens.slice(utteranceConsumed);
-              utteranceConsumed = tokens.length;
-              processSpokenTokens(fresh);
+            const norms = transcript.split(/\s+/).map(normalizeWord).filter(Boolean);
+            let common = 0;
+            while (common < lastUtteranceNorms.length && common < norms.length && lastUtteranceNorms[common] === norms[common]) common++;
+            if (common < norms.length) {
+              processSpokenTokens(norms.slice(common));
             }
-            if (data.is_final) utteranceConsumed = 0;
+            lastUtteranceNorms = data.is_final ? [] : norms;
           } catch (_) {}
         };
 
         dgSocket.onerror = () => {
           if (myToken === sessionToken && state.recording) {
             releaseAudioHardware();
-            startWebSpeechProvider(++sessionToken, null);
+            startTinyAsrProvider(++sessionToken).catch(() => startWebSpeechProvider(++sessionToken, null));
           }
         };
 
@@ -5249,30 +6009,45 @@
         const myToken = ++sessionToken;
         const hasDg = state.dgKey.length >= 16;
 
-        // Если ключа Deepgram нет — сразу запускаем локальный SpeechRecognition без лишнего getUserMedia
-        if (!hasDg) {
-          startWebSpeechProvider(myToken, null);
-          return;
+        // 1. Если пользователь явно ввёл ключ Deepgram — используем Deepgram
+        if (hasDg) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+            });
+            if (!state.recording || myToken !== sessionToken) {
+              try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+              return;
+            }
+            await startDeepgramProvider(myToken, stream);
+            return;
+          } catch (err) {
+            if (myToken !== sessionToken || !state.recording) return;
+            const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+            if (denied) { stop(); return; }
+          }
         }
 
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
-          });
-          if (!state.recording || myToken !== sessionToken) {
-            try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+        // 2. По умолчанию для всех пользователей (0 ₽, офлайн, 75+ языков) — встроенный TinyASR WASM!
+        const canTinyAsr = typeof WebAssembly !== 'undefined' && typeof Worker !== 'undefined' && typeof DecompressionStream !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+        if (canTinyAsr) {
+          try {
+            await startTinyAsrProvider(myToken);
             return;
-          }
-          await startDeepgramProvider(myToken, stream);
-        } catch (err) {
-          if (myToken !== sessionToken || !state.recording) return;
-          const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
-          if (denied) {
-            stop();
-          } else {
-            startWebSpeechProvider(myToken, null);
+          } catch (err) {
+            if (myToken !== sessionToken || !state.recording) return;
+            state.micLoading = false;
+            setMicStatus('');
+            const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+            if (denied) {
+              stop();
+              return;
+            }
           }
         }
+
+        // 3. Последний фолбэк для очень старых браузеров
+        startWebSpeechProvider(myToken, null);
       }
 
       function stop() {
@@ -5282,11 +6057,13 @@
         sessionReadWords.clear();
 
         sessionToken++;
+        releaseAudioHardware();
         activeProvider = 'none';
         state.recording = false;
+        state.micLoading = false;
         state.locked = false;
+        setMicStatus('');
         micBtn.style.transform = 'translate3d(0,0,0)';
-        releaseAudioHardware();
 
         // Подсветка обоих цветов (верная золотая и ошибочная розовая) взлетает пылью на полоску прогресса
         if (readList.length > 0 || missedList.length > 0) {
@@ -5315,6 +6092,7 @@
       hideHeatmapLens();
       recentBuffer = [];
       missStreak = 0;
+      prevUnmatchedToken = '';
       sessionReadWords.clear();
       state.recording = true;
       if (isTelegramMiniApp) state.locked = true;
@@ -5779,7 +6557,7 @@
       }
 
       try { micBtn.setPointerCapture(e.pointerId); } catch (_) {}
-      if (state.locked) { stopVoice(); return; }
+      if (state.locked || state.micLoading) { stopVoice(); return; }
       micDrag.holding = true;
       micDrag.startY = e.clientY;
       startVoice();
@@ -5806,6 +6584,12 @@
       if (!micDrag.holding) return;
       micDrag.holding = false;
       micBtn.style.transform = 'translate3d(0,0,0)';
+      // Если идёт первичная загрузка модели или диалог доступа к микрофону — не обрываем, а переводим в замок
+      if (state.micLoading) {
+        state.locked = true;
+        updateVoiceUI();
+        return;
+      }
       if (!state.locked) stopVoice();
     };
     micBtn.addEventListener('pointerup', endMicHold);
