@@ -823,27 +823,29 @@
 
     .ambient-peek-tab {
       position: absolute;
-      right: 29px;
+      right: 15px;
       top: 50%;
-      transform: translateY(-50%) translateX(0);
+      transform: translateY(-50%);
       z-index: 1;
-      width: 17px;
+      width: 31px;
       height: 22px;
-      padding: 0 2px 0 3px;
+      padding: 0 15px 0 3px;
       border-radius: 12px 0 0 12px;
       border: 1px solid rgba(215, 232, 255, 0.06);
       border-right: none;
-      background: linear-gradient(90deg, rgba(210, 230, 255, 0.10) 0%, rgba(185, 210, 242, 0.05) 70%, rgba(185, 210, 242, 0.01) 100%);
+      background: linear-gradient(90deg, rgba(210, 230, 255, 0.11) 0%, rgba(185, 210, 242, 0.06) 55%, rgba(185, 210, 242, 0.03) 100%);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
+      -webkit-mask-image: radial-gradient(circle at 100% 50%, transparent 14.5px, #000 15.2px);
+      mask-image: radial-gradient(circle at 100% 50%, transparent 14.5px, #000 15.2px);
       color: rgba(218, 234, 252, 0.64);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: inset 1px 1px 3px rgba(235, 246, 255, 0.10), inset 0 -1px 4px rgba(0, 0, 0, 0.20), -2px 3px 10px rgba(0, 0, 0, 0.16);
-      opacity: 0.92;
-      transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, color 0.16s ease;
+      box-shadow: inset 1px 1px 3px rgba(235, 246, 255, 0.10), inset 0 -1px 4px rgba(0, 0, 0, 0.20);
+      opacity: 0.94;
+      transition: opacity 0.22s ease 0.16s, background 0.16s ease, color 0.16s ease;
     }
 
     .ambient-peek-tab:active {
@@ -854,7 +856,7 @@
     .tulle-sound-unit.drawer-open .ambient-peek-tab {
       opacity: 0;
       pointer-events: none;
-      transform: translateY(-50%) translateX(8px);
+      transition: opacity 0.1s ease 0s;
     }
 
     .tulle-sound-unit.drawer-open .ambient-main-btn {
