@@ -135,6 +135,13 @@
       text-shadow: 0 0 16px rgba(255, 224, 85, 0.85);
     }
 
+    /* Опережающее «дыхание» следующего слова синхронно с громкостью голоса (0 мс задержки) */
+    .word.anticipating {
+      color: rgba(255, 232, 162, calc(0.9 + var(--v-glow, 0) * 0.1));
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78), 0 0 calc(8px + var(--v-glow, 0) * 14px) rgba(255, 214, 102, calc(var(--v-glow, 0) * 0.78));
+      transition: color 0.08s ease-out, text-shadow 0.08s ease-out;
+    }
+
     .word.dust-dissolve {
       animation: wordDustFade 0.32s ease-out forwards;
     }
@@ -4135,8 +4142,8 @@
       }
       const minLen = Math.min(target.length, spoken.length);
       if (minLen >= 4) {
-        const stemLen = Math.min(4, minLen - 1);
-        if (target.slice(0, stemLen) === spoken.slice(0, stemLen)) return true;
+        const stemLen = Math.max(4, Math.ceil(minLen * 0.72));
+        if (minLen >= stemLen && target.slice(0, stemLen) === spoken.slice(0, stemLen)) return true;
       }
       if (target.length >= 5 && spoken.length >= 4 && (target.endsWith(spoken) || spoken.startsWith(target))) return true;
       const pt = phoneticKey(target);
@@ -4316,18 +4323,68 @@
       });
     }
 
+    let anticipatingWordEl = null;
+    function clearAnticipatingWord() {
+      if (anticipatingWordEl) {
+        anticipatingWordEl.classList.remove('anticipating');
+        anticipatingWordEl.style.removeProperty('--v-glow');
+        anticipatingWordEl = null;
+      }
+    }
+
+    function updateAnticipatingGlow(rms) {
+      if (!state.recording || state.micLoading || state.menuOpen || !wordEls.length) {
+        clearAnticipatingWord();
+        return;
+      }
+      const nextIdx = state.spokenCount;
+      if (nextIdx < 0 || nextIdx >= wordEls.length) {
+        clearAnticipatingWord();
+        return;
+      }
+      const el = wordEls[nextIdx];
+      if (!el) return;
+      if (anticipatingWordEl && anticipatingWordEl !== el) {
+        clearAnticipatingWord();
+      }
+      if (rms > 0.016) {
+        const level = Math.min(1, Math.max(0.22, (rms - 0.012) * 8.5));
+        el.classList.add('anticipating');
+        el.style.setProperty('--v-glow', level.toFixed(2));
+        anticipatingWordEl = el;
+      } else if (anticipatingWordEl === el) {
+        el.style.setProperty('--v-glow', '0');
+        el.classList.remove('anticipating');
+        anticipatingWordEl = null;
+      }
+    }
+
     function updateWordHighlight() {
       const startIdx = state.anchorStart;
-      const lastSpokenIdx = state.spokenCount > startIdx
-        ? state.spokenCount - 1
-        : (startIdx > 0 ? startIdx : -1);
+      const lastSpokenIdx = state.spokenCount > 0 ? state.spokenCount - 1 : -1;
+      const useSessionSet = state.recording || sessionReadWords.size > 0 || state.missedIndices.size > 0;
+
+      if (anticipatingWordEl && anticipatingWordEl !== wordEls[state.spokenCount]) {
+        clearAnticipatingWord();
+      }
 
       wordEls.forEach((el, idx) => {
-        const inRange = idx >= startIdx && idx < lastSpokenIdx;
-        const isMissed = inRange && state.missedIndices.has(idx);
+        let isMissed = false;
+        let isPassed = false;
+        let isCurrent = false;
+        if (useSessionSet) {
+          isMissed = state.missedIndices.has(idx);
+          isCurrent = idx === lastSpokenIdx && !isMissed && sessionReadWords.has(idx);
+          isPassed = sessionReadWords.has(idx) && !isMissed && !isCurrent;
+        } else {
+          const inRange = idx >= startIdx && idx < lastSpokenIdx;
+          isMissed = inRange && state.missedIndices.has(idx);
+          isPassed = inRange && !isMissed;
+          isCurrent = idx === lastSpokenIdx && lastSpokenIdx >= startIdx;
+        }
         el.classList.toggle('missed', isMissed);
-        el.classList.toggle('passed', inRange && !isMissed);
-        el.classList.toggle('current', idx === lastSpokenIdx && lastSpokenIdx >= startIdx);
+        el.classList.toggle('passed', isPassed);
+        el.classList.toggle('current', isCurrent);
       });
 
       const hasProgress = state.spokenCount > 0 || state.anchorStart > 0;
@@ -4870,51 +4927,119 @@
     let recentBuffer = [];
     let missStreak = 0;
     let prevUnmatchedToken = '';
+    let earlyPrefixPending = null;
 
-    function findPhraseAnchor(tokens, preferLineStartsOnly = false) {
+    function getVisibleWordRange() {
+      if (!wordEls.length || !scrollContainer) return { minIdx: 0, maxIdx: Math.max(0, normWords.length - 1) };
+      const top = scrollContainer.scrollTop - 80;
+      const bottom = scrollContainer.scrollTop + (scrollContainer.clientHeight || window.innerHeight || 700) + 80;
+      let minIdx = -1;
+      let maxIdx = -1;
+      for (let i = 0; i < wordEls.length; i++) {
+        const y = wordEls[i].offsetTop;
+        if (y >= top && y <= bottom) {
+          if (minIdx === -1) minIdx = i;
+          maxIdx = i;
+        }
+      }
+      if (minIdx === -1) return { minIdx: 0, maxIdx: Math.max(0, normWords.length - 1) };
+      return { minIdx, maxIdx };
+    }
+
+    function findPhraseAnchor(tokens, preferLineStartsOnly = false, nearCursor = -1) {
       if (!tokens.length || !normWords.length) return null;
 
-      // 1. Классическая привязка по 2-3 словам в начале строки (или сразу после короткого предлога <=2 букв, напр. «В стране» -> «стране …»)
+      const vis = getVisibleWordRange();
+      const pickBest = (candidates, preferNear) => {
+        if (!candidates.length) return null;
+        if (preferNear >= 0) {
+          candidates.sort((a, b) => Math.abs(a.start - preferNear) - Math.abs(b.start - preferNear));
+          return candidates[0];
+        }
+        const visible = candidates.filter(c => c.start >= vis.minIdx && c.start <= vis.maxIdx);
+        return visible.length ? visible[0] : candidates[0];
+      };
+
+      const scanLineStarts = (seq, minB, maxB) => {
+        const len = seq.length;
+        const hits = [];
+        for (let l = 0; l < lineStarts.length; l++) {
+          const lineStart = lineStarts[l];
+          if (lineStart < minB || lineStart > maxB) continue;
+          const offsets = normWords[lineStart] && normWords[lineStart].length <= 2 ? [0, 1] : [0];
+          for (const off of offsets) {
+            const start = lineStart + off;
+            if (start + len > normWords.length) continue;
+            let matched = true;
+            for (let k = 0; k < len; k++) {
+              if (!isWordMatch(normWords[start + k], seq[k])) {
+                matched = false;
+                break;
+              }
+            }
+            if (matched) hits.push({ start: lineStart, end: start + len });
+          }
+        }
+        return hits;
+      };
+
+      const scanAnywhere = (seq, minB, maxB) => {
+        const len = seq.length;
+        const hits = [];
+        const hi = Math.min(maxB, normWords.length - len);
+        for (let i = minB; i <= hi; i++) {
+          let matched = true;
+          for (let k = 0; k < len; k++) {
+            if (!isWordMatch(normWords[i + k], seq[k])) {
+              matched = false;
+              break;
+            }
+          }
+          if (matched) hits.push({ start: i, end: i + len });
+        }
+        return hits;
+      };
+
+      // 1. Во время чтения (nearCursor >= 0):
+      //    - Приоритет A: рядом (±3 строки) можно подхватить с 2–3 слов
+      //    - Приоритет B: перепрыгнуть в ЛЮБОЕ другое четверостишие (напр. с 1-го на 3-е) — только по уверенным 3 словам подряд,
+      //      чтобы случайный повтор из 2 слов («Поток священный») никогда не утаскивал вниз!
+      if (nearCursor >= 0) {
+        const localMin = Math.max(0, nearCursor - 12);
+        const localMax = Math.min(normWords.length - 1, nearCursor + 22);
+        if (tokens.length >= 2) {
+          for (let len = Math.min(3, tokens.length); len >= 2; len--) {
+            const seq = tokens.slice(-len);
+            if (!(seq.some(w => w.length >= 4) || len >= 3)) continue;
+            const localHit = pickBest(scanLineStarts(seq, localMin, localMax), nearCursor);
+            if (localHit) return localHit;
+          }
+        }
+        if (tokens.length >= 3) {
+          const seq3 = tokens.slice(-3);
+          const distantLine = pickBest(scanLineStarts(seq3, 0, normWords.length - 1), nearCursor);
+          if (distantLine) return distantLine;
+          const distantAny = pickBest(scanAnywhere(seq3, 0, normWords.length - 1), nearCursor);
+          if (distantAny) return distantAny;
+        }
+        return null;
+      }
+
+      // 2. Старт с нуля (cursor === 0): привязка по 2–3 словам (в первую очередь на видимом экране)
       if (tokens.length >= 2) {
         for (let len = Math.min(3, tokens.length); len >= 2; len--) {
           const seq = tokens.slice(-len);
-          const hasSubstantialWord = seq.some(w => w.length >= 4) || len >= 3;
-          if (!hasSubstantialWord) continue;
-
-          for (let l = 0; l < lineStarts.length; l++) {
-            const lineStart = lineStarts[l];
-            const offsets = normWords[lineStart] && normWords[lineStart].length <= 2 ? [0, 1] : [0];
-            for (const off of offsets) {
-              const start = lineStart + off;
-              if (start + len > normWords.length) continue;
-              let matched = true;
-              for (let k = 0; k < len; k++) {
-                if (!isWordMatch(normWords[start + k], seq[k])) {
-                  matched = false;
-                  break;
-                }
-              }
-              if (matched) return { start: lineStart, end: start + len };
-            }
-          }
-
+          if (!(seq.some(w => w.length >= 4) || len >= 3)) continue;
+          const bestLine = pickBest(scanLineStarts(seq, 0, normWords.length - 1), -1);
+          if (bestLine) return bestLine;
           if (!preferLineStartsOnly && len >= 3) {
-            for (let i = 0; i <= normWords.length - len; i++) {
-              let matched = true;
-              for (let k = 0; k < len; k++) {
-                if (!isWordMatch(normWords[i + k], seq[k])) {
-                  matched = false;
-                  break;
-                }
-              }
-              if (matched) return { start: i, end: i + len };
-            }
+            const bestAny = pickBest(scanAnywhere(seq, 0, normWords.length - 1), -1);
+            if (bestAny) return bestAny;
           }
         }
       }
 
-      // 2. Если начинаем чтение с начала (cursor === 0) и прозвучало длинное редкое слово (>=7 букв, напр. «благословенной»),
-      // а первые слова строки исказились или обрезались (как «В стране Ксанад») — сразу цепляемся за эту строку!
+      // 3. Старт с нуля по уникальному длинному слову (>=7 букв, напр. «благословенной») на видимом экране
       if (!preferLineStartsOnly) {
         const lastTok = tokens[tokens.length - 1];
         if (lastTok && lastTok.length >= 7) {
@@ -4924,8 +5049,10 @@
               matches.push(i);
             }
           }
-          if (matches.length === 1) {
-            const hit = matches[0];
+          const visMatches = matches.filter(i => i >= vis.minIdx && i <= vis.maxIdx);
+          const pool = visMatches.length === 1 ? visMatches : (matches.length === 1 ? matches : []);
+          if (pool.length === 1) {
+            const hit = pool[0];
             const hitLine = wordLines[hit];
             let lineStart = hit;
             while (lineStart > 0 && wordLines[lineStart - 1] === hitLine) lineStart--;
@@ -5021,10 +5148,36 @@
           }
         }
 
-        // 1. Прямое совпадение текущего слова (включая Кубла <-> Кугла, стране <-> стороне)
-        if (isWordMatch(normWords[cursor], sp)) {
+        // Если предыдущее слово зажглось заранее по первым 3 буквам (напр. «бла» -> «благословенной»),
+        // проверяем его дописанное продолжение: если сошлось — подтверждаем золото,
+        // если оказалось совсем другим словом (напр. «благодарный») — перекрашиваем его обратно в розовый!
+        if (earlyPrefixPending && sp.length > earlyPrefixPending.prefix.length && sp.startsWith(earlyPrefixPending.prefix)) {
+          const pend = earlyPrefixPending;
+          if (pend.target.startsWith(sp)) {
+            pend.prefix = sp;
+            continue;
+          }
+          if (isWordMatch(pend.target, sp)) {
+            earlyPrefixPending = null;
+            continue;
+          }
+          // Слово договорилось и не совпало с ожидаемым — честно перекрашиваем в ошибку (розовый)
+          state.missedIndices.add(pend.wordIdx);
+          sessionReadWords.delete(pend.wordIdx);
+          earlyPrefixPending = null;
+          needVisualSync = true;
+          continue;
+        }
+        earlyPrefixPending = null;
+
+        // 1. Прямое совпадение текущего слова (включая Кубла <-> Кугла, стране <-> стороне и ранний 3-буквенный префикс)
+        const curTarget = normWords[cursor];
+        const exactMatch = isWordMatch(curTarget, sp);
+        const isEarlyPrefix = !exactMatch && sp.length >= 3 && curTarget.length >= 5 && curTarget.startsWith(sp);
+        if (exactMatch || isEarlyPrefix) {
           state.missedIndices.delete(cursor);
           sessionReadWords.add(cursor);
+          earlyPrefixPending = isEarlyPrefix ? { wordIdx: cursor, target: curTarget, prefix: sp } : null;
           cursor += 1;
           missStreak = 0;
           prevUnmatchedToken = '';
@@ -5100,7 +5253,7 @@
         prevUnmatchedToken = sp;
         missStreak++;
         if (missStreak >= 3) {
-          const jumpAnchor = findPhraseAnchor(recentBuffer, true);
+          const jumpAnchor = findPhraseAnchor(recentBuffer, true, cursor);
           if (jumpAnchor) {
             if (jumpAnchor.start < state.anchorStart) state.anchorStart = jumpAnchor.start;
             for (let c = jumpAnchor.start; c < jumpAnchor.end; c++) {
@@ -5110,6 +5263,7 @@
             cursor = jumpAnchor.end;
             missStreak = 0;
             prevUnmatchedToken = '';
+            earlyPrefixPending = null;
             needVisualSync = true;
           }
         }
@@ -5325,10 +5479,44 @@
       return { file: model.file, lang: exactLang, langs: langsList.join(','), mb: model.mb };
     }
 
+    const TINYASR_HELPER_SRC = `
+      onmessage = (ev) => {
+        const w = ev.data;
+        const e = new WebAssembly.Instance(w.mod, {
+          env: {
+            memory: w.memory,
+            now: () => performance.now() / 1000,
+            parallel_for: () => { throw new Error('nested parallel step'); }
+          }
+        }).exports;
+        e.__stack_pointer.value = w.top;
+        e.__wasm_init_tls(w.tls);
+        postMessage('up');
+        const ctl = w.ctl;
+        const runTask = e.tinyasr_web_task;
+        let seen = 0;
+        for (;;) {
+          for (let k = 0; Atomics.load(ctl, 0) === seen; k++) {
+            if (k > w.spin) Atomics.wait(ctl, 0, seen);
+          }
+          seen = Atomics.load(ctl, 0);
+          const n = ctl[1], task = ctl[4], ctx = ctl[5];
+          for (;;) {
+            const i = Atomics.add(ctl, 2, 1);
+            if (i >= n) break;
+            runTask(task, ctx, i);
+          }
+          Atomics.add(ctl, 3, 1);
+          Atomics.notify(ctl, 3);
+        }
+      };
+    `;
+
     const TINYASR_WORKER_SRC = `
-      let MEM = null, x = null, vad = null;
+      let MEM = null, x = null, vad = null, H = 0, ctl = null, runTask = null;
       const models = {};
       const BEAM = 1;
+      const SPIN = 2000;
       let S = 0;
       const mem = () => new Uint8Array(MEM.buffer);
       function str(p) { if (!p) return null; const m = mem(); let e = p; while (m[e]) e++; return new TextDecoder().decode(m.slice(p, e)); }
@@ -5340,6 +5528,69 @@
         new Float32Array(MEM.buffer, p, a.length).set(a);
         try { return f(p); } finally { x.tinyasr_dealloc(p, a.length * 4); }
       }
+      function parallel_for(n, task, ctx) {
+        ctl[1] = n; ctl[4] = task; ctl[5] = ctx;
+        Atomics.store(ctl, 2, 0); Atomics.store(ctl, 3, 0);
+        Atomics.add(ctl, 0, 1); Atomics.notify(ctl, 0);
+        for (;;) {
+          const i = Atomics.add(ctl, 2, 1);
+          if (i >= n) break;
+          runTask(task, ctx, i);
+        }
+        for (let k = 0, done; (done = Atomics.load(ctl, 3)) < H; k++) {
+          if (k > SPIN) Atomics.wait(ctl, 3, done, 1);
+        }
+      }
+      async function instantiateEngine(m) {
+        const now = () => performance.now() / 1000;
+        if (m.mt && m.threads > 1 && self.crossOriginIsolated && typeof SharedArrayBuffer === 'function') {
+          const helpers = [];
+          let src = null, timeout = null;
+          try {
+            MEM = new WebAssembly.Memory({ initial: 1024, maximum: 16384, shared: true });
+            ctl = new Int32Array(new SharedArrayBuffer(64));
+            const mod = new WebAssembly.Module(m.mt);
+            const ex = new WebAssembly.Instance(mod, { env: { memory: MEM, now, parallel_for } }).exports;
+            runTask = ex.tinyasr_web_task;
+            if (!runTask) throw new Error('not_mt_build');
+            const STACK = 1 << 20;
+            const alloc = ex.tinyasr_alloc;
+            src = URL.createObjectURL(new Blob([m.helper], { type: 'text/javascript' }));
+            await new Promise((resolve, reject) => {
+              let up = 0;
+              timeout = setTimeout(() => reject(new Error('helper_timeout')), 8000);
+              for (let k = 1; k < m.threads; k++) {
+                const w = new Worker(src);
+                helpers.push(w);
+                w.onerror = w.onmessageerror = (e) => { e.preventDefault(); reject(e); };
+                w.onmessage = () => { if (++up === m.threads - 1) resolve(); };
+                w.postMessage({
+                  mod,
+                  memory: MEM,
+                  ctl,
+                  top: alloc(STACK) + STACK,
+                  tls: alloc(ex.__tls_size.value),
+                  spin: SPIN
+                });
+              }
+            });
+            H = helpers.length;
+            for (const w of helpers) { w.onerror = w.onmessageerror = w.onmessage = null; }
+            return ex;
+          } catch (_) {
+            helpers.forEach(w => { try { w.terminate(); } catch (__) {} });
+            runTask = null;
+            H = 0;
+          } finally {
+            clearTimeout(timeout);
+            if (src) URL.revokeObjectURL(src);
+          }
+        }
+        const ex = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env: { now } }).exports;
+        MEM = ex.memory;
+        H = 0;
+        return ex;
+      }
       function loadModel(file, buf) {
         if (models[file]) return;
         const a = put(new Uint8Array(buf)), v = put(vad), err = x.tinyasr_alloc(256);
@@ -5347,6 +5598,9 @@
         free(a); free(v);
         const e = str(err); x.tinyasr_dealloc(err, 256);
         if (!m) throw new Error(e || 'load_failed_' + file);
+        if (H && x.tinyasr_set_parallel_for && x.tinyasr_web_parallel_for) {
+          x.tinyasr_set_parallel_for(m, x.tinyasr_web_parallel_for(), 0, H + 1);
+        }
         models[file] = m;
       }
       function stopSession() {
@@ -5358,15 +5612,13 @@
         x.tinyasr_session_free(S);
         S = 0;
       }
-      onmessage = (ev) => {
+      onmessage = async (ev) => {
         const m = ev.data;
         try {
           if (m.type === 'init') {
             vad = new Uint8Array(m.vad);
-            const now = () => performance.now() / 1000;
-            x = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env: { now } }).exports;
-            MEM = x.memory;
-            postMessage({ type: 'ready' });
+            x = await instantiateEngine(m);
+            postMessage({ type: 'ready', threads: H + 1 });
           } else if (m.type === 'model') {
             loadModel(m.file, m.buf);
             postMessage({ type: 'loaded', file: m.file });
@@ -5417,7 +5669,7 @@
           this.t = t - n;
           this.p = c[n - 1];
           this.q = x[n - 1];
-          if (this.o.length >= 640) {
+          if (this.o.length >= 320) {
             const out = Float32Array.from(this.o);
             this.o = [];
             this.port.postMessage(out, [out.buffer]);
@@ -5525,6 +5777,7 @@
       // Постоянный TinyASR воркер (живёт между сессиями, чтобы модель не перезагружалась каждый раз)
       let tinyWorker = null;
       let tinyReadyPromise = null;
+      let tinyThreadsActive = 1;
       const tinyModelsLoaded = {};
       const tinyModelPromises = {};
       let tinySessionEventsHandler = null;
@@ -5534,6 +5787,7 @@
         const scale = 0.96 + Math.min(0.45, rms * 3.2);
         vuRing.style.opacity = rms > 0.012 ? '0.85' : '0.15';
         vuRing.style.transform = `scale(${scale.toFixed(2)})`;
+        updateAnticipatingGlow(rms);
       }
 
       function pulseVu() {
@@ -5659,6 +5913,10 @@
       async function ensureTinyAsrBooted() {
         if (tinyReadyPromise) return tinyReadyPromise;
         tinyReadyPromise = (async () => {
+          const threads = self.crossOriginIsolated && typeof SharedArrayBuffer === 'function'
+            ? Math.min(4, navigator.hardwareConcurrency || 1)
+            : 1;
+
           // Сначала пробуем relaxed-SIMD (быстрее), иначе обычный WASM
           let wasmBuf = null;
           try {
@@ -5678,6 +5936,29 @@
             );
           }
 
+          // Если доступен SharedArrayBuffer (4 потока через sw.js) — качаем многопоточный WASM!
+          let mtBuf = null;
+          if (threads > 1) {
+            try {
+              const mtRel = await fetchAssetWithCache(
+                'tinyasr-mt-relaxed.wasm',
+                ['./tinyasr/tinyasr-mt-relaxed.wasm', TINYASR_REMOTE_WEB + 'tinyasr-mt-relaxed.wasm'],
+                890000
+              );
+              if (WebAssembly.validate(mtRel)) mtBuf = mtRel;
+            } catch (_) {}
+            if (!mtBuf) {
+              try {
+                const mtPlain = await fetchAssetWithCache(
+                  'tinyasr-mt.wasm',
+                  ['./tinyasr/tinyasr-mt.wasm', TINYASR_REMOTE_WEB + 'tinyasr-mt.wasm'],
+                  890000
+                );
+                if (WebAssembly.validate(mtPlain)) mtBuf = mtPlain;
+              } catch (_) {}
+            }
+          }
+
           const vadBuf = await fetchAssetWithCache(
             'silero_vad.onnx',
             ['./tinyasr/silero_vad.onnx.gz', TINYASR_REMOTE_MODELS + 'silero_vad.onnx.gz'],
@@ -5692,6 +5973,7 @@
             const onMsg = (ev) => {
               const m = ev.data;
               if (m.type === 'ready') {
+                tinyThreadsActive = m.threads || 1;
                 resolve();
               } else if (m.type === 'loaded') {
                 tinyModelsLoaded[m.file] = true;
@@ -5707,7 +5989,11 @@
             };
             tinyWorker.onmessage = onMsg;
             tinyWorker.onerror = (e) => reject(new Error(e.message || 'worker_error'));
-            tinyWorker.postMessage({ type: 'init', wasm: wasmBuf, vad: vadBuf }, [wasmBuf, vadBuf]);
+            const transfer = [wasmBuf, vadBuf].concat(mtBuf ? [mtBuf] : []);
+            tinyWorker.postMessage(
+              { type: 'init', wasm: wasmBuf, vad: vadBuf, mt: mtBuf, threads, helper: TINYASR_HELPER_SRC },
+              transfer
+            );
           });
         })().catch((err) => {
           tinyReadyPromise = null;
@@ -5865,7 +6151,8 @@
         if (!state.recording || myToken !== sessionToken) return;
 
         state.micLoading = false;
-        setMicStatus(`TinyASR · ${cfg.lang.toUpperCase()}`, 1800);
+        const thBadge = tinyThreadsActive > 1 ? ` · ${tinyThreadsActive}×` : '';
+        setMicStatus(`TinyASR · ${cfg.lang.toUpperCase()}${thBadge}`, 2200);
         updateVoiceUI();
 
         // Трекинг потоковых слов TinyASR: отправляем в матчер каждое новое и уточнённое слово с минимальной задержкой
@@ -6146,6 +6433,7 @@
         state.recording = false;
         state.micLoading = false;
         state.locked = false;
+        clearAnticipatingWord();
         setMicStatus('');
         micBtn.style.transform = 'translate3d(0,0,0)';
 
@@ -6177,6 +6465,7 @@
       recentBuffer = [];
       missStreak = 0;
       prevUnmatchedToken = '';
+      earlyPrefixPending = null;
       sessionReadWords.clear();
       state.recording = true;
       if (isTelegramMiniApp) state.locked = true;
@@ -6692,6 +6981,22 @@
     updateVoiceUI();
     triggerTulleHUD();
     triggerCurtainHUD();
+
+    // Подключаем sw.js (если залит рядом на GitHub Pages), чтобы включить 4 потока WebAssembly для TinyASR
+    if (!self.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in navigator) {
+      fetch('./sw.js', { method: 'HEAD' }).then((r) => {
+        if (!r.ok) return;
+        return navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+          let reloaded = false;
+          try {
+            reloaded = sessionStorage.getItem('stihiya_coi_reloaded') === '1';
+            sessionStorage.setItem('stihiya_coi_reloaded', '1');
+          } catch (_) {}
+          if (!reloaded) location.reload();
+        });
+      }).catch(() => {});
+    }
+
     setTimeout(() => SpeechEngine.prewarmIfCached(), 600);
   </script>
 </body>
