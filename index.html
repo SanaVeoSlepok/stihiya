@@ -608,6 +608,7 @@
       align-items: center;
       opacity: 0;
       pointer-events: none;
+      touch-action: none;
       transform: translate3d(44px, calc(-50% - 7px), 0);
       transition: opacity 0.34s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform, opacity, left;
@@ -1131,6 +1132,7 @@
     .fabric-panel {
       padding: 12px 9px;
       gap: 11px;
+      touch-action: none;
     }
 
     .diamond {
@@ -1248,6 +1250,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      touch-action: none;
       box-shadow: inset 0 -1px 3px rgba(235, 246, 255, 0.10);
       opacity: 0.94;
       transition: opacity 0.22s ease 0.16s, background 0.16s ease, color 0.16s ease;
@@ -1286,6 +1289,7 @@
       transform: translateX(-50%) scaleY(0.22);
       opacity: 0;
       pointer-events: none;
+      touch-action: none;
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
     }
 
@@ -1898,6 +1902,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      touch-action: none;
       box-shadow: inset 0 1px 3px rgba(235, 246, 255, 0.10);
       opacity: 0.94;
       transition: opacity 0.22s ease 0.16s, background 0.16s ease, color 0.16s ease;
@@ -1934,6 +1939,7 @@
       transform: translateX(-50%) scaleY(0.22);
       opacity: 0;
       pointer-events: none;
+      touch-action: none;
       z-index: 2;
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
     }
@@ -4717,34 +4723,43 @@
       return true;
     }
 
+    function hideTulleHUD() {
+      tullePanel.classList.remove('visible');
+      clearTimeout(tulleHideTimer);
+      if (state.ambientDrawerOpen) {
+        state.ambientDrawerOpen = false;
+        tulleSoundUnit.classList.remove('drawer-open');
+      }
+      if (state.timerMenuOpen) {
+        state.timerMenuOpen = false;
+        tulleTimerUnit.classList.remove('menu-open');
+      }
+    }
+
+    function hideCurtainHUD() {
+      fabricList.classList.remove('visible');
+      clearTimeout(curtainHideTimer);
+    }
+
     function triggerTulleHUD() {
       if (!positionTulleHUD()) return;
       tullePanel.classList.add('visible');
       clearTimeout(tulleHideTimer);
       const delay = (state.ambientDrawerOpen || state.timerMenuOpen) ? 7000 : 4000;
       tulleHideTimer = setTimeout(() => {
-        tullePanel.classList.remove('visible');
-        if (state.ambientDrawerOpen) {
-          state.ambientDrawerOpen = false;
-          tulleSoundUnit.classList.remove('drawer-open');
-        }
-        if (state.timerMenuOpen) {
-          state.timerMenuOpen = false;
-          tulleTimerUnit.classList.remove('menu-open');
-        }
+        hideTulleHUD();
       }, delay);
     }
 
     function triggerCurtainHUD() {
       if (state.menuOpen || state.curtainRatio < 0.85) {
-        fabricList.classList.remove('visible');
-        clearTimeout(curtainHideTimer);
+        hideCurtainHUD();
         return;
       }
       fabricList.classList.add('visible');
       clearTimeout(curtainHideTimer);
       curtainHideTimer = setTimeout(() => {
-        fabricList.classList.remove('visible');
+        hideCurtainHUD();
       }, 8000);
     }
 
@@ -8038,8 +8053,146 @@
     echoBtn.onclick = (e) => {
       e.stopPropagation();
       tgHaptic('light');
-      toggleEchoPlayback();
+      if (state.echoPlaying || state.echoLoading || state.echoWaiting) {
+        stopEcho();
+        closeVoiceDock();
+      } else {
+        openVoiceDock();
+        toggleEchoPlayback();
+      }
     };
+
+    /* Универсальный свайп-жест для быстрого смахивания всех выдвижных капсул, панели тюли и палитры шторы */
+    function attachDirectionalSwipe(el, opts) {
+      if (!el) return;
+      const { dir, threshold = 24, axisRatio = 1.25, guard, onSwipe } = opts;
+      let active = false;
+      let pid = null;
+      let startX = 0;
+      let startY = 0;
+      let fired = false;
+
+      el.addEventListener('pointerdown', (e) => {
+        if (guard && !guard(e)) return;
+        active = true;
+        pid = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        fired = false;
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!active || e.pointerId !== pid || fired) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+        let match = false;
+        if (dir === 'right' && dx >= threshold && absX >= absY * axisRatio) match = true;
+        else if (dir === 'left' && dx <= -threshold && absX >= absY * axisRatio) match = true;
+        else if (dir === 'down' && dy >= threshold && absY >= absX * axisRatio) match = true;
+        else if (dir === 'up' && dy <= -threshold && absY >= absX * axisRatio) match = true;
+
+        if (match) {
+          fired = true;
+          active = false;
+          el._swipeSuppressUntil = Date.now() + 340;
+          tgHaptic('light');
+          onSwipe(e);
+        }
+      });
+
+      const end = (e) => {
+        if (e.pointerId === pid) {
+          active = false;
+          pid = null;
+        }
+      };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+
+      // Гасим случайный click по кнопке внутри, если жест завершился свайпом
+      el.addEventListener('click', (e) => {
+        if (el._swipeSuppressUntil && Date.now() < el._swipeSuppressUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+    }
+
+    // 1. Нижняя левая капсула голосов (Play): вверх за хлястик -> открыть без озвучки, вниз по капсуле -> убрать
+    attachDirectionalSwipe(voicePeekTab, {
+      dir: 'up',
+      threshold: 14,
+      onSwipe: () => openVoiceDock()
+    });
+    attachDirectionalSwipe(voiceDock, {
+      dir: 'down',
+      threshold: 22,
+      guard: () => state.voiceDockOpen,
+      onSwipe: () => closeVoiceDock()
+    });
+
+    // 2. Верхняя левая капсула Творческой студии: вниз за хлястик -> открыть, вверх по капсуле -> убрать
+    attachDirectionalSwipe(studioPeekTab, {
+      dir: 'down',
+      threshold: 14,
+      onSwipe: () => openStudioDrawer()
+    });
+    attachDirectionalSwipe(studioDrawer, {
+      dir: 'up',
+      threshold: 22,
+      guard: () => state.studioDrawerOpen,
+      onSwipe: () => closeStudioDrawer()
+    });
+
+    // 3. Капсула звука на тюли: влево за хлястик -> открыть, вправо по капсуле -> свернуть
+    attachDirectionalSwipe(ambientPeekTab, {
+      dir: 'left',
+      threshold: 14,
+      onSwipe: () => setAmbientDrawerOpen(true)
+    });
+    attachDirectionalSwipe(ambientDrawer, {
+      dir: 'right',
+      threshold: 20,
+      guard: () => state.ambientDrawerOpen,
+      onSwipe: () => setAmbientDrawerOpen(false)
+    });
+
+    // 4. Меню таймера «Песочные часы» на тюли: вправо -> свернуть
+    attachDirectionalSwipe(timerMenu, {
+      dir: 'right',
+      threshold: 20,
+      guard: () => state.timerMenuOpen,
+      onSwipe: () => {
+        state.timerMenuOpen = false;
+        syncTimerUI();
+        triggerTulleHUD();
+      }
+    });
+
+    // 5. Весь блок управления на тюли (блюр + часы + звук + маски): смахнуть вправо -> сразу спрятать, не дожидаясь 4 сек
+    attachDirectionalSwipe(tullePanel, {
+      dir: 'right',
+      threshold: 28,
+      axisRatio: 1.45,
+      guard: (e) => {
+        if (!tullePanel.classList.contains('visible')) return false;
+        if (e.target.closest('#ambientDrawer') && state.ambientDrawerOpen) return false;
+        if (e.target.closest('#timerMenu') && state.timerMenuOpen) return false;
+        return true;
+      },
+      onSwipe: () => hideTulleHUD()
+    });
+
+    // 6. Палитра ткани на плотной шторе: смахнуть вправо -> сразу спрятать, не дожидаясь 8 сек
+    attachDirectionalSwipe(fabricList, {
+      dir: 'right',
+      threshold: 24,
+      axisRatio: 1.3,
+      guard: () => fabricList.classList.contains('visible'),
+      onSwipe: () => hideCurtainHUD()
+    });
 
     resetBtn.onclick = () => {
       tgHaptic('light');
