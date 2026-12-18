@@ -4872,39 +4872,68 @@
     let prevUnmatchedToken = '';
 
     function findPhraseAnchor(tokens, preferLineStartsOnly = false) {
-      if (tokens.length < 2 || !normWords.length) return null;
+      if (!tokens.length || !normWords.length) return null;
 
-      for (let len = Math.min(3, tokens.length); len >= 2; len--) {
-        const seq = tokens.slice(-len);
-        const hasSubstantialWord = seq.some(w => w.length >= 4) || len >= 3;
-        if (!hasSubstantialWord) continue;
+      // 1. Классическая привязка по 2-3 словам в начале строки (или сразу после короткого предлога <=2 букв, напр. «В стране» -> «стране …»)
+      if (tokens.length >= 2) {
+        for (let len = Math.min(3, tokens.length); len >= 2; len--) {
+          const seq = tokens.slice(-len);
+          const hasSubstantialWord = seq.some(w => w.length >= 4) || len >= 3;
+          if (!hasSubstantialWord) continue;
 
-        for (let l = 0; l < lineStarts.length; l++) {
-          const start = lineStarts[l];
-          if (start + len > normWords.length) continue;
-          let matched = true;
-          for (let k = 0; k < len; k++) {
-            if (!isWordMatch(normWords[start + k], seq[k])) {
-              matched = false;
-              break;
+          for (let l = 0; l < lineStarts.length; l++) {
+            const lineStart = lineStarts[l];
+            const offsets = normWords[lineStart] && normWords[lineStart].length <= 2 ? [0, 1] : [0];
+            for (const off of offsets) {
+              const start = lineStart + off;
+              if (start + len > normWords.length) continue;
+              let matched = true;
+              for (let k = 0; k < len; k++) {
+                if (!isWordMatch(normWords[start + k], seq[k])) {
+                  matched = false;
+                  break;
+                }
+              }
+              if (matched) return { start: lineStart, end: start + len };
             }
           }
-          if (matched) return { start, end: start + len };
-        }
 
-        if (!preferLineStartsOnly && len >= 3) {
-          for (let i = 0; i <= normWords.length - len; i++) {
-            let matched = true;
-            for (let k = 0; k < len; k++) {
-              if (!isWordMatch(normWords[i + k], seq[k])) {
-                matched = false;
-                break;
+          if (!preferLineStartsOnly && len >= 3) {
+            for (let i = 0; i <= normWords.length - len; i++) {
+              let matched = true;
+              for (let k = 0; k < len; k++) {
+                if (!isWordMatch(normWords[i + k], seq[k])) {
+                  matched = false;
+                  break;
+                }
               }
+              if (matched) return { start: i, end: i + len };
             }
-            if (matched) return { start: i, end: i + len };
           }
         }
       }
+
+      // 2. Если начинаем чтение с начала (cursor === 0) и прозвучало длинное редкое слово (>=7 букв, напр. «благословенной»),
+      // а первые слова строки исказились или обрезались (как «В стране Ксанад») — сразу цепляемся за эту строку!
+      if (!preferLineStartsOnly) {
+        const lastTok = tokens[tokens.length - 1];
+        if (lastTok && lastTok.length >= 7) {
+          const matches = [];
+          for (let i = 0; i < normWords.length; i++) {
+            if (normWords[i].length >= 7 && isWordMatch(normWords[i], lastTok)) {
+              matches.push(i);
+            }
+          }
+          if (matches.length === 1) {
+            const hit = matches[0];
+            const hitLine = wordLines[hit];
+            let lineStart = hit;
+            while (lineStart > 0 && wordLines[lineStart - 1] === hitLine) lineStart--;
+            return { start: lineStart, end: hit + 1 };
+          }
+        }
+      }
+
       return null;
     }
 
@@ -4926,22 +4955,27 @@
         if (recentBuffer.length > 6) recentBuffer.shift();
 
         if (cursor === 0) {
-          if (isWordMatch(normWords[0], sp)) {
-            state.anchorStart = 0;
-            state.missedIndices.delete(0);
-            sessionReadWords.add(0);
-            cursor = 1;
-            missStreak = 0;
-            prevUnmatchedToken = '';
-            continue;
-          }
-          if (normWords.length >= 2 && isWordMatch(normWords[0] + normWords[1], sp)) {
+          if (
+            normWords.length >= 2 &&
+            sp.length >= normWords[0].length + Math.min(2, normWords[1].length) &&
+            !isWordMatch(normWords[1], sp) &&
+            isWordMatch(normWords[0] + normWords[1], sp)
+          ) {
             state.anchorStart = 0;
             state.missedIndices.delete(0);
             state.missedIndices.delete(1);
             sessionReadWords.add(0);
             sessionReadWords.add(1);
             cursor = 2;
+            missStreak = 0;
+            prevUnmatchedToken = '';
+            continue;
+          }
+          if (isWordMatch(normWords[0], sp)) {
+            state.anchorStart = 0;
+            state.missedIndices.delete(0);
+            sessionReadWords.add(0);
+            cursor = 1;
             missStreak = 0;
             prevUnmatchedToken = '';
             continue;
@@ -4959,6 +4993,32 @@
           }
           prevUnmatchedToken = sp;
           continue;
+        }
+
+        // 0. Одно произнесённое слово склеило 2 слова стиха (например «Кублахан» -> «Кубла» + «Хан», «стены» -> «стен» + «и»)
+        if (cursor + 1 < normWords.length) {
+          const w0 = normWords[cursor];
+          const w1 = normWords[cursor + 1];
+          const merged = w0 + w1;
+          if (
+            sp.length >= Math.max(w0.length, w1.length) + 1 &&
+            !isWordMatch(w1, sp) &&
+            isWordMatch(merged, sp)
+          ) {
+            const pSp = phoneticKey(sp);
+            const distMerged = levenshtein(phoneticKey(merged), pSp);
+            const distSingle = levenshtein(phoneticKey(w0), pSp);
+            if (distMerged < distSingle) {
+              state.missedIndices.delete(cursor);
+              state.missedIndices.delete(cursor + 1);
+              sessionReadWords.add(cursor);
+              sessionReadWords.add(cursor + 1);
+              cursor += 2;
+              missStreak = 0;
+              prevUnmatchedToken = '';
+              continue;
+            }
+          }
         }
 
         // 1. Прямое совпадение текущего слова (включая Кубла <-> Кугла, стране <-> стороне)
@@ -4990,7 +5050,7 @@
           continue;
         }
 
-        // 3. Одно произнесённое слово склеило 2 слова стиха (например «стены» -> «стен» + «и»)
+        // 3. Дополнительная проверка склейки 2 слов стиха (если 1-в-1 не сработало, например «стены» vs «стен» + «и»)
         if (
           cursor + 1 < normWords.length &&
           sp.length >= Math.max(normWords[cursor].length, normWords[cursor + 1].length) + 1 &&
@@ -5063,11 +5123,19 @@
       }
     }
 
-    function setMicStatus(text) {
+    let micStatusTimer = null;
+    function setMicStatus(text, autoHideMs = 0) {
       if (!micStatusPill) return;
+      if (micStatusTimer) { clearTimeout(micStatusTimer); micStatusTimer = null; }
       if (text) {
         micStatusPill.textContent = text;
         micStatusPill.classList.add('visible');
+        if (autoHideMs > 0) {
+          micStatusTimer = setTimeout(() => {
+            micStatusPill.classList.remove('visible');
+            micStatusTimer = null;
+          }, autoHideMs);
+        }
       } else {
         micStatusPill.classList.remove('visible');
       }
@@ -5729,8 +5797,8 @@
           setMicStatus(`Загрузка голоса (${cfg.lang.toUpperCase()})…`);
         }
 
-        // Сначала запрашиваем микрофон прямо в жесте пользователя, чтобы iOS/Android Safari не заблокировал доступ
-        let rawMode = true;
+        // Сначала запрашиваем микрофон со стандартной обработкой браузера (мгновенно даёт чистый сигнал на Android/iOS/Bluetooth)
+        let rawMode = false;
         let peak = 0;
         let heardSamples = 0;
         let sessionStarted = false;
@@ -5748,15 +5816,15 @@
           setVuLevel(Math.sqrt(sum / (chunk.length / 4)));
           if (sessionStarted) {
             heardSamples += chunk.length;
-            // Если сырой микрофон дал 2с тишины (бывает на некоторых Android/Bluetooth) — мягко переоткрываем со стандартной обработкой
-            if (heardSamples >= 32000 && peak < 0.001 && rawMode) {
-              rawMode = false;
+            // Если стандартный режим дал 2с полной тишины — переоткрываем в сыром режиме
+            if (heardSamples >= 32000 && peak < 0.001 && !rawMode) {
+              rawMode = true;
               heardSamples = 0;
               if (workletNode) { try { workletNode.port.onmessage = null; workletNode.disconnect(); } catch (_) {} workletNode = null; }
               if (scriptNode) { try { scriptNode.disconnect(); } catch (_) {} scriptNode = null; }
               if (micStream) { try { micStream.getTracks().forEach(t => t.stop()); } catch (_) {} micStream = null; }
               if (audioCtx) { try { audioCtx.close(); } catch (_) {} audioCtx = null; }
-              openMic16k(false, handleAudioChunk).then((m) => {
+              openMic16k(true, handleAudioChunk).then((m) => {
                 if (!state.recording || myToken !== sessionToken) {
                   try { m.stream.getTracks().forEach(t => t.stop()); m.ctx.close(); } catch (_) {}
                   return;
@@ -5776,7 +5844,7 @@
           }
         };
 
-        const mic = await openMic16k(true, handleAudioChunk);
+        const mic = await openMic16k(false, handleAudioChunk);
         if (!state.recording || myToken !== sessionToken) {
           try { mic.stream.getTracks().forEach(t => t.stop()); mic.ctx.close(); } catch (_) {}
           return;
@@ -5797,7 +5865,7 @@
         if (!state.recording || myToken !== sessionToken) return;
 
         state.micLoading = false;
-        setMicStatus('');
+        setMicStatus(`TinyASR · ${cfg.lang.toUpperCase()}`, 1800);
         updateVoiceUI();
 
         // Трекинг потоковых слов TinyASR: отправляем в матчер каждое новое и уточнённое слово с минимальной задержкой
@@ -5854,7 +5922,8 @@
 
         activeProvider = 'webspeech';
         state.micLoading = false;
-        setMicStatus('');
+        const cfgWs = detectPoemTinyAsrConfig(state.poem);
+        setMicStatus(`Браузер · ${cfgWs.lang.toUpperCase()}`, 1800);
         updateVoiceUI();
         startSilentAudioFocus();
         let lastNorms = [];
@@ -6036,18 +6105,33 @@
             return;
           } catch (err) {
             if (myToken !== sessionToken || !state.recording) return;
+            releaseAudioHardware();
             state.micLoading = false;
-            setMicStatus('');
             const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
             if (denied) {
+              setMicStatus('');
               stop();
               return;
             }
+            console.warn('TinyASR fallback:', err);
           }
         }
 
         // 3. Последний фолбэк для очень старых браузеров
         startWebSpeechProvider(myToken, null);
+      }
+
+      // Фоновый предпрогрев TinyASR (ТОЛЬКО если модель уже лежит в IndexedDB — ничего не качает из сети)
+      async function prewarmIfCached() {
+        try {
+          if (typeof WebAssembly === 'undefined' || typeof Worker === 'undefined' || typeof DecompressionStream === 'undefined') return;
+          const cfg = detectPoemTinyAsrConfig(state.poem);
+          const hasModel = await getCachedTinyAsset('model_' + cfg.file);
+          const hasVad = await getCachedTinyAsset('silero_vad.onnx');
+          if (!hasModel || !hasVad) return;
+          await ensureTinyAsrBooted();
+          await ensureTinyAsrModel(cfg);
+        } catch (_) {}
       }
 
       function stop() {
@@ -6077,7 +6161,7 @@
         updateVoiceUI();
       }
 
-      return { start, stop };
+      return { start, stop, prewarmIfCached };
     })();
 
     function stopVoice() {
@@ -6608,6 +6692,7 @@
     updateVoiceUI();
     triggerTulleHUD();
     triggerCurtainHUD();
+    setTimeout(() => SpeechEngine.prewarmIfCached(), 600);
   </script>
 </body>
 </html>
