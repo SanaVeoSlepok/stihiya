@@ -451,11 +451,16 @@
       transform: translate3d(-50%, -50%, 0) scale(1);
     }
 
-    /* Плавное 1-секундное затухание лупы (стартует через 3с бездействия) */
+    /* Плавное 1-секундное затухание лупы (стартует через 3с бездействия или сразу при тапе по экрану) */
     .heatmap-lens.visible.fading-out {
       opacity: 0;
       transform: translate3d(-50%, -50%, 0) scale(0.18);
       transition: opacity 1s ease, transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Плавный перелёт лупы при двойном тапе по полоске */
+    .heatmap-lens.jumping {
+      transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .heatmap-lens::before {
@@ -2307,7 +2312,11 @@
       startPos: 0,
       startClientX: 0,
       hasDragged: false,
-      lastHapticLine: -1
+      lastHapticLine: -1,
+      lastBarTapX: -9999,
+      lastBarTapTime: 0,
+      jumpingUntil: 0,
+      jumpClassTimer: null
     };
 
     function getHeatStorageKey() {
@@ -2894,37 +2903,46 @@
       poemDisplay.classList.add('heatmap-active');
     }
 
+    function startLensFadeOut() {
+      if (!lensState.visible || lensState.dragging) return;
+      if (heatmapLens.classList.contains('fading-out')) return;
+      clearTimeout(lensFadeTimer);
+      clearTimeout(lensHideTimer);
+
+      heatmapLens.classList.add('fading-out');
+      if (poemDisplay.classList.contains('heatmap-active')) {
+        poemDisplay.classList.remove('heatmap-active');
+        poemDisplay.classList.add('heatmap-fading');
+      }
+
+      lensHideTimer = setTimeout(() => {
+        if (!lensState.dragging) {
+          hideHeatmapLens();
+        }
+      }, 1000);
+    }
+
     function resetLensHideTimer() {
       clearTimeout(lensFadeTimer);
       clearTimeout(lensHideTimer);
 
       // 3 секунды держим на 100%, затем за 1 секунду плавно гасим и лупу, и тепловую карту на тексте
       lensFadeTimer = setTimeout(() => {
-        if (!lensState.dragging && lensState.visible) {
-          heatmapLens.classList.add('fading-out');
-          if (poemDisplay.classList.contains('heatmap-active')) {
-            poemDisplay.classList.remove('heatmap-active');
-            poemDisplay.classList.add('heatmap-fading');
-          }
-        }
+        startLensFadeOut();
       }, 3000);
-
-      lensHideTimer = setTimeout(() => {
-        if (!lensState.dragging) {
-          hideHeatmapLens();
-        }
-      }, 4000);
     }
 
     function hideHeatmapLens() {
       clearTimeout(lensFadeTimer);
       clearTimeout(lensHideTimer);
+      clearTimeout(lensState.jumpClassTimer);
       lensState.visible = false;
       lensState.dragging = false;
       lensState.pointerId = null;
       lensState.captureEl = null;
       lensState.hasDragged = false;
-      heatmapLens.classList.remove('visible', 'fading-out');
+      lensState.lastBarTapTime = 0;
+      heatmapLens.classList.remove('visible', 'fading-out', 'jumping');
       lensTether.classList.remove('active');
       applyTextHeatmap(false);
       scheduleHeatmapRender();
@@ -2963,14 +2981,46 @@
         if (state.menuOpen) return;
         e.stopPropagation();
         e.preventDefault();
-        tgHaptic('light');
 
+        const now = performance.now();
         const wasHidden = !lensState.visible;
         clearTimeout(lensFadeTimer);
         clearTimeout(lensHideTimer);
 
-        // По тапу лупа НЕ прыгает под палец и НЕ скроллит текст — появляется ровно на текущей позиции точки на полоске
-        const curP = wasHidden ? getScrollFraction() : lensState.pos;
+        const rect = heatmapBarWrap.getBoundingClientRect();
+        const padX = HEATMAP_PAD_X;
+        const trackW = Math.max(10, rect.width - padX * 2);
+        const tapP = Math.max(0, Math.min(1, (e.clientX - (rect.left + padX)) / trackW));
+
+        // Проверка двойного тапа примерно в том же месте полоски -> быстрый прыжок лупы и скролл туда
+        const isSecondTapSameSpot = (
+          targetEl === heatmapBarWrap &&
+          !wasHidden &&
+          Math.abs(e.clientX - lensState.lastBarTapX) <= 34 &&
+          (now - lensState.lastBarTapTime) <= 3200
+        );
+
+        let curP = wasHidden ? getScrollFraction() : lensState.pos;
+
+        if (isSecondTapSameSpot) {
+          tgHaptic('medium');
+          curP = tapP;
+          lensState.lastBarTapTime = 0;
+          lensState.jumpingUntil = now + 450;
+
+          clearTimeout(lensState.jumpClassTimer);
+          heatmapLens.classList.add('jumping');
+          lensState.jumpClassTimer = setTimeout(() => {
+            heatmapLens.classList.remove('jumping');
+          }, 280);
+
+          const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+          scrollContainer.scrollTo({ top: curP * maxScroll, behavior: 'smooth' });
+        } else {
+          tgHaptic('light');
+          heatmapLens.classList.remove('jumping');
+        }
+
         lensState.visible = true;
         lensState.dragging = true;
         lensState.pointerId = e.pointerId;
@@ -3007,6 +3057,8 @@
         if (!lensState.hasDragged) {
           if (Math.abs(dx) >= 5) {
             lensState.hasDragged = true;
+            lensState.lastBarTapTime = 0;
+            heatmapLens.classList.remove('jumping');
           } else {
             updateLensTether(e.clientY);
             return;
@@ -3025,6 +3077,13 @@
         if (lensState.captureEl) {
           try { lensState.captureEl.releasePointerCapture(e.pointerId); } catch (_) {}
         }
+
+        // Если это был одиночный короткий тап по полоске (не перетаскивание и не только что выполненный прыжок) — запоминаем точку для возможного 2-го тапа
+        if (targetEl === heatmapBarWrap && !lensState.hasDragged && performance.now() > lensState.jumpingUntil) {
+          lensState.lastBarTapX = e.clientX;
+          lensState.lastBarTapTime = performance.now();
+        }
+
         lensState.dragging = false;
         lensState.pointerId = null;
         lensState.captureEl = null;
@@ -3040,9 +3099,16 @@
     bindHeatmapScrubTarget(heatmapBarWrap);
     bindHeatmapScrubTarget(heatmapLens);
 
+    // Тап в любую часть экрана вне полоски и лупы сразу запускает плавное 1-секундное скрытие лупы и тепловой карты
+    document.addEventListener('pointerdown', (e) => {
+      if (!lensState.visible || lensState.dragging) return;
+      if (e.target.closest('#heatmapBarWrap') || e.target.closest('#heatmapLens')) return;
+      startLensFadeOut();
+    }, true);
+
     scrollContainer.addEventListener('scroll', () => {
       if (!lensState.dragging) {
-        if (lensState.visible) {
+        if (lensState.visible && performance.now() >= lensState.jumpingUntil) {
           const p = getScrollFraction();
           lensState.pos = p;
           positionLensEl(p);
