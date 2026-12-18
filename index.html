@@ -2317,6 +2317,9 @@
       lastHapticLine: -1,
       lastBarTapX: -9999,
       lastBarTapTime: 0,
+      jumpActive: false,
+      justJumped: false,
+      jumpTargetScrollTop: 0,
       jumpingUntil: 0,
       jumpClassTimer: null
     };
@@ -2955,6 +2958,8 @@
       lensState.captureEl = null;
       lensState.hasDragged = false;
       lensState.lastBarTapTime = 0;
+      lensState.jumpActive = false;
+      lensState.justJumped = false;
       heatmapLens.classList.remove('visible', 'fading-out', 'jumping');
       lensTether.classList.remove('active');
       applyTextHeatmap(false);
@@ -3019,18 +3024,25 @@
           tgHaptic('medium');
           curP = tapP;
           lensState.lastBarTapTime = 0;
-          lensState.jumpingUntil = now + 450;
+          lensState.justJumped = true;
+
+          const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+          const targetTop = curP * maxScroll;
+          lensState.jumpActive = true;
+          lensState.jumpTargetScrollTop = targetTop;
+          lensState.jumpingUntil = now + 1500;
 
           clearTimeout(lensState.jumpClassTimer);
           heatmapLens.classList.add('jumping');
           lensState.jumpClassTimer = setTimeout(() => {
             heatmapLens.classList.remove('jumping');
-          }, 280);
+          }, 300);
 
-          const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
-          scrollContainer.scrollTo({ top: curP * maxScroll, behavior: 'smooth' });
+          scrollContainer.scrollTo({ top: targetTop, behavior: 'smooth' });
         } else {
           tgHaptic('light');
+          lensState.justJumped = false;
+          lensState.jumpActive = false;
           heatmapLens.classList.remove('jumping');
         }
 
@@ -3089,6 +3101,8 @@
           if (Math.abs(dx) >= 5) {
             lensState.hasDragged = true;
             lensState.lastBarTapTime = 0;
+            lensState.jumpActive = false;
+            lensState.justJumped = false;
             heatmapLens.classList.remove('jumping');
           } else {
             updateLensTether(e.clientY);
@@ -3110,10 +3124,11 @@
         }
 
         // Если это был одиночный короткий тап по полоске (не перетаскивание и не только что выполненный прыжок) — запоминаем точку для возможного 2-го тапа
-        if (targetEl === heatmapBarWrap && !lensState.hasDragged && performance.now() > lensState.jumpingUntil) {
+        if (targetEl === heatmapBarWrap && !lensState.hasDragged && !lensState.justJumped) {
           lensState.lastBarTapX = e.clientX;
           lensState.lastBarTapTime = performance.now();
         }
+        lensState.justJumped = false;
 
         lensState.dragging = false;
         lensState.pointerId = null;
@@ -3139,7 +3154,15 @@
 
     scrollContainer.addEventListener('scroll', () => {
       if (!lensState.dragging) {
-        if (lensState.visible && performance.now() >= lensState.jumpingUntil) {
+        if (lensState.jumpActive) {
+          const arrived = Math.abs(scrollContainer.scrollTop - lensState.jumpTargetScrollTop) <= 4;
+          if (arrived || performance.now() >= lensState.jumpingUntil) {
+            lensState.jumpActive = false;
+          }
+          scheduleHeatmapRender();
+          return;
+        }
+        if (lensState.visible) {
           const p = getScrollFraction();
           lensState.pos = p;
           positionLensEl(p);
