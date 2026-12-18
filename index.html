@@ -87,7 +87,7 @@
       width: 100%;
       height: 100%;
       overflow-y: auto;
-      padding: 66px 26px 160px;
+      padding: 78px 26px 160px;
       touch-action: none;
       -webkit-overflow-scrolling: touch;
     }
@@ -132,6 +132,21 @@
       color: #fff08a;
       font-weight: 600;
       text-shadow: 0 0 16px rgba(255, 224, 85, 0.85);
+    }
+
+    .word.dust-dissolve {
+      animation: wordDustFade 0.32s ease-out forwards;
+    }
+
+    @keyframes wordDustFade {
+      0% {
+        color: #fff08a;
+        text-shadow: 0 0 14px rgba(255, 224, 85, 0.85);
+      }
+      100% {
+        color: rgba(255, 255, 255, 0.9);
+        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
+      }
     }
 
     .mask-char {
@@ -314,10 +329,186 @@
       );
     }
 
-    /* Кнопка отсечки голоса по тюли: сидит прямо на кромке тюли, появляется при Play */
+    /* Верхняя полоска: тепловая карта + шкала прогресса + скролл с линзой-увеличителем */
+    .heatmap-bar-wrap {
+      position: fixed;
+      top: calc(24px + var(--safe-top));
+      left: 72px;
+      right: 72px;
+      height: 44px;
+      z-index: 48;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+      transition: right 0.25s ease, opacity 0.22s ease;
+    }
+
+    .heatmap-bar-wrap.orb-shift {
+      right: 158px;
+    }
+
+    .heatmap-canvas {
+      width: 100%;
+      height: 44px;
+      display: block;
+      pointer-events: none;
+    }
+
+    .heatmap-lens {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      z-index: 52;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 8px;
+      background:
+        radial-gradient(circle at 34% 24%, rgba(255, 250, 224, 0.34) 0%, rgba(255, 232, 160, 0.09) 34%, rgba(16, 18, 28, 0.84) 72%, rgba(9, 11, 18, 0.94) 100%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid #e7c45e;
+      box-shadow:
+        0 0 0 1px rgba(255, 248, 210, 0.65),
+        0 0 22px rgba(235, 192, 74, 0.52),
+        0 10px 26px rgba(0, 0, 0, 0.72),
+        inset 0 2px 6px rgba(255, 250, 220, 0.48),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(-50%, -50%, 0) scale(0.42);
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: left, transform, opacity;
+      touch-action: none;
+    }
+
+    .heatmap-lens.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(-50%, -50%, 0) scale(1);
+    }
+
+    .heatmap-lens::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 11px;
+      right: 11px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+
+    .heatmap-lens-inner {
+      width: 100%;
+      max-height: 54px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+      -webkit-mask-image: radial-gradient(circle, #000 66%, transparent 100%);
+      mask-image: radial-gradient(circle, #000 66%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .heatmap-lens-line {
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: 9px;
+      line-height: 1.24;
+      color: rgba(255, 248, 224, 0.72);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    .heatmap-lens-line.focal {
+      font-size: 10px;
+      font-weight: 600;
+      color: #fff6c8;
+    }
+
+    .heatmap-lens-arrows {
+      position: absolute;
+      bottom: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 88px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: rgba(252, 246, 186, 0.76);
+      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.85));
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .heatmap-lens.visible .heatmap-lens-arrows {
+      opacity: 1;
+    }
+
+    /* Тонкая направляющая нить, когда палец смещён ниже линзы */
+    .lens-tether {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 2px;
+      height: 0;
+      z-index: 47;
+      pointer-events: none;
+      opacity: 0;
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(252, 246, 186, 0.62) 0px,
+        rgba(252, 246, 186, 0.62) 4px,
+        transparent 4px,
+        transparent 9px
+      );
+      transform: translateX(-50%);
+      transition: opacity 0.16s ease;
+    }
+
+    .lens-tether.active {
+      opacity: 1;
+    }
+
+    .lens-tether::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      background: rgba(252, 246, 186, 0.78);
+      box-shadow: 0 0 10px rgba(245, 204, 88, 0.85);
+    }
+
+    /* Слой полёта золотой пыли караоке на полоску прогресса */
+    .dust-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 49;
+      pointer-events: none;
+    }
+
+    /* Кнопка отсечки голоса по тюли: сидит прямо на кромке тюли, ниже полоски прогресса */
     .tulle-cutoff-float {
       position: fixed;
-      top: calc(31px + var(--safe-top));
+      top: calc(74px + var(--safe-top));
       left: 0;
       z-index: 26;
       opacity: 0;
@@ -1440,6 +1631,24 @@
       </div>
     </div>
 
+    <div class="heatmap-bar-wrap" id="heatmapBarWrap" data-ui="1" aria-label="Progress and Heatmap Scroll">
+      <canvas class="heatmap-canvas" id="heatmapCanvas"></canvas>
+      <div class="heatmap-lens" id="heatmapLens">
+        <div class="heatmap-lens-inner" id="heatmapLensInner"></div>
+        <div class="heatmap-lens-arrows">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="lens-tether" id="lensTether"></div>
+    <canvas class="dust-canvas" id="dustCanvas"></canvas>
+
     <button class="menu-btn" id="menuBtn" data-ui="1" aria-label="Menu">
       <svg class="studio-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
         <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/>
@@ -1666,6 +1875,7 @@
             applyTelegramSafeAreas();
             if (typeof measureCharPositions === 'function') measureCharPositions();
             if (typeof applyCurtains === 'function') applyCurtains(false);
+            if (typeof resizeHeatmapCanvases === 'function') resizeHeatmapCanvases();
           });
         }
 
@@ -1870,7 +2080,8 @@
       locked: false,
       echoPlaying: false,
       echoWaiting: false,
-      echoLoading: false
+      echoLoading: false,
+      wordHeat: []
     };
 
     const appEl = document.getElementById('app');
@@ -1883,6 +2094,12 @@
     const tulleSpark = document.getElementById('tulleSpark');
     const curtainLayer = document.getElementById('curtainLayer');
     const fingerprint = document.getElementById('fingerprint');
+    const heatmapBarWrap = document.getElementById('heatmapBarWrap');
+    const heatmapCanvas = document.getElementById('heatmapCanvas');
+    const heatmapLens = document.getElementById('heatmapLens');
+    const heatmapLensInner = document.getElementById('heatmapLensInner');
+    const lensTether = document.getElementById('lensTether');
+    const dustCanvas = document.getElementById('dustCanvas');
     const menuBtn = document.getElementById('menuBtn');
     const profileControls = document.getElementById('profileControls');
     const diagTrack = document.getElementById('diagTrack');
@@ -1931,6 +2148,10 @@
     let wordLines = [];
     let lineStarts = [];
     let maskNodes = [];
+    let wordNormPos = [];
+    let displayHeat = [];
+    let poemLineEntries = [];
+    let sessionReadWords = new Set();
     let lastTulleEdgeX = -1;
     let lastAppliedMaskMode = 'none';
     let tulleHideTimer = null;
@@ -1993,6 +2214,712 @@
         h = Math.imul(h, 16777619);
       }
       return 'track_' + (h >>> 0).toString(16);
+    }
+
+    /* ==================== ТЕПЛОВАЯ КАРТА + ПРОГРЕСС + ЛИНЗА + ПЫЛЬ КАРАОКЕ ==================== */
+    const HEATMAP_BINS = 88;
+    const HEATMAP_PAD_X = 8;
+    let heatmapAnimRaf = null;
+    let dustAnimRaf = null;
+    let dustParticles = [];
+    let barFlares = [];
+    let lensHideTimer = null;
+
+    const lensState = {
+      visible: false,
+      dragging: false,
+      pointerId: null,
+      pos: 0,
+      lastHapticLine: -1
+    };
+
+    function getHeatStorageKey() {
+      return 'stihiya_heat_' + simpleHash(state.poem);
+    }
+
+    function loadWordHeat() {
+      const len = normWords.length;
+      let loaded = [];
+      try {
+        const raw = JSON.parse(localStorage.getItem(getHeatStorageKey()) || '[]');
+        if (Array.isArray(raw)) loaded = raw;
+      } catch (_) {}
+      state.wordHeat = new Array(len).fill(0);
+      displayHeat = new Array(len).fill(0);
+      for (let i = 0; i < len && i < loaded.length; i++) {
+        const v = Math.max(0, Number(loaded[i]) || 0);
+        state.wordHeat[i] = v;
+        displayHeat[i] = v;
+      }
+    }
+
+    function saveWordHeat() {
+      try {
+        localStorage.setItem(getHeatStorageKey(), JSON.stringify(state.wordHeat));
+      } catch (_) {}
+    }
+
+    function measureWordScrollPositions() {
+      const len = wordEls.length;
+      wordNormPos = new Array(len).fill(0);
+      poemLineEntries = [];
+      if (!len || state.menuOpen) return;
+
+      let minTop = Infinity;
+      let maxTop = -Infinity;
+      for (let i = 0; i < len; i++) {
+        const t = wordEls[i].offsetTop;
+        if (t < minTop) minTop = t;
+        if (t > maxTop) maxTop = t;
+      }
+      const span = Math.max(1, maxTop - minTop);
+
+      for (let i = 0; i < len; i++) {
+        if (maxTop > minTop) {
+          wordNormPos[i] = Math.max(0, Math.min(1, (wordEls[i].offsetTop - minTop) / span));
+        } else {
+          wordNormPos[i] = len > 1 ? i / (len - 1) : 0.5;
+        }
+      }
+
+      const rawLines = state.poem.split('\n');
+      const lineMap = new Map();
+      for (let i = 0; i < len; i++) {
+        const lIdx = wordLines[i];
+        if (!lineMap.has(lIdx)) {
+          lineMap.set(lIdx, {
+            lineIdx: lIdx,
+            text: (rawLines[lIdx] || '').trim(),
+            norm: wordNormPos[i],
+            top: wordEls[i].offsetTop
+          });
+        }
+      }
+      poemLineEntries = Array.from(lineMap.values()).sort((a, b) => a.lineIdx - b.lineIdx);
+      scheduleHeatmapRender();
+    }
+
+    function getScrollFraction() {
+      const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+      if (maxScroll <= 1) return 0;
+      return Math.max(0, Math.min(1, scrollContainer.scrollTop / maxScroll));
+    }
+
+    function getHeatColorRGBA(heat, alphaScale = 1) {
+      const h = Math.max(0, heat);
+      // Многослойный сдвиг цвета по мере повторений:
+      // 1x светлое золото -> 2x насыщенное золото -> 3x янтарь -> 4x тёплый коралл -> 5x+ аметист/сиреневое свечение
+      const stops = [
+        { v: 0,   r: 252, g: 246, b: 186, a: 0.0 },
+        { v: 0.7, r: 252, g: 244, b: 176, a: 0.34 },
+        { v: 1.5, r: 246, g: 204, b: 84,  a: 0.52 },
+        { v: 2.6, r: 242, g: 146, b: 56,  a: 0.64 },
+        { v: 3.8, r: 226, g: 92,  b: 78,  a: 0.70 },
+        { v: 5.5, r: 178, g: 102, b: 238, a: 0.76 }
+      ];
+      let lo = stops[0];
+      let hi = stops[stops.length - 1];
+      for (let i = 0; i < stops.length - 1; i++) {
+        if (h >= stops[i].v && h <= stops[i + 1].v) {
+          lo = stops[i];
+          hi = stops[i + 1];
+          break;
+        }
+      }
+      const t = hi.v > lo.v ? Math.max(0, Math.min(1, (h - lo.v) / (hi.v - lo.v))) : 1;
+      const r = Math.round(lo.r + (hi.r - lo.r) * t);
+      const g = Math.round(lo.g + (hi.g - lo.g) * t);
+      const b = Math.round(lo.b + (hi.b - lo.b) * t);
+      const a = Math.min(1, (lo.a + (hi.a - lo.a) * t) * alphaScale);
+      return `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
+    }
+
+    function computeHeatBins() {
+      const bins = new Float32Array(HEATMAP_BINS);
+      const counts = new Float32Array(HEATMAP_BINS);
+      const len = displayHeat.length;
+      for (let i = 0; i < len; i++) {
+        const h = displayHeat[i];
+        if (h <= 0.001) continue;
+        const p = wordNormPos[i] !== undefined ? wordNormPos[i] : (len > 1 ? i / (len - 1) : 0.5);
+        const idx = Math.max(0, Math.min(HEATMAP_BINS - 1, Math.round(p * (HEATMAP_BINS - 1))));
+        // Сохраняем максимум в ячейке, чтобы повторения складывались по толщине, а не разбавлялись соседями
+        if (h > bins[idx]) bins[idx] = h;
+        counts[idx] = 1;
+      }
+
+      // Мягкое гауссово сглаживание для органичных волн тепловой карты
+      const smooth = new Float32Array(HEATMAP_BINS);
+      const kernel = [0.16, 0.48, 0.85, 1.0, 0.85, 0.48, 0.16];
+      const half = 3;
+      for (let i = 0; i < HEATMAP_BINS; i++) {
+        let weightedMax = 0;
+        let weightedSum = 0;
+        let wTotal = 0;
+        for (let k = -half; k <= half; k++) {
+          const j = i + k;
+          if (j < 0 || j >= HEATMAP_BINS) continue;
+          const w = kernel[k + half];
+          const val = bins[j] * w;
+          if (val > weightedMax) weightedMax = val;
+          weightedSum += val;
+          wTotal += w;
+        }
+        smooth[i] = Math.max(weightedMax * 0.78, wTotal > 0 ? weightedSum / wTotal : 0);
+      }
+      return smooth;
+    }
+
+    function resizeHeatmapCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const barRect = heatmapBarWrap.getBoundingClientRect();
+      if (barRect.width > 0 && barRect.height > 0) {
+        heatmapCanvas.width = Math.round(barRect.width * dpr);
+        heatmapCanvas.height = Math.round(barRect.height * dpr);
+      }
+
+      const vw = window.innerWidth || 390;
+      const vh = window.innerHeight || 844;
+      dustCanvas.width = Math.round(vw * dpr);
+      dustCanvas.height = Math.round(vh * dpr);
+
+      if (lensState.visible) {
+        positionLensEl(lensState.pos);
+      }
+      scheduleHeatmapRender();
+    }
+
+    function drawHeatmapRibbon(ctx, smoothBins, padX, trackW, midY, ampScale, alphaScale) {
+      let segStart = -1;
+      const drawSegment = (start, end) => {
+        const ptsTop = [];
+        const ptsBot = [];
+        const xLeft = padX + (start / (HEATMAP_BINS - 1)) * trackW;
+        const xRight = padX + (end / (HEATMAP_BINS - 1)) * trackW;
+        const spanW = Math.max(2, xRight - xLeft);
+
+        const grad = ctx.createLinearGradient(xLeft, midY, xRight, midY);
+        const stepCount = Math.max(2, Math.min(18, end - start + 1));
+        for (let s = 0; s < stepCount; s++) {
+          const frac = stepCount > 1 ? s / (stepCount - 1) : 0.5;
+          const bIdx = Math.round(start + frac * (end - start));
+          grad.addColorStop(frac, getHeatColorRGBA(smoothBins[bIdx], alphaScale));
+        }
+
+        for (let i = start; i <= end; i++) {
+          const x = padX + (i / (HEATMAP_BINS - 1)) * trackW;
+          const h = smoothBins[i];
+          // Толщина заметно растёт от количества прочтений (многослойность)
+          const halfH = (2.6 + Math.min(16.5, Math.pow(h, 0.82) * 3.85)) * ampScale;
+          ptsTop.push({ x, y: midY - halfH });
+          ptsBot.push({ x, y: midY + halfH });
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(xLeft, midY);
+        for (let i = 0; i < ptsTop.length; i++) {
+          const cur = ptsTop[i];
+          const next = ptsTop[i + 1];
+          if (next) {
+            ctx.quadraticCurveTo(cur.x, cur.y, (cur.x + next.x) * 0.5, (cur.y + next.y) * 0.5);
+          } else {
+            ctx.lineTo(cur.x, cur.y);
+          }
+        }
+        ctx.lineTo(xRight, midY);
+        for (let i = ptsBot.length - 1; i >= 0; i--) {
+          const cur = ptsBot[i];
+          const prev = ptsBot[i - 1];
+          if (prev) {
+            ctx.quadraticCurveTo(cur.x, cur.y, (cur.x + prev.x) * 0.5, (cur.y + prev.y) * 0.5);
+          } else {
+            ctx.lineTo(cur.x, cur.y);
+          }
+        }
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+      };
+
+      for (let i = 0; i < HEATMAP_BINS; i++) {
+        if (smoothBins[i] > 0.04) {
+          if (segStart === -1) segStart = Math.max(0, i - 1);
+        } else if (segStart !== -1) {
+          drawSegment(segStart, i);
+          segStart = -1;
+        }
+      }
+      if (segStart !== -1) {
+        drawSegment(segStart, HEATMAP_BINS - 1);
+      }
+    }
+
+    function drawHeatmapBar() {
+      const ctx = heatmapCanvas.getContext('2d');
+      if (!ctx) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = heatmapCanvas.width / dpr;
+      const h = heatmapCanvas.height / dpr;
+      if (w <= 10 || h <= 10) return;
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const padX = HEATMAP_PAD_X;
+      const trackW = Math.max(10, w - padX * 2);
+      const midY = h * 0.5;
+      const trackH = 7;
+      const trackR = trackH * 0.5;
+
+      const smoothBins = computeHeatBins();
+
+      // 1. Внешнее многослойное свечение тепловой карты (расширяется по мере повторений)
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      drawHeatmapRibbon(ctx, smoothBins, padX, trackW, midY, 1.0, 0.85);
+      drawHeatmapRibbon(ctx, smoothBins, padX, trackW, midY, 0.62, 0.95);
+      ctx.restore();
+
+      // 2. Базовая стеклянная капсула полоски
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(padX, midY - trackR, trackW, trackH, trackR);
+      ctx.fillStyle = 'rgba(12, 16, 26, 0.58)';
+      ctx.fill();
+
+      // 3. Яркая сердцевина прогресса внутри капсулы
+      ctx.save();
+      ctx.clip();
+      for (let i = 0; i < HEATMAP_BINS; i++) {
+        const val = smoothBins[i];
+        if (val <= 0.05) continue;
+        const bx = padX + (i / HEATMAP_BINS) * trackW;
+        const bw = (trackW / HEATMAP_BINS) + 1.2;
+        const coreH = Math.min(trackH, 2.6 + Math.pow(val, 0.7) * 1.9);
+        const coreGrad = ctx.createLinearGradient(0, midY - coreH * 0.5, 0, midY + coreH * 0.5);
+        const coreAlpha = Math.min(0.96, 0.45 + val * 0.16);
+        coreGrad.addColorStop(0, `rgba(255, 248, 212, ${(coreAlpha * 0.55).toFixed(3)})`);
+        coreGrad.addColorStop(0.5, `rgba(255, 246, 206, ${coreAlpha.toFixed(3)})`);
+        coreGrad.addColorStop(1, `rgba(245, 198, 78, ${(coreAlpha * 0.65).toFixed(3)})`);
+        ctx.fillStyle = coreGrad;
+        ctx.fillRect(bx, midY - coreH * 0.5, bw, coreH);
+      }
+      ctx.restore();
+
+      // 4. Ледяная обводка капсулы
+      ctx.beginPath();
+      ctx.roundRect(padX, midY - trackR, trackW, trackH, trackR);
+      ctx.strokeStyle = 'rgba(225, 240, 255, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+
+      // 5. Вспышки в местах приземления золотой пыли
+      const now = performance.now();
+      for (let i = barFlares.length - 1; i >= 0; i--) {
+        const fl = barFlares[i];
+        const age = (now - fl.t0) / fl.dur;
+        if (age >= 1) {
+          barFlares.splice(i, 1);
+          continue;
+        }
+        const fx = padX + fl.normX * trackW;
+        const radius = 8 + age * 18;
+        const alpha = (1 - age) * 0.78;
+        const fg = ctx.createRadialGradient(fx, midY, 1, fx, midY, radius);
+        fg.addColorStop(0, `rgba(255, 250, 214, ${alpha.toFixed(3)})`);
+        fg.addColorStop(0.45, `rgba(248, 204, 86, ${(alpha * 0.65).toFixed(3)})`);
+        fg.addColorStop(1, 'rgba(248, 204, 86, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(fx, midY, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 6. Спокойная светящаяся капсула-индикатор скролла (когда линза скрыта)
+      if (!lensState.visible) {
+        const scrollP = getScrollFraction();
+        const viewRatio = scrollContainer.scrollHeight > 0
+          ? scrollContainer.clientHeight / scrollContainer.scrollHeight
+          : 0.25;
+        const pillW = Math.max(24, Math.min(44, trackW * viewRatio));
+        const pillH = 14;
+        const pillCenter = padX + pillW * 0.5 + scrollP * Math.max(0, trackW - pillW);
+        const pillX = pillCenter - pillW * 0.5;
+        const pillY = midY - pillH * 0.5;
+
+        const glow = ctx.createRadialGradient(pillCenter, midY, 2, pillCenter, midY, pillW * 0.78);
+        glow.addColorStop(0, 'rgba(255, 240, 174, 0.55)');
+        glow.addColorStop(1, 'rgba(255, 216, 102, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(pillCenter, midY, pillW * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, pillW, pillH, pillH * 0.5);
+        const pillGrad = ctx.createLinearGradient(pillX, pillY, pillX + pillW, pillY + pillH);
+        pillGrad.addColorStop(0, 'rgba(255, 246, 200, 0.58)');
+        pillGrad.addColorStop(0.5, 'rgba(232, 194, 96, 0.28)');
+        pillGrad.addColorStop(1, 'rgba(210, 230, 255, 0.18)');
+        ctx.fillStyle = pillGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(252, 246, 186, 0.72)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        // Внутренняя «жемчужина» фокуса
+        const dotGrad = ctx.createRadialGradient(pillCenter - pillW * 0.14, midY, 0.5, pillCenter - pillW * 0.14, midY, 6);
+        dotGrad.addColorStop(0, 'rgba(255, 255, 238, 0.95)');
+        dotGrad.addColorStop(1, 'rgba(255, 224, 118, 0)');
+        ctx.fillStyle = dotGrad;
+        ctx.beginPath();
+        ctx.arc(pillCenter - pillW * 0.14, midY, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function scheduleHeatmapRender() {
+      if (heatmapAnimRaf) return;
+      const step = () => {
+        heatmapAnimRaf = null;
+        let needMore = false;
+
+        // Плавно подтягиваем displayHeat к wordHeat, чтобы утолщение полоски было живым
+        for (let i = 0; i < state.wordHeat.length; i++) {
+          const target = state.wordHeat[i] || 0;
+          const cur = displayHeat[i] || 0;
+          const diff = target - cur;
+          if (Math.abs(diff) > 0.008) {
+            displayHeat[i] = cur + diff * 0.14;
+            needMore = true;
+          } else {
+            displayHeat[i] = target;
+          }
+        }
+
+        if (barFlares.length > 0) needMore = true;
+        drawHeatmapBar();
+
+        if (needMore) {
+          heatmapAnimRaf = requestAnimationFrame(step);
+        }
+      };
+      heatmapAnimRaf = requestAnimationFrame(step);
+    }
+
+    function positionLensEl(normP) {
+      const w = heatmapBarWrap.clientWidth || 200;
+      const padX = HEATMAP_PAD_X;
+      const trackW = Math.max(10, w - padX * 2);
+      const rawX = padX + Math.max(0, Math.min(1, normP)) * trackW;
+      const minX = Math.min(w * 0.5, 26);
+      const maxX = Math.max(w * 0.5, w - 26);
+      const clampedX = Math.max(minX, Math.min(maxX, rawX));
+      heatmapLens.style.left = `${clampedX.toFixed(1)}px`;
+    }
+
+    function updateLensPreview(normP) {
+      if (!poemLineEntries.length) {
+        heatmapLensInner.innerHTML = '';
+        return;
+      }
+
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < poemLineEntries.length; i++) {
+        const d = Math.abs(poemLineEntries[i].norm - normP);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+
+      if (lensState.dragging && bestIdx !== lensState.lastHapticLine) {
+        lensState.lastHapticLine = bestIdx;
+        tgHaptic('selection');
+      }
+
+      const linesToShow = [];
+      if (bestIdx > 0) linesToShow.push({ text: poemLineEntries[bestIdx - 1].text, focal: false });
+      linesToShow.push({ text: poemLineEntries[bestIdx].text, focal: true });
+      if (bestIdx + 1 < poemLineEntries.length) linesToShow.push({ text: poemLineEntries[bestIdx + 1].text, focal: false });
+
+      heatmapLensInner.innerHTML = '';
+      for (let i = 0; i < linesToShow.length; i++) {
+        const div = document.createElement('div');
+        div.className = 'heatmap-lens-line' + (linesToShow[i].focal ? ' focal' : '');
+        div.textContent = linesToShow[i].text;
+        heatmapLensInner.appendChild(div);
+      }
+    }
+
+    function resetLensHideTimer() {
+      clearTimeout(lensHideTimer);
+      lensHideTimer = setTimeout(() => {
+        if (!lensState.dragging) {
+          hideHeatmapLens();
+        }
+      }, 4000);
+    }
+
+    function hideHeatmapLens() {
+      clearTimeout(lensHideTimer);
+      lensState.visible = false;
+      lensState.dragging = false;
+      lensState.pointerId = null;
+      heatmapLens.classList.remove('visible');
+      lensTether.classList.remove('active');
+      scheduleHeatmapRender();
+    }
+
+    function scrubToClientX(clientX, clientY) {
+      const rect = heatmapBarWrap.getBoundingClientRect();
+      const padX = HEATMAP_PAD_X;
+      const trackW = Math.max(10, rect.width - padX * 2);
+      const p = Math.max(0, Math.min(1, (clientX - (rect.left + padX)) / trackW));
+
+      lensState.pos = p;
+      positionLensEl(p);
+      updateLensPreview(p);
+
+      const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+      scrollContainer.scrollTop = p * maxScroll;
+
+      // Если палец смещён ниже полоски — показываем тонкую направляющую к линзе, чтобы было ясно, что связь жива
+      const barMidY = rect.top + rect.height * 0.5;
+      const lensBottomY = barMidY + 38;
+      if (lensState.dragging && clientY > lensBottomY + 12) {
+        const lensRect = heatmapLens.getBoundingClientRect();
+        const lx = lensRect.left + lensRect.width * 0.5;
+        const tetherH = Math.max(0, Math.min(260, clientY - lensBottomY - 12));
+        lensTether.style.left = `${lx.toFixed(1)}px`;
+        lensTether.style.top = `${(lensBottomY + 4).toFixed(1)}px`;
+        lensTether.style.height = `${tetherH.toFixed(1)}px`;
+        lensTether.classList.add('active');
+      } else {
+        lensTether.classList.remove('active');
+      }
+
+      scheduleHeatmapRender();
+    }
+
+    heatmapBarWrap.addEventListener('pointerdown', (e) => {
+      if (state.menuOpen) return;
+      e.stopPropagation();
+      e.preventDefault();
+      tgHaptic('light');
+
+      clearTimeout(lensHideTimer);
+      lensState.visible = true;
+      lensState.dragging = true;
+      lensState.pointerId = e.pointerId;
+      lensState.lastHapticLine = -1;
+      heatmapLens.classList.add('visible');
+
+      try { heatmapBarWrap.setPointerCapture(e.pointerId); } catch (_) {}
+      scrubToClientX(e.clientX, e.clientY);
+    });
+
+    heatmapBarWrap.addEventListener('pointermove', (e) => {
+      if (!lensState.dragging || e.pointerId !== lensState.pointerId) return;
+      e.stopPropagation();
+      // Горизонтальное X двигает линзу и скролл даже когда палец уведён вниз под линзу
+      scrubToClientX(e.clientX, e.clientY);
+    });
+
+    function endHeatmapScrub(e) {
+      if (!lensState.dragging || e.pointerId !== lensState.pointerId) return;
+      e.stopPropagation();
+      try { heatmapBarWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+      lensState.dragging = false;
+      lensState.pointerId = null;
+      lensTether.classList.remove('active');
+      resetLensHideTimer();
+    }
+
+    heatmapBarWrap.addEventListener('pointerup', endHeatmapScrub);
+    heatmapBarWrap.addEventListener('pointercancel', endHeatmapScrub);
+
+    scrollContainer.addEventListener('scroll', () => {
+      if (!lensState.dragging) {
+        if (lensState.visible) {
+          const p = getScrollFraction();
+          lensState.pos = p;
+          positionLensEl(p);
+          updateLensPreview(p);
+        }
+        scheduleHeatmapRender();
+      }
+    }, { passive: true });
+
+    function launchKaraokeDust(wordIndices) {
+      if (!wordIndices || !wordIndices.length || state.menuOpen) return;
+
+      const barRect = heatmapBarWrap.getBoundingClientRect();
+      if (barRect.width <= 10) {
+        // Если полоска не видна — просто фиксируем прогресс без анимации
+        wordIndices.forEach((idx) => {
+          state.wordHeat[idx] = (state.wordHeat[idx] || 0) + 1;
+        });
+        saveWordHeat();
+        scheduleHeatmapRender();
+        return;
+      }
+
+      const stageRect = stageEl.getBoundingClientRect();
+      const padX = HEATMAP_PAD_X;
+      const trackW = Math.max(10, barRect.width - padX * 2);
+      const targetY = barRect.top + barRect.height * 0.5;
+      const now = performance.now();
+
+      // Цвета караоке-подсветки, с которой взлетает пыль
+      const dustColors = ['#fff08a', '#f3c64f', '#ffe074', '#fcf6ba'];
+      const perWord = Math.max(3, Math.min(9, Math.floor(190 / wordIndices.length)));
+      const totalWords = wordIndices.length;
+
+      wordIndices.forEach((wordIdx, orderIdx) => {
+        const el = wordEls[wordIdx];
+        if (!el) return;
+
+        const r = el.getBoundingClientRect();
+        const originXBase = Math.max(16, Math.min(window.innerWidth - 16, r.left + r.width * 0.5));
+        const originYBase = Math.max(stageRect.top + 36, Math.min(stageRect.bottom - 44, r.top + r.height * 0.5));
+
+        const normX = wordNormPos[wordIdx] !== undefined
+          ? wordNormPos[wordIdx]
+          : (normWords.length > 1 ? wordIdx / (normWords.length - 1) : 0.5);
+        const targetX = barRect.left + padX + normX * trackW;
+
+        // Мягкое растворение золотой подсветки на самом тексте
+        el.classList.remove('dust-dissolve');
+        void el.offsetWidth;
+        el.classList.add('dust-dissolve');
+        setTimeout(() => el.classList.remove('dust-dissolve'), 360);
+
+        const stagger = totalWords > 1 ? (orderIdx / (totalWords - 1)) * 220 : 0;
+        let landedFlag = { done: false };
+
+        for (let p = 0; p < perWord; p++) {
+          const sx = (r.width > 4 ? r.left + Math.random() * r.width : originXBase);
+          const sy = originYBase + (Math.random() - 0.5) * Math.min(14, r.height || 12);
+          const liftY = sy - (18 + Math.random() * 26);
+          const liftX = sx + (Math.random() - 0.5) * 20;
+
+          // Контрольные точки дуги полёта к точному месту слова на шкале
+          const midX = (liftX + targetX) * 0.5 + (Math.random() - 0.5) * 44;
+          const midY = Math.min(liftY, targetY) + (liftY - targetY) * 0.35 - (10 + Math.random() * 24);
+
+          dustParticles.push({
+            wordIdx,
+            normX,
+            landedFlag,
+            startTime: now + stagger + Math.random() * 75,
+            liftDur: 230 + Math.random() * 130,
+            flyDur: 560 + Math.random() * 320,
+            sx, sy,
+            liftX, liftY,
+            ctrlX: midX, ctrlY: midY,
+            tx: targetX + (Math.random() - 0.5) * 5,
+            ty: targetY + (Math.random() - 0.5) * 3,
+            size: 1.3 + Math.random() * 1.9,
+            color: dustColors[Math.floor(Math.random() * dustColors.length)],
+            sparklePhase: Math.random() * Math.PI * 2
+          });
+        }
+      });
+
+      if (!dustAnimRaf) {
+        dustAnimRaf = requestAnimationFrame(stepDustAnimation);
+      }
+    }
+
+    function stepDustAnimation(now) {
+      dustAnimRaf = null;
+      const ctx = dustCanvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = dustCanvas.width / dpr;
+      const h = dustCanvas.height / dpr;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      let heatChanged = false;
+
+      for (let i = dustParticles.length - 1; i >= 0; i--) {
+        const pt = dustParticles[i];
+        const elapsed = now - pt.startTime;
+        if (elapsed < 0) continue;
+
+        const totalDur = pt.liftDur + pt.flyDur;
+        if (elapsed >= totalDur) {
+          if (!pt.landedFlag.done) {
+            pt.landedFlag.done = true;
+            state.wordHeat[pt.wordIdx] = (state.wordHeat[pt.wordIdx] || 0) + 1;
+            heatChanged = true;
+            barFlares.push({ normX: pt.normX, t0: now, dur: 460 });
+          }
+          dustParticles.splice(i, 1);
+          continue;
+        }
+
+        let x, y, alpha, radius;
+        if (elapsed < pt.liftDur) {
+          // Фаза 1: караоке-пыль чуть взлетает вверх над текстом и мерцает
+          const t = elapsed / pt.liftDur;
+          const easeOut = 1 - Math.pow(1 - t, 3);
+          x = pt.sx + (pt.liftX - pt.sx) * easeOut;
+          y = pt.sy + (pt.liftY - pt.sy) * easeOut;
+          alpha = Math.min(1, t * 2.4) * (0.72 + 0.28 * Math.sin(now * 0.02 + pt.sparklePhase));
+          radius = pt.size * (0.85 + 0.35 * easeOut);
+        } else {
+          // Фаза 2: плавный полёт по дуге к точному месту блока на верхней полоске
+          const rawT = (elapsed - pt.liftDur) / pt.flyDur;
+          const t = rawT < 0.5
+            ? 2 * rawT * rawT
+            : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+          const inv = 1 - t;
+          x = inv * inv * pt.liftX + 2 * inv * t * pt.ctrlX + t * t * pt.tx;
+          y = inv * inv * pt.liftY + 2 * inv * t * pt.ctrlY + t * t * pt.ty;
+          alpha = (1 - rawT * 0.32) * (0.75 + 0.25 * Math.sin(now * 0.024 + pt.sparklePhase));
+          radius = pt.size * (1.15 - rawT * 0.45);
+        }
+
+        // Светящийся ореол пылинки
+        const glowR = radius * 3.1;
+        const g = ctx.createRadialGradient(x, y, 0.2, x, y, glowR);
+        g.addColorStop(0, pt.color);
+        g.addColorStop(0.45, 'rgba(243, 198, 79, 0.45)');
+        g.addColorStop(1, 'rgba(243, 198, 79, 0)');
+
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fffbe0';
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(0.7, radius * 0.6), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      if (heatChanged) {
+        saveWordHeat();
+        scheduleHeatmapRender();
+      }
+
+      if (dustParticles.length > 0) {
+        dustAnimRaf = requestAnimationFrame(stepDustAnimation);
+      }
     }
 
     function detectPoemLang(text) {
@@ -2247,6 +3174,11 @@
       ctx.fillStyle = '#d4af37';
       ctx.fillRect(0, 0, w, 11);
 
+      if (!state.menuOpen && heatmapCanvas.width > 0) {
+        const barRect = heatmapBarWrap.getBoundingClientRect();
+        ctx.drawImage(heatmapCanvas, barRect.left, barRect.top, barRect.width, barRect.height);
+      }
+
       const btnY = h - 50;
       ctx.beginPath();
       ctx.arc(38, btnY, 22, 0, Math.PI * 2);
@@ -2362,6 +3294,8 @@
         state.liveVideoActive = true;
         profileControls.classList.add('hidden');
         liveVideoOrb.classList.add('active');
+        heatmapBarWrap.classList.add('orb-shift');
+        setTimeout(resizeHeatmapCanvases, 270);
 
         const AC = window.AudioContext || window.webkitAudioContext;
         mixAudioCtx = new AC();
@@ -2458,6 +3392,8 @@
     function stopLiveVideo() {
       state.liveVideoActive = false;
       liveVideoOrb.classList.remove('active');
+      heatmapBarWrap.classList.remove('orb-shift');
+      setTimeout(resizeHeatmapCanvases, 270);
       if (!state.menuOpen) profileControls.classList.remove('hidden');
 
       if (compositeTimer) {
@@ -2757,6 +3693,7 @@
       }
       lastTulleEdgeX = -1;
       rebuildWordLayoutCache();
+      measureWordScrollPositions();
     }
 
     function updateTulleMask(force = false) {
@@ -2867,10 +3804,12 @@
         }
       });
 
+      loadWordHeat();
       updateWordHighlight();
       requestAnimationFrame(() => {
         measureCharPositions();
         updateTulleMask(true);
+        resizeHeatmapCanvases();
       });
     }
 
@@ -3172,6 +4111,7 @@
       stopVoice();
       stopEcho();
       closeVoiceDock();
+      hideHeatmapLens();
       if (!state.menuOpen) {
         savedScroll = scrollContainer.scrollTop;
         state.menuOpen = true;
@@ -3182,6 +4122,7 @@
         scrollContainer.classList.add('hidden');
         editorWrap.classList.add('active');
         menuBtn.classList.add('open');
+        heatmapBarWrap.classList.add('hidden');
         profileControls.classList.add('hidden');
         fontBar.classList.add('active');
         keyBarStt.classList.add('active');
@@ -3202,6 +4143,7 @@
         scrollContainer.classList.remove('hidden');
         editorWrap.classList.remove('active');
         menuBtn.classList.remove('open');
+        heatmapBarWrap.classList.remove('hidden');
         if (!state.liveVideoActive) profileControls.classList.remove('hidden');
         fontBar.classList.remove('active');
         keyBarStt.classList.remove('active');
@@ -3220,6 +4162,7 @@
           scrollContainer.scrollTop = savedScroll;
           measureCharPositions();
           updateTulleMask(true);
+          resizeHeatmapCanvases();
         });
       }
     };
@@ -3476,6 +4419,7 @@
           if (isWordMatch(normWords[0], sp)) {
             state.anchorStart = 0;
             state.missedIndices.delete(0);
+            sessionReadWords.add(0);
             cursor = 1;
             missStreak = 0;
             continue;
@@ -3484,6 +4428,7 @@
           if (anchor) {
             state.anchorStart = anchor.start;
             state.missedIndices.clear();
+            for (let c = anchor.start; c < anchor.end; c++) sessionReadWords.add(c);
             cursor = anchor.end;
             missStreak = 0;
             needVisualSync = true;
@@ -3494,6 +4439,7 @@
 
         if (isWordMatch(normWords[cursor], sp)) {
           state.missedIndices.delete(cursor);
+          sessionReadWords.add(cursor);
           cursor += 1;
           missStreak = 0;
           continue;
@@ -3504,6 +4450,7 @@
           if (nextWord.length >= 4 && sp.length >= 4 && isWordMatch(nextWord, sp)) {
             if (normWords[cursor].length >= 3) state.missedIndices.add(cursor);
             state.missedIndices.delete(cursor + 1);
+            sessionReadWords.add(cursor + 1);
             cursor += 2;
             missStreak = 0;
             continue;
@@ -3515,7 +4462,10 @@
           const jumpAnchor = findPhraseAnchor(recentBuffer, true);
           if (jumpAnchor) {
             if (jumpAnchor.start < state.anchorStart) state.anchorStart = jumpAnchor.start;
-            for (let c = jumpAnchor.start; c < jumpAnchor.end; c++) state.missedIndices.delete(c);
+            for (let c = jumpAnchor.start; c < jumpAnchor.end; c++) {
+              state.missedIndices.delete(c);
+              sessionReadWords.add(c);
+            }
             cursor = jumpAnchor.end;
             missStreak = 0;
             needVisualSync = true;
@@ -3874,12 +4824,25 @@
       }
 
       function stop() {
+        const readList = Array.from(sessionReadWords).sort((a, b) => a - b);
+        sessionReadWords.clear();
+
         sessionToken++;
         activeProvider = 'none';
         state.recording = false;
         state.locked = false;
         micBtn.style.transform = 'translate3d(0,0,0)';
         releaseAudioHardware();
+
+        // Караоке-подсветка взлетает золотой пылью с прочитанного фрагмента и переносится в нужное место полоски прогресса
+        if (readList.length > 0) {
+          launchKaraokeDust(readList);
+          state.anchorStart = 0;
+          state.spokenCount = 0;
+          state.missedIndices.clear();
+          updateWordHighlight();
+        }
+
         updateVoiceUI();
       }
 
@@ -3897,6 +4860,7 @@
       closeVoiceDock();
       recentBuffer = [];
       missStreak = 0;
+      sessionReadWords.clear();
       state.recording = true;
       if (isTelegramMiniApp) state.locked = true;
       if (state.spokenCount >= normWords.length) {
@@ -4394,6 +5358,7 @@
     window.addEventListener('resize', () => {
       measureCharPositions();
       applyCurtains(false);
+      resizeHeatmapCanvases();
     });
 
     initTelegramMiniApp();
