@@ -2097,7 +2097,7 @@
       position: fixed;
       right: 16px;
       bottom: max(28px, var(--safe-bottom));
-      z-index: 62;
+      z-index: 76;
       width: 44px;
       height: 44px;
       display: flex;
@@ -2191,61 +2191,64 @@
     }
 
     .right-bottom-controls.drawer-open .magic-drawer-left {
-      width: 110px;
+      width: 132px;
       opacity: 1;
       pointer-events: auto;
       transform: translateX(0);
     }
 
     .magic-slot-btn {
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       flex-shrink: 0;
       border-radius: 50%;
       border: none;
-      background: radial-gradient(circle at 36% 30%, rgba(220, 238, 255, 0.13) 0%, rgba(175, 202, 236, 0.04) 70%, transparent 100%);
-      color: rgba(218, 234, 252, 0.8);
+      background: radial-gradient(circle at 36% 30%, rgba(220, 238, 255, 0.14) 0%, rgba(175, 202, 236, 0.04) 70%, transparent 100%);
+      color: rgba(232, 244, 255, 0.88);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       padding: 0;
       box-shadow: inset 0 1px 2px rgba(235, 246, 255, 0.12), inset 0 -1px 3px rgba(0, 0, 0, 0.22);
-      transition: transform 0.14s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      transition: transform 0.14s ease, background 0.16s ease, color 0.16s ease, opacity 0.18s ease, box-shadow 0.16s ease;
     }
 
     .magic-slot-btn:active {
-      transform: scale(0.88);
+      transform: scale(0.86);
     }
 
-    .magic-slot-btn.active {
-      background: radial-gradient(circle at 36% 30%, rgba(250, 226, 142, 0.26) 0%, rgba(240, 200, 95, 0.09) 72%, transparent 100%);
-      color: var(--gold-light);
-      box-shadow: 0 0 10px rgba(245, 208, 96, 0.36), inset 0 1px 2px rgba(255, 248, 210, 0.18);
+    .magic-slot-btn.disabled {
+      opacity: 0.28;
+      pointer-events: none;
     }
 
     #extraBtn {
       position: relative;
       z-index: 4;
       touch-action: none;
-      will-change: transform;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+      will-change: transform, opacity;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.22s ease;
     }
 
     #extraBtn.dragging {
       transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
-      background: rgba(248, 224, 140, 0.2);
+      background: rgba(248, 224, 140, 0.22);
       color: var(--gold-light);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52), 0 0 18px rgba(252, 232, 138, 0.45);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52), 0 0 20px rgba(252, 232, 138, 0.48);
     }
 
-    #extraBtn.pinned {
-      background: rgba(248, 224, 140, 0.18);
-      color: var(--gold-light);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(252, 232, 138, 0.36);
+    /* Шаровая молния — сжатие в полупрозрачную светящуюся сферу и плавный возврат домой */
+    #extraBtn.ball-returning {
+      transition: transform 0.56s cubic-bezier(0.22, 0.9, 0.28, 1), opacity 0.42s ease, background 0.3s ease, box-shadow 0.3s ease;
+      background: radial-gradient(circle, rgba(255, 248, 205, 0.72) 0%, rgba(190, 224, 255, 0.38) 55%, rgba(255, 220, 110, 0.08) 100%);
+      box-shadow: 0 0 22px rgba(252, 236, 160, 0.78), 0 0 42px rgba(175, 215, 255, 0.45);
+      opacity: 0.55;
+      color: transparent;
+      pointer-events: none;
     }
 
-    /* Направляющие стрелочки вокруг волшебной палочки (появляются при нажатии / удержании) */
+    /* Крупные (~2 см) статичные полупрозрачные фантомные стрелки вокруг палочки — видны из-под пальца! */
     .magic-arrows {
       position: absolute;
       inset: 0;
@@ -2254,77 +2257,671 @@
 
     .magic-dir-arrow {
       position: absolute;
-      width: 14px;
-      height: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: rgba(252, 244, 196, 0.78);
+      color: rgba(236, 244, 255, 0.44);
       opacity: 0;
-      filter: drop-shadow(0 0 6px rgba(245, 208, 96, 0.45));
-      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 0 8px rgba(252, 232, 148, 0.32));
+      transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .magic-dir-arrow.up {
-      top: -16px;
+      bottom: 48px;
       left: 50%;
-      transform: translateX(-50%) translateY(6px) scale(0.75);
+      transform: translateX(-50%) translateY(16px) scale(0.7);
     }
 
     .magic-dir-arrow.up-left {
-      top: -11px;
-      left: -11px;
-      transform: translate(5px, 5px) scale(0.75);
+      bottom: 40px;
+      right: 40px;
+      transform: translate(14px, 14px) scale(0.7);
     }
 
     .magic-dir-arrow.left {
-      left: -16px;
+      right: 48px;
       top: 50%;
-      transform: translateY(-50%) translateX(6px) scale(0.75);
-    }
-
-    .magic-dir-arrow.right {
-      right: -16px;
-      top: 50%;
-      transform: translateY(-50%) translateX(-6px) scale(0.75);
-    }
-
-    .magic-dir-arrow.down {
-      bottom: -16px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-6px) scale(0.75);
+      transform: translateY(-50%) translateX(16px) scale(0.7);
     }
 
     #extraBtn.show-arrows .magic-dir-arrow.up {
-      opacity: 0.9;
+      opacity: 0.78;
       transform: translateX(-50%) translateY(0) scale(1);
     }
 
     #extraBtn.show-arrows .magic-dir-arrow.up-left {
-      opacity: 0.85;
+      opacity: 0.72;
       transform: translate(0, 0) scale(1);
     }
 
     #extraBtn.show-arrows .magic-dir-arrow.left {
-      opacity: 0.9;
+      opacity: 0.78;
       transform: translateY(-50%) translateX(0) scale(1);
     }
 
-    #extraBtn.show-arrows.pinned .magic-dir-arrow.up-left,
-    #extraBtn.show-arrows.dragging .magic-dir-arrow.up-left {
+    /* Полноэкранный холст для залпа фантомных стрел-пуль, искр и шлейфа шаровой молнии */
+    .magic-fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 74;
+      pointer-events: none;
+    }
+
+    /* Фантом палочки, остающийся на выбранном элементе экрана */
+    .magic-phantom-pin {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 72;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 32%, rgba(252, 238, 172, 0.24) 0%, rgba(195, 224, 255, 0.11) 60%, rgba(160, 195, 235, 0.02) 100%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(252, 240, 185, 0.42);
+      color: rgba(252, 244, 196, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 22px rgba(245, 208, 96, 0.34), inset 0 1px 4px rgba(255, 252, 230, 0.24);
       opacity: 0;
+      pointer-events: none;
+      transform: translate3d(-100px, -100px, 0) scale(0.7);
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: phantomBreath 2.6s ease-in-out infinite;
     }
 
-    #extraBtn.show-arrows.pinned .magic-dir-arrow.right,
-    #extraBtn.show-arrows.dragging .magic-dir-arrow.right {
-      opacity: 0.85;
-      transform: translateY(-50%) translateX(0) scale(1);
+    .magic-phantom-pin.visible {
+      opacity: 0.86;
+      pointer-events: auto;
+      cursor: pointer;
     }
 
-    #extraBtn.show-arrows.pinned .magic-dir-arrow.down,
-    #extraBtn.show-arrows.dragging .magic-dir-arrow.down {
-      opacity: 0.85;
-      transform: translateX(-50%) translateY(0) scale(1);
+    @keyframes phantomBreath {
+      0%, 100% { box-shadow: 0 0 16px rgba(245, 208, 96, 0.28), inset 0 1px 4px rgba(255, 252, 230, 0.2); }
+      50% { box-shadow: 0 0 28px rgba(252, 232, 138, 0.56), inset 0 1px 6px rgba(255, 252, 230, 0.34); }
+    }
+
+    /* Всплывающее стеклянное окно кастома выбранного элемента рядом с фантомом */
+    .magic-custom-popup {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      max-width: 380px;
+      margin: 0 auto;
+      z-index: 73;
+      padding: 12px 13px;
+      border-radius: 22px;
+      background: rgba(12, 17, 28, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(252, 246, 186, 0.22);
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: rgba(242, 248, 255, 0.92);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px) scale(0.95);
+      transition: opacity 0.26s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .magic-custom-popup.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .mcp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .mcp-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .mcp-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(248, 224, 140, 0.16);
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .mcp-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gold-light);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mcp-close {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(232, 244, 255, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mcp-layers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .mcp-layer-chip {
+      padding: 3px 9px;
+      border-radius: 9999px;
+      border: 1px solid rgba(220, 238, 255, 0.14);
+      background: rgba(215, 235, 255, 0.06);
+      color: rgba(220, 236, 252, 0.72);
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .mcp-layer-chip.active {
+      background: rgba(248, 224, 140, 0.2);
+      border-color: rgba(252, 246, 186, 0.56);
+      color: var(--gold-light);
+    }
+
+    /* Анимированная подсказка «как это работает» */
+    .mcp-hint-box {
+      position: relative;
+      overflow: hidden;
+      padding: 7px 10px;
+      border-radius: 12px;
+      background: rgba(215, 235, 255, 0.05);
+      border: 1px solid rgba(215, 235, 255, 0.08);
+      margin-bottom: 9px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: rgba(218, 234, 252, 0.76);
+    }
+
+    .mcp-hint-box::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 30%, rgba(252, 240, 185, 0.11) 50%, transparent 70%);
+      transform: translateX(-100%);
+      animation: mcpShimmer 3.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes mcpShimmer {
+      0%, 100% { transform: translateX(-110%); }
+      55% { transform: translateX(110%); }
+    }
+
+    .mcp-attachments {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .mcp-attachments:empty {
+      display: none;
+    }
+
+    .mcp-attach-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 7px 3px 4px;
+      border-radius: 10px;
+      background: rgba(252, 246, 186, 0.12);
+      border: 1px solid rgba(252, 246, 186, 0.25);
+      font-size: 10.5px;
+      color: var(--gold-light);
+      max-width: 160px;
+    }
+
+    .mcp-attach-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .mcp-attach-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mcp-attach-rm {
+      border: none;
+      background: transparent;
+      color: rgba(252, 246, 186, 0.75);
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+
+    .mcp-input-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      padding: 6px 6px 6px 8px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(220, 238, 255, 0.14);
+    }
+
+    .mcp-attach-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(220, 238, 255, 0.08);
+      color: rgba(225, 240, 255, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .mcp-attach-btn:active {
+      background: rgba(248, 224, 140, 0.22);
+      color: var(--gold-light);
+    }
+
+    .mcp-textarea {
+      flex: 1;
+      min-height: 32px;
+      max-height: 84px;
+      resize: none;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12.5px;
+      line-height: 1.38;
+      padding: 6px 2px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .mcp-textarea::placeholder {
+      color: rgba(205, 222, 245, 0.45);
+    }
+
+    .mcp-send-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #f8d463, #d9a72e);
+      color: #140f03;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(245, 196, 56, 0.35);
+      transition: transform 0.14s ease, opacity 0.16s ease;
+    }
+
+    .mcp-send-btn:active {
+      transform: scale(0.9);
+    }
+
+    .mcp-send-btn.loading {
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .mcp-status {
+      margin-top: 7px;
+      font-size: 11px;
+      color: rgba(220, 236, 252, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mcp-status:empty {
+      display: none;
+    }
+
+    .mcp-key-link {
+      border: none;
+      background: rgba(248, 224, 140, 0.16);
+      color: var(--gold-light);
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 10.5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Главное окно-хаб Волшебной палочки (ключи ИИ, обучение, отзывы, донат, настройки) */
+    .magic-hub-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 68;
+      background: rgba(6, 9, 16, 0.74);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      padding: calc(18px + var(--safe-top)) 16px calc(92px + var(--safe-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px);
+      transition: opacity 0.26s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .magic-hub-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .mhub-inner {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mhub-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+
+    .mhub-heading {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--gold-light);
+      letter-spacing: 0.01em;
+    }
+
+    .mhub-close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(215, 235, 255, 0.1);
+      color: rgba(242, 248, 255, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .mhub-card {
+      padding: 13px 14px;
+      border-radius: 20px;
+      background: rgba(210, 230, 255, 0.06);
+      border: 1px solid rgba(220, 238, 255, 0.1);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .mhub-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(248, 250, 255, 0.94);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mhub-desc {
+      font-size: 12px;
+      line-height: 1.48;
+      color: rgba(215, 230, 250, 0.74);
+    }
+
+    .mhub-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: rgba(226, 238, 252, 0.82);
+    }
+
+    .mhub-step-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.38;
+    }
+
+    .mhub-step-num {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(248, 224, 140, 0.18);
+      color: var(--gold-light);
+      font-size: 10.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .mhub-providers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .mhub-prov-btn {
+      padding: 5px 11px;
+      border-radius: 9999px;
+      border: 1px solid rgba(220, 238, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(220, 236, 252, 0.78);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .mhub-prov-btn.active {
+      background: rgba(248, 224, 140, 0.2);
+      border-color: rgba(252, 246, 186, 0.58);
+      color: var(--gold-light);
+    }
+
+    .mhub-ref-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, rgba(248, 212, 99, 0.92), rgba(217, 167, 46, 0.92));
+      color: #140f03;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      margin-bottom: 9px;
+      box-shadow: 0 6px 18px rgba(245, 196, 56, 0.28);
+    }
+
+    .mhub-key-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 6px 6px 10px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(220, 238, 255, 0.14);
+    }
+
+    .mhub-key-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #ffffff;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .mhub-paste-btn {
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(220, 238, 255, 0.12);
+      color: rgba(242, 248, 255, 0.9);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mhub-custom-url {
+      margin-top: 7px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(220, 238, 255, 0.12);
+      background: rgba(0, 0, 0, 0.3);
+      color: #ffffff;
+      font-size: 11.5px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .mhub-custom-url.hidden { display: none; }
+
+    .mhub-key-status {
+      margin-top: 7px;
+      font-size: 11px;
+      color: rgba(205, 224, 248, 0.72);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mhub-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(220, 238, 255, 0.3);
+      flex-shrink: 0;
+    }
+
+    .mhub-dot.ok {
+      background: #6ee7a0;
+      box-shadow: 0 0 8px rgba(110, 231, 160, 0.7);
+    }
+
+    .mhub-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .mhub-mini-card {
+      padding: 11px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(220, 238, 255, 0.09);
+      background: rgba(210, 230, 255, 0.05);
+      color: rgba(235, 244, 255, 0.88);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: background 0.16s ease, transform 0.14s ease;
+    }
+
+    .mhub-mini-card:active {
+      transform: scale(0.96);
+      background: rgba(210, 230, 255, 0.11);
+    }
+
+    .mhub-mini-card strong {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold-light);
+    }
+
+    .mhub-mini-card span {
+      font-size: 10.8px;
+      line-height: 1.32;
+      color: rgba(210, 226, 248, 0.68);
+    }
+
+    .mhub-guide-body {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(220, 238, 255, 0.08);
+      font-size: 11.5px;
+      line-height: 1.52;
+      color: rgba(218, 234, 252, 0.78);
+    }
+
+    .mhub-guide-body.open {
+      display: block;
+    }
+
+    .mhub-danger-btn {
+      padding: 6px 11px;
+      border-radius: 9999px;
+      border: 1px solid rgba(226, 141, 141, 0.32);
+      background: rgba(226, 141, 141, 0.12);
+      color: rgba(248, 196, 196, 0.92);
+      font-size: 11px;
+      cursor: pointer;
     }
 
     /* Плашка названия элемента под волшебной палочкой + мягкая подсветка выбранного элемента */
@@ -2525,6 +3122,7 @@
     .reset-btn.visible { display: flex; }
     .hidden { display: none !important; }
   </style>
+  <style id="magicCustomStyle"></style>
 </head>
 <body>
   <div id="app">
@@ -2944,45 +3542,198 @@
       </button>
     </div>
 
+    <canvas class="magic-fx-canvas" id="magicFxCanvas"></canvas>
+
+    <!-- Фантом палочки на выбранном элементе -->
+    <div class="magic-phantom-pin" id="magicPhantomPin" data-ui="1" title="Убрать фантом">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 17.5 L14.5 6.5"/>
+        <path d="M12.2 9.1 L14.5 6.5" stroke-width="2.4"/>
+        <path d="M16.5 9.2 L17.3 11.2 L19.3 12 L17.3 12.8 L16.5 14.8 L15.7 12.8 L13.7 12 L15.7 11.2 Z" fill="currentColor" stroke="none"/>
+        <circle cx="13.2" cy="16" r="1.2" fill="currentColor" stroke="none" opacity="0.82"/>
+        <circle cx="17.8" cy="16.4" r="0.9" fill="currentColor" stroke="none" opacity="0.68"/>
+      </svg>
+    </div>
+
+    <!-- Окно кастомизации элемента рядом с фантомом -->
+    <div class="magic-custom-popup" id="magicCustomPopup" data-ui="1">
+      <div class="mcp-head">
+        <div class="mcp-title-wrap">
+          <div class="mcp-badge">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 17.5 L14.5 6.5"/>
+              <path d="M16.5 9.2 L17.3 11.2 L19.3 12 L17.3 12.8 L16.5 14.8 L15.7 12.8 L13.7 12 L15.7 11.2 Z" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
+          <div class="mcp-title" id="mcpTitle">Кастом элемента</div>
+        </div>
+        <button class="mcp-close" id="mcpCloseBtn" aria-label="Закрыть">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="mcp-layers" id="mcpLayers"></div>
+      <div class="mcp-hint-box" id="mcpHintBox">Опиши желаемый вид элемента или прикрепи фото-референс — ИИ преобразит выбранный слой прямо на экране.</div>
+      <div class="mcp-attachments" id="mcpAttachments"></div>
+      <div class="mcp-input-row">
+        <input type="file" id="mcpFileInput" accept="image/*,.svg,.txt,.json" multiple class="hidden" />
+        <button class="mcp-attach-btn" id="mcpAttachBtn" aria-label="Прикрепить файл" title="Прикрепить фото или файл">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+          </svg>
+        </button>
+        <textarea class="mcp-textarea" id="mcpTextarea" rows="1" placeholder="Например: тёмный изумрудный бархат и мягкое золотое свечение…"></textarea>
+        <button class="mcp-send-btn" id="mcpSendBtn" aria-label="Применить магию">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="mcp-status" id="mcpStatus"></div>
+    </div>
+
+    <!-- Главное окно-хаб Волшебной палочки (тап по палочке) -->
+    <div class="magic-hub-modal" id="magicHubModal" data-ui="1">
+      <div class="mhub-inner">
+        <div class="mhub-top">
+          <div class="mhub-heading">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 17.5 L14.5 6.5"/>
+              <path d="M16.5 9.2 L17.3 11.2 L19.3 12 L17.3 12.8 L16.5 14.8 L15.7 12.8 L13.7 12 L15.7 11.2 Z" fill="currentColor" stroke="none"/>
+              <circle cx="13.2" cy="16" r="1.2" fill="currentColor" stroke="none"/>
+            </svg>
+            <span>Мастерская Стихии</span>
+          </div>
+          <button class="mhub-close-btn" id="mhubCloseBtn" aria-label="Закрыть мастерскую">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="mhub-card">
+          <div class="mhub-card-title">Как работает Волшебная палочка</div>
+          <div class="mhub-desc">Меняй стиль, цвета, текстуры и атмосферу любого слоя «Стихии» под себя — от шторы и тюли до кнопок и шрифта.</div>
+          <div class="mhub-steps">
+            <div class="mhub-step-row"><span class="mhub-step-num">1</span><span><b>Зажми и перетащи</b> палочку на любой элемент экрана (работает даже поверх этого окна!).</span></div>
+            <div class="mhub-step-row"><span class="mhub-step-num">2</span><span>Выбери нужный <b>слой</b> под фантомом, опиши идею или прикрепи фото-референс скрепкой.</span></div>
+            <div class="mhub-step-row"><span class="mhub-step-num">3</span><span>В хлястике слева от палочки всегда под рукой <b>↩ Отмена</b> и <b>↪ Возврат</b> прямо на живом экране.</span></div>
+          </div>
+        </div>
+
+        <div class="mhub-card">
+          <div class="mhub-card-title">
+            <span>Подключение ключа ИИ</span>
+            <span style="font-size:10.5px;font-weight:400;color:rgba(215,232,255,0.55)">BYOK · напрямую без наценок</span>
+          </div>
+          <div class="mhub-desc">Подключи свой ключ нейросети один раз — он хранится только на твоём устройстве и открывает ИИ-кастом, озвучку и будущие функции.</div>
+          <div class="mhub-providers" id="mhubProviders">
+            <button class="mhub-prov-btn" data-prov="polza">Polza.ai (РФ)</button>
+            <button class="mhub-prov-btn" data-prov="vsellm">VseLLM (РФ)</button>
+            <button class="mhub-prov-btn" data-prov="openrouter">OpenRouter</button>
+            <button class="mhub-prov-btn" data-prov="custom">Свой URL</button>
+          </div>
+          <a class="mhub-ref-btn" id="mhubRefLink" href="https://polza.ai/" target="_blank" rel="noopener noreferrer">
+            <span>1. Открыть Polza.ai и получить ключ</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+          <div class="mhub-key-row">
+            <input type="text" class="mhub-key-input" id="mhubKeyInput" placeholder="2. Вставь ключ API (sk-… / pza_…)" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
+            <button class="mhub-paste-btn" id="mhubPasteBtn">Вставить</button>
+          </div>
+          <input type="url" class="mhub-custom-url hidden" id="mhubCustomUrl" placeholder="https://api.example.com/v1/chat/completions" autocomplete="off" spellcheck="false" />
+          <div class="mhub-key-status" id="mhubKeyStatus">
+            <span class="mhub-dot" id="mhubKeyDot"></span>
+            <span id="mhubKeyStatusText">Ключ не подключён (доступен локальный демо-кастом)</span>
+          </div>
+        </div>
+
+        <div class="mhub-card">
+          <div class="mhub-card-title">
+            <span>Гид по жестам «Стихии»</span>
+            <button class="mcp-key-link" id="mhubGuideToggle">Открыть</button>
+          </div>
+          <div class="mhub-desc">Быстрая шпаргалка по всем скрытым возможностям, хлястикам и свайпам.</div>
+          <div class="mhub-guide-body" id="mhubGuideBody">
+            • <b>Штора и Тюль:</b> тяни пальцем влево/вправо по экрану. Панель тюли и палитру шторы можно сразу смахнуть вправо.<br/>
+            • <b>Шкала прогресса сверху:</b> тап — лупа + тепловая карта текста; двойной тап — быстрый скролл; долгое нажатие — сброс прогресса.<br/>
+            • <b>Микрофон:</b> распознавание на устройстве (TinyASR, 75+ языков, работает офлайн после первой загрузки).<br/>
+            • <b>Учить с конца:</b> кнопка внизу панели тюли переворачивает строфы или строки с сохранением тепловой карты.
+          </div>
+        </div>
+
+        <div class="mhub-grid">
+          <button class="mhub-mini-card" id="mhubFeedbackBtn">
+            <strong>Отзыв разработчику</strong>
+            <span>Предложить идею или сообщить о баге</span>
+          </button>
+          <button class="mhub-mini-card" id="mhubDonateBtn">
+            <strong>Поддержать проект</strong>
+            <span>Подписка и донат на развитие Стихии</span>
+          </button>
+        </div>
+
+        <div class="mhub-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <div class="mhub-card-title" style="margin-bottom:2px;">Активные кастомы</div>
+            <div class="mhub-desc" id="mhubCustomCount">Изменений: 0</div>
+          </div>
+          <button class="mhub-danger-btn" id="mhubResetAllCustoms">Сбросить все</button>
+        </div>
+      </div>
+    </div>
+
     <div class="right-bottom-controls" id="rightBottomControls" data-ui="1">
       <div class="magic-home-ghost" id="magicHomeGhost"></div>
 
-      <button class="magic-peek-tab" id="magicPeekTab" aria-label="Меню волшебной палочки">
+      <button class="magic-peek-tab" id="magicPeekTab" aria-label="Отменить или вернуть кастом">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 18 9 12 15 6"/>
         </svg>
       </button>
 
       <div class="magic-drawer-left" id="magicDrawer">
-        <button class="ambient-close-btn" id="magicCloseBtn" aria-label="Свернуть меню палочки">
+        <button class="ambient-close-btn" id="magicCloseBtn" aria-label="Свернуть историю кастома">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"/>
           </svg>
         </button>
-        <button class="magic-slot-btn" id="magicSlotBtn" aria-label="Заглушка кастома" title="Быстрый кастом">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
+        <button class="magic-slot-btn disabled" id="magicUndoBtn" aria-label="Отменить кастом" title="Отменить">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14 4 9l5-5"/>
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>
+          </svg>
+        </button>
+        <button class="magic-slot-btn disabled" id="magicRedoBtn" aria-label="Вернуть кастом" title="Вернуть">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 14 5-5-5-5"/>
+            <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>
           </svg>
         </button>
       </div>
 
-      <button class="round-icon-btn" id="extraBtn" aria-label="Волшебная палочка — кастом">
+      <button class="round-icon-btn" id="extraBtn" aria-label="Волшебная палочка — Мастерская и кастом">
         <div class="magic-target-pill" id="magicTargetPill"></div>
+        <!-- Статичные ~2 см фантомные стрелочки (появляются после залпа, видны из-под пальца) -->
         <div class="magic-arrows" aria-hidden="true">
           <span class="magic-dir-arrow up">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+            <svg width="26" height="62" viewBox="0 0 26 62" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="13" y1="58" x2="13" y2="8" stroke-opacity="0.55"/>
+              <polyline points="6 16 13 6 20 16"/>
+            </svg>
           </span>
           <span class="magic-dir-arrow up-left">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 7 7 7 7 15"/></svg>
+            <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="50" y1="50" x2="10" y2="10" stroke-opacity="0.55"/>
+              <polyline points="20 9 9 9 9 20"/>
+            </svg>
           </span>
           <span class="magic-dir-arrow left">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-          </span>
-          <span class="magic-dir-arrow right">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </span>
-          <span class="magic-dir-arrow down">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            <svg width="62" height="26" viewBox="0 0 62 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="58" y1="13" x2="8" y2="13" stroke-opacity="0.55"/>
+              <polyline points="16 6 6 13 16 20"/>
+            </svg>
           </span>
         </div>
         <!-- Волшебная палочка с высыпающимися вниз искрами разного размера -->
@@ -3285,7 +4036,10 @@
       voiceDockOpen: false,
       studioDrawerOpen: false,
       magicDrawerOpen: false,
-      magicSlotActive: false,
+      magicHubOpen: false,
+      aiProvider: localStorage.getItem('stihiya_ai_provider') || (/^(ru|be|kk|uk)/i.test(navigator.language || 'ru') ? 'polza' : 'openrouter'),
+      aiKey: (localStorage.getItem('stihiya_ai_key') || '').trim(),
+      aiCustomUrl: (localStorage.getItem('stihiya_ai_custom_url') || '').trim(),
       anchorStart: 0,
       spokenCount: 0,
       missedIndices: new Set(),
@@ -3381,8 +4135,38 @@
     const magicPeekTab = document.getElementById('magicPeekTab');
     const magicDrawer = document.getElementById('magicDrawer');
     const magicCloseBtn = document.getElementById('magicCloseBtn');
-    const magicSlotBtn = document.getElementById('magicSlotBtn');
+    const magicUndoBtn = document.getElementById('magicUndoBtn');
+    const magicRedoBtn = document.getElementById('magicRedoBtn');
     const magicTargetPill = document.getElementById('magicTargetPill');
+    const magicFxCanvas = document.getElementById('magicFxCanvas');
+    const magicPhantomPin = document.getElementById('magicPhantomPin');
+    const magicCustomPopup = document.getElementById('magicCustomPopup');
+    const mcpTitle = document.getElementById('mcpTitle');
+    const mcpCloseBtn = document.getElementById('mcpCloseBtn');
+    const mcpLayers = document.getElementById('mcpLayers');
+    const mcpHintBox = document.getElementById('mcpHintBox');
+    const mcpAttachments = document.getElementById('mcpAttachments');
+    const mcpFileInput = document.getElementById('mcpFileInput');
+    const mcpAttachBtn = document.getElementById('mcpAttachBtn');
+    const mcpTextarea = document.getElementById('mcpTextarea');
+    const mcpSendBtn = document.getElementById('mcpSendBtn');
+    const mcpStatus = document.getElementById('mcpStatus');
+    const magicHubModal = document.getElementById('magicHubModal');
+    const mhubCloseBtn = document.getElementById('mhubCloseBtn');
+    const mhubProviders = document.getElementById('mhubProviders');
+    const mhubRefLink = document.getElementById('mhubRefLink');
+    const mhubKeyInput = document.getElementById('mhubKeyInput');
+    const mhubPasteBtn = document.getElementById('mhubPasteBtn');
+    const mhubCustomUrl = document.getElementById('mhubCustomUrl');
+    const mhubKeyDot = document.getElementById('mhubKeyDot');
+    const mhubKeyStatusText = document.getElementById('mhubKeyStatusText');
+    const mhubGuideToggle = document.getElementById('mhubGuideToggle');
+    const mhubGuideBody = document.getElementById('mhubGuideBody');
+    const mhubFeedbackBtn = document.getElementById('mhubFeedbackBtn');
+    const mhubDonateBtn = document.getElementById('mhubDonateBtn');
+    const mhubCustomCount = document.getElementById('mhubCustomCount');
+    const mhubResetAllCustoms = document.getElementById('mhubResetAllCustoms');
+    const magicCustomStyleEl = document.getElementById('magicCustomStyle');
     const extraBtn = document.getElementById('extraBtn');
     const micControls = document.getElementById('micControls');
     const micStatusPill = document.getElementById('micStatusPill');
@@ -5205,6 +5989,8 @@
 
     profileBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
+      e.preventDefault();
+      try { profileBtn.setPointerCapture(e.pointerId); } catch (_) {}
       profileDrag.holding = true;
       profileDrag.pointerId = e.pointerId;
       profileDrag.startX = e.clientX;
@@ -5219,20 +6005,19 @@
       e.stopPropagation();
       const dx = e.clientX - profileDrag.startX;
       const dy = e.clientY - profileDrag.startY;
-      const dist = Math.hypot(dx, dy);
+      const proj = (-dx + dy) * 0.7071;
 
       if (!profileDrag.swiping) {
-        if (dist < 14) return;
+        if (proj < 18) return;
         profileDrag.swiping = true;
-        try { profileBtn.setPointerCapture(e.pointerId); } catch (_) {}
       }
 
-      const proj = Math.max(0, Math.min(92, (-dx + dy) * 0.7071));
-      const tx = -proj * 0.7071;
-      const ty = proj * 0.7071;
+      const clampedProj = Math.max(0, Math.min(92, proj));
+      const tx = -clampedProj * 0.7071;
+      const ty = clampedProj * 0.7071;
       profileBtn.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
 
-      if (proj >= 66) {
+      if (clampedProj >= 62) {
         profileDrag.holding = false;
         profileDrag.pointerId = null;
         profileDrag.swiping = false;
@@ -5243,13 +6028,11 @@
       }
     });
 
-    function endProfileHold(e) {
+    function endProfileHold(e, isCancel = false) {
       if (!profileDrag.holding || e.pointerId !== profileDrag.pointerId) return;
       e.stopPropagation();
-      if (profileDrag.swiping) {
-        try { profileBtn.releasePointerCapture(e.pointerId); } catch (_) {}
-      }
-      const wasTap = !profileDrag.swiping;
+      try { profileBtn.releasePointerCapture(e.pointerId); } catch (_) {}
+      const wasTap = !profileDrag.swiping && !isCancel;
       profileDrag.holding = false;
       profileDrag.pointerId = null;
       profileDrag.swiping = false;
@@ -5257,12 +6040,16 @@
       diagTrack.classList.remove('visible');
 
       if (wasTap) {
-        openProfileRoom();
+        // Короткая вспышка диагонального хлястика камеры (напоминание о жесте) + мгновенное открытие Профиля
+        diagTrack.classList.remove('flash');
+        void diagTrack.offsetWidth;
+        diagTrack.classList.add('flash');
+        setTimeout(() => openProfileRoom(), 130);
       }
     }
 
-    profileBtn.addEventListener('pointerup', endProfileHold);
-    profileBtn.addEventListener('pointercancel', endProfileHold);
+    profileBtn.addEventListener('pointerup', (e) => endProfileHold(e, false));
+    profileBtn.addEventListener('pointercancel', (e) => endProfileHold(e, true));
 
     /* Позиционирование кнопки отсечки голоса прямо на кромке тюли (половина слева, половина справа) */
     function positionCutoffBtn() {
@@ -6031,6 +6818,9 @@
       stopEcho();
       closeVoiceDock();
       closeStudioDrawer();
+      closeMagicDrawer();
+      closeMagicCustomPopup();
+      closeMagicHub();
       hideHeatmapLens();
       if (!state.menuOpen) {
         savedScroll = scrollContainer.scrollTop;
@@ -8597,6 +9387,9 @@
       stopEcho();
       closeVoiceDock();
       closeStudioDrawer();
+      closeMagicDrawer();
+      closeMagicCustomPopup();
+      closeMagicHub();
       hideHeatmapLens();
       recentBuffer = [];
       missStreak = 0;
@@ -9191,9 +9984,105 @@
       onSwipe: () => hideCurtainHUD()
     });
 
-    /* ==================== ВОЛШЕБНАЯ ПАЛОЧКА (КАСТОМ + ХЛЯСТИК + СВОБОДНОЕ ПЕРЕТАСКИВАНИЕ) ==================== */
+    /* ==================== ВОЛШЕБНАЯ ПАЛОЧКА (ЗАЛП СТРЕЛ, ФАНТОМ, ШАРОВАЯ МОЛНИЯ, ХАБ ИИ, UNDO/REDO) ==================== */
+    // Партнёрские ссылки агрегаторов (замени на свои точные ?ref=... ссылки, когда подключишь партнёрку!)
+    const AI_PROVIDERS = {
+      polza: {
+        name: 'Polza.ai',
+        refUrl: 'https://polza.ai/',
+        btnLabel: '1. Открыть Polza.ai и получить ключ (от 100 ₽)',
+        endpoint: 'https://api.polza.ai/api/v1/chat/completions',
+        model: 'openai/gpt-4o-mini'
+      },
+      vsellm: {
+        name: 'VseLLM',
+        refUrl: 'https://vsellm.ru/',
+        btnLabel: '1. Открыть VseLLM и получить ключ (РФ / СБП)',
+        endpoint: 'https://api.vsellm.ru/v1/chat/completions',
+        model: 'openai/gpt-4o-mini'
+      },
+      openrouter: {
+        name: 'OpenRouter',
+        refUrl: 'https://openrouter.ai/keys',
+        btnLabel: '1. Открыть OpenRouter и создать ключ',
+        endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+        model: 'google/gemini-2.0-flash-001'
+      },
+      custom: {
+        name: 'Свой URL',
+        refUrl: 'https://polza.ai/',
+        btnLabel: 'Укажи свой OpenAI-совместимый адрес ниже',
+        endpoint: '',
+        model: 'gpt-4o-mini'
+      }
+    };
+
+    // История кастомов (Undo ↩ / Redo ↪ прямо на живом экране)
+    let magicHistory = [[]];
+    let magicHistIdx = 0;
+
+    function loadMagicHistory() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('stihiya_magic_customs_v1') || 'null');
+        if (saved && Array.isArray(saved.history) && saved.history.length) {
+          magicHistory = saved.history;
+          magicHistIdx = Math.max(0, Math.min(magicHistory.length - 1, Number(saved.idx) || 0));
+        }
+      } catch (_) {}
+      applyCurrentMagicPatches();
+    }
+
+    function saveMagicHistory() {
+      try {
+        localStorage.setItem('stihiya_magic_customs_v1', JSON.stringify({
+          history: magicHistory.slice(-25),
+          idx: Math.min(magicHistIdx, 24)
+        }));
+      } catch (_) {}
+    }
+
+    function applyCurrentMagicPatches() {
+      const patches = magicHistory[magicHistIdx] || [];
+      magicCustomStyleEl.textContent = patches.map(p => p.css).join('\n');
+      magicUndoBtn.classList.toggle('disabled', magicHistIdx <= 0);
+      magicRedoBtn.classList.toggle('disabled', magicHistIdx >= magicHistory.length - 1);
+      if (mhubCustomCount) {
+        mhubCustomCount.textContent = `Изменений: ${patches.length}`;
+      }
+    }
+
+    function pushMagicPatch(patch) {
+      const current = (magicHistory[magicHistIdx] || []).slice();
+      current.push(patch);
+      magicHistory = magicHistory.slice(0, magicHistIdx + 1);
+      magicHistory.push(current);
+      if (magicHistory.length > 25) {
+        magicHistory.shift();
+      }
+      magicHistIdx = magicHistory.length - 1;
+      saveMagicHistory();
+      applyCurrentMagicPatches();
+    }
+
+    function undoMagicPatch() {
+      if (magicHistIdx <= 0) return;
+      tgHaptic('selection');
+      magicHistIdx--;
+      saveMagicHistory();
+      applyCurrentMagicPatches();
+      showMagicPill('↩ Отменено', 1400);
+    }
+
+    function redoMagicPatch() {
+      if (magicHistIdx >= magicHistory.length - 1) return;
+      tgHaptic('selection');
+      magicHistIdx++;
+      saveMagicHistory();
+      applyCurrentMagicPatches();
+      showMagicPill('↪ Возвращено', 1400);
+    }
+
     function openMagicDrawer() {
-      if (wandState.floating) return;
       state.magicDrawerOpen = true;
       rightBottomControls.classList.add('drawer-open');
     }
@@ -9203,31 +10092,183 @@
       rightBottomControls.classList.remove('drawer-open');
     }
 
-    function triggerMagicPlaceholder() {
-      tgHaptic('selection');
-      state.magicSlotActive = !state.magicSlotActive;
-      magicSlotBtn.classList.toggle('active', state.magicSlotActive);
-      showMagicPill(state.magicSlotActive ? 'Кастом: вкл' : 'Кастом: выкл', 1600);
+    /* Полноэкранный Canvas для залпа дерзких стрел-пуль, искр и шлейфа шаровой молнии */
+    const magicFx = {
+      arrows: [],
+      sparks: [],
+      raf: null
+    };
+
+    function resizeMagicFxCanvas() {
+      if (!magicFxCanvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth || 390;
+      const h = window.innerHeight || 800;
+      if (magicFxCanvas.width !== Math.round(w * dpr) || magicFxCanvas.height !== Math.round(h * dpr)) {
+        magicFxCanvas.width = Math.round(w * dpr);
+        magicFxCanvas.height = Math.round(h * dpr);
+      }
+    }
+
+    function spawnMagicSparks(x, y, count = 8, spread = 2.6) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (0.7 + Math.random() * spread);
+        magicFx.sparks.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 0.9 + Math.random() * 1.7,
+          life: 1,
+          decay: 0.028 + Math.random() * 0.025,
+          gold: Math.random() > 0.3
+        });
+      }
+      startMagicFxLoop();
+    }
+
+    function fireMagicBulletArrows(ox, oy) {
+      resizeMagicFxCanvas();
+      const w = window.innerWidth || 390;
+      const h = window.innerHeight || 800;
+      // 4 разные зоны экрана, каждый раз случайные координаты внутри зон, чтобы траектории никогда не повторялись
+      const zones = [
+        { x0: w * 0.12, x1: w * 0.42, y0: h * 0.10, y1: h * 0.30 },
+        { x0: w * 0.48, x1: w * 0.86, y0: h * 0.12, y1: h * 0.34 },
+        { x0: w * 0.10, x1: w * 0.46, y0: h * 0.36, y1: h * 0.68 },
+        { x0: w * 0.45, x1: w * 0.84, y0: h * 0.38, y1: h * 0.66 },
+        { x0: w * 0.14, x1: w * 0.52, y0: h * 0.68, y1: h * 0.86 }
+      ];
+      // Перемешиваем зоны и берём 4 случайные цели
+      for (let i = zones.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = zones[i]; zones[i] = zones[j]; zones[j] = tmp;
+      }
+      const picked = zones.slice(0, 4);
+      const now = performance.now();
+
+      picked.forEach((z, idx) => {
+        const tx = z.x0 + Math.random() * (z.x1 - z.x0);
+        const ty = z.y0 + Math.random() * (z.y1 - z.y0);
+        magicFx.arrows.push({
+          ox, oy, tx, ty,
+          startAt: now + idx * 36,
+          dur: 220 + Math.random() * 90,
+          landed: false
+        });
+      });
+      startMagicFxLoop();
+    }
+
+    function startMagicFxLoop() {
+      if (magicFx.raf) return;
+      resizeMagicFxCanvas();
+      const ctx = magicFxCanvas.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const step = (now) => {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, magicFxCanvas.width / dpr, magicFxCanvas.height / dpr);
+
+        // 1. Рисуем дерзкие фантомные стрелы-пули
+        for (let i = magicFx.arrows.length - 1; i >= 0; i--) {
+          const a = magicFx.arrows[i];
+          if (now < a.startAt) continue;
+          const rawT = (now - a.startAt) / a.dur;
+          if (rawT >= 1) {
+            if (!a.landed) {
+              a.landed = true;
+              spawnMagicSparks(a.tx, a.ty, 9, 2.8);
+            }
+            magicFx.arrows.splice(i, 1);
+            continue;
+          }
+          const t = 1 - Math.pow(1 - rawT, 2.4);
+          const x = a.ox + (a.tx - a.ox) * t;
+          const y = a.oy + (a.ty - a.oy) * t;
+          const tailT = Math.max(0, t - 0.24);
+          const bx = a.ox + (a.tx - a.ox) * tailT;
+          const by = a.oy + (a.ty - a.oy) * tailT;
+          const ang = Math.atan2(a.ty - a.oy, a.tx - a.ox);
+          const alpha = rawT < 0.15 ? rawT / 0.15 : (1 - rawT * 0.45);
+
+          const grad = ctx.createLinearGradient(bx, by, x, y);
+          grad.addColorStop(0, 'rgba(215, 236, 255, 0)');
+          grad.addColorStop(0.65, `rgba(225, 240, 255, ${(0.34 * alpha).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(252, 242, 188, ${(0.76 * alpha).toFixed(3)})`);
+
+          ctx.save();
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+
+          // Острый наконечник стрелки
+          const headLen = 9;
+          ctx.strokeStyle = `rgba(252, 244, 198, ${(0.78 * alpha).toFixed(3)})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x - Math.cos(ang - 0.5) * headLen, y - Math.sin(ang - 0.5) * headLen);
+          ctx.lineTo(x, y);
+          ctx.lineTo(x - Math.cos(ang + 0.5) * headLen, y - Math.sin(ang + 0.5) * headLen);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 2. Рисуем искры
+        for (let i = magicFx.sparks.length - 1; i >= 0; i--) {
+          const s = magicFx.sparks[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vx *= 0.94;
+          s.vy = s.vy * 0.94 + 0.035;
+          s.life -= s.decay;
+          if (s.life <= 0) {
+            magicFx.sparks.splice(i, 1);
+            continue;
+          }
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2);
+          ctx.fillStyle = s.gold
+            ? `rgba(252, 236, 152, ${(s.life * 0.85).toFixed(3)})`
+            : `rgba(218, 238, 255, ${(s.life * 0.72).toFixed(3)})`;
+          ctx.fill();
+        }
+
+        if (magicFx.arrows.length || magicFx.sparks.length) {
+          magicFx.raf = requestAnimationFrame(step);
+        } else {
+          magicFx.raf = null;
+        }
+      };
+
+      magicFx.raf = requestAnimationFrame(step);
     }
 
     const wandState = {
       active: false,
       pid: null,
-      floating: false,
       freeDragging: false,
-      leftPullCandidate: false,
+      holdFired: false,
+      downTime: 0,
       x: 0,
       y: 0,
       startClientX: 0,
       startClientY: 0,
-      startX: 0,
-      startY: 0,
       homeRect: null,
       hoveredEl: null,
-      pinnedLabel: '',
-      lastTapAt: 0,
-      arrowsTimer: null,
-      pillTimer: null
+      holdTimer: null,
+      staticArrowsTimer: null,
+      pillTimer: null,
+      phantomOpen: false,
+      phantomLayers: [],
+      selectedLayer: null,
+      attachments: [],
+      hintInterval: null
     };
 
     function showMagicPill(text, autoHideMs = 0) {
@@ -9246,16 +10287,6 @@
       }
     }
 
-    function flashMagicArrows(durationMs = 1800) {
-      clearTimeout(wandState.arrowsTimer);
-      extraBtn.classList.add('show-arrows');
-      if (durationMs > 0) {
-        wandState.arrowsTimer = setTimeout(() => {
-          if (!wandState.active) extraBtn.classList.remove('show-arrows');
-        }, durationMs);
-      }
-    }
-
     function clearMagicHoverOutline() {
       if (wandState.hoveredEl) {
         wandState.hoveredEl.classList.remove('magic-hover-outline');
@@ -9263,69 +10294,457 @@
       }
     }
 
-    function detectMagicTarget(cx, cy) {
-      const prevPE = extraBtn.style.pointerEvents;
+    // Многослойное определение ВСЕХ элементов под точкой (cx, cy) — включая Штору, Тюль, Текст, Кнопки, Фон и даже окно Мастерской!
+    function detectMagicLayersAt(cx, cy) {
+      const prevBtnPE = extraBtn.style.pointerEvents;
+      const prevPinPE = magicPhantomPin.style.pointerEvents;
       extraBtn.style.pointerEvents = 'none';
+      magicPhantomPin.style.pointerEvents = 'none';
       const stack = document.elementsFromPoint(cx, cy) || [];
-      extraBtn.style.pointerEvents = prevPE;
+      extraBtn.style.pointerEvents = prevBtnPE;
+      magicPhantomPin.style.pointerEvents = prevPinPE;
 
       const rules = [
-        { sel: '#heatmapBarWrap', label: 'Шкала прогресса' },
-        { sel: '#menuBtn', label: 'Творческая студия' },
-        { sel: '#profileBtn', label: 'Профиль' },
-        { sel: '#echoBtn', label: 'Кнопка Play' },
-        { sel: '#micBtn', label: 'Микрофон' },
-        { sel: '#tullePanel', label: 'Панель тюли' },
-        { sel: '#curtainLayer', label: 'Штора' },
-        { sel: '#tulleLayer', label: 'Тюль' },
-        { sel: '#poemDisplay', label: 'Текст стиха' },
-        { sel: '#app', label: 'Фон сцены' }
+        { sel: '#magicHubModal', label: 'Окно Мастерской', highlightable: false },
+        { sel: '#heatmapBarWrap', label: 'Шкала прогресса', highlightable: true },
+        { sel: '#menuBtn', label: 'Творческая студия', highlightable: true },
+        { sel: '#profileBtn', label: 'Профиль', highlightable: true },
+        { sel: '#echoBtn', label: 'Кнопка Play', highlightable: true },
+        { sel: '#micBtn', label: 'Микрофон', highlightable: true },
+        { sel: '#tullePanel', label: 'Панель тюли', highlightable: true },
+        { sel: '#curtainLayer', label: 'Штора', highlightable: true },
+        { sel: '#tulleLayer', label: 'Тюль', highlightable: true },
+        { sel: '#poemDisplay', label: 'Текст стиха', highlightable: false },
+        { sel: '#app', label: 'Фон сцены', highlightable: false }
       ];
 
+      const found = [];
+      const seenSel = new Set();
+
       for (const el of stack) {
-        if (!el || el === rightBottomControls || el.closest('#rightBottomControls')) continue;
+        if (!el || el === rightBottomControls || el.closest('#rightBottomControls') || el.closest('#magicCustomPopup')) continue;
         for (const r of rules) {
+          if (seenSel.has(r.sel)) continue;
           const hit = el.matches && el.matches(r.sel) ? el : (el.closest ? el.closest(r.sel) : null);
           if (hit) {
+            if (r.sel === '#magicHubModal' && !state.magicHubOpen) continue;
             if (r.sel === '#curtainLayer' && state.curtainRatio <= 0.05) continue;
             if (r.sel === '#tulleLayer' && state.tulleRatio <= 0.06) continue;
-            return { el: hit, label: r.label, highlightable: r.sel !== '#app' && r.sel !== '#poemDisplay' };
+            seenSel.add(r.sel);
+            found.push({ sel: r.sel, el: hit, label: r.label, highlightable: r.highlightable });
           }
         }
       }
-      return { el: appEl, label: 'Фон сцены', highlightable: false };
+      if (!found.length) {
+        found.push({ sel: '#app', el: appEl, label: 'Фон сцены', highlightable: false });
+      }
+      return found;
     }
 
-    function returnMagicWandHome() {
+    const MCP_HINTS = [
+      'Опиши, что изменить, или прикрепи фото-референс — ИИ перерисует выбранный слой прямо на экране.',
+      'Например: «глубокий изумрудный бархат», «золотое свечение», «мягкое матовое стекло», «крупнее».',
+      'Любое изменение можно мгновенно откатить или вернуть кнопками ↩ ↪ в хлястике палочки.'
+    ];
+
+    function closeMagicCustomPopup() {
+      wandState.phantomOpen = false;
       clearMagicHoverOutline();
-      wandState.floating = false;
-      wandState.freeDragging = false;
-      wandState.x = 0;
-      wandState.y = 0;
-      wandState.pinnedLabel = '';
-      extraBtn.style.transform = 'translate3d(0, 0, 0)';
-      extraBtn.classList.remove('dragging', 'pinned', 'show-arrows');
-      rightBottomControls.classList.remove('wand-floating', 'wand-dragging', 'snap-ready');
-      showMagicPill('');
-      tgHaptic('light');
+      magicPhantomPin.classList.remove('visible');
+      magicCustomPopup.classList.remove('visible');
+      clearInterval(wandState.hintInterval);
+      wandState.hintInterval = null;
+      wandState.attachments = [];
+      renderMcpAttachments();
+      mcpStatus.innerHTML = '';
     }
 
-    magicPeekTab.onclick = (e) => {
-      e.stopPropagation();
-      tgHaptic('light');
-      openMagicDrawer();
-    };
+    function renderMcpAttachments() {
+      mcpAttachments.innerHTML = '';
+      wandState.attachments.forEach((att, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'mcp-attach-chip';
+        if (att.dataUrl && att.type.startsWith('image/')) {
+          const img = document.createElement('img');
+          img.className = 'mcp-attach-thumb';
+          img.src = att.dataUrl;
+          chip.appendChild(img);
+        }
+        const name = document.createElement('span');
+        name.className = 'mcp-attach-name';
+        name.textContent = att.name;
+        const rm = document.createElement('button');
+        rm.className = 'mcp-attach-rm';
+        rm.textContent = '×';
+        rm.onclick = (e) => {
+          e.stopPropagation();
+          wandState.attachments.splice(idx, 1);
+          renderMcpAttachments();
+        };
+        chip.appendChild(name);
+        chip.appendChild(rm);
+        mcpAttachments.appendChild(chip);
+      });
+    }
 
-    magicCloseBtn.onclick = (e) => {
-      e.stopPropagation();
-      tgHaptic('light');
+    function selectMagicLayer(layer) {
+      wandState.selectedLayer = layer;
+      mcpTitle.textContent = `Кастом: ${layer.label}`;
+      clearMagicHoverOutline();
+      if (layer.highlightable && layer.el) {
+        layer.el.classList.add('magic-hover-outline');
+        wandState.hoveredEl = layer.el;
+      }
+      Array.from(mcpLayers.children).forEach((ch) => {
+        ch.classList.toggle('active', ch.dataset.sel === layer.sel);
+      });
+    }
+
+    function openPhantomCustomizer(dropCenterX, dropCenterY, layers) {
+      wandState.phantomOpen = true;
+      wandState.phantomLayers = layers;
+      wandState.attachments = [];
+      renderMcpAttachments();
+      mcpTextarea.value = '';
+      mcpStatus.innerHTML = '';
+
+      // 1. Ставим фантом палочки строго на точку сброса
+      magicPhantomPin.style.transform = `translate3d(${Math.round(dropCenterX - 22)}px, ${Math.round(dropCenterY - 22)}px, 0) scale(1)`;
+      magicPhantomPin.classList.add('visible');
+
+      // 2. Заполняем чипы слоёв под точкой
+      mcpLayers.innerHTML = '';
+      layers.forEach((layer) => {
+        const chip = document.createElement('button');
+        chip.className = 'mcp-layer-chip';
+        chip.dataset.sel = layer.sel;
+        chip.textContent = layer.label;
+        chip.onclick = (e) => {
+          e.stopPropagation();
+          tgHaptic('selection');
+          selectMagicLayer(layer);
+        };
+        mcpLayers.appendChild(chip);
+      });
+      selectMagicLayer(layers[0]);
+
+      // 3. Позиционируем окно кастома рядом с фантомом (сверху или снизу, чтобы точно влезло в экран)
+      const vh = window.innerHeight || 800;
+      if (dropCenterY < vh * 0.46) {
+        magicCustomPopup.style.top = `${Math.min(vh - 260, Math.round(dropCenterY + 34))}px`;
+        magicCustomPopup.style.bottom = 'auto';
+      } else {
+        magicCustomPopup.style.top = 'auto';
+        magicCustomPopup.style.bottom = `${Math.min(vh - 260, Math.max(88, Math.round(vh - dropCenterY + 34)))}px`;
+      }
+      magicCustomPopup.classList.add('visible');
+
+      // 4. Лёгкая ротация подсказок «как это работает»
+      let hIdx = 0;
+      mcpHintBox.textContent = MCP_HINTS[0];
+      clearInterval(wandState.hintInterval);
+      wandState.hintInterval = setInterval(() => {
+        hIdx = (hIdx + 1) % MCP_HINTS.length;
+        mcpHintBox.textContent = MCP_HINTS[hIdx];
+      }, 4200);
+    }
+
+    // Возврат палочки «шаровой молнией» из-под фантома обратно в правый нижний угол
+    function animateBallLightningReturn(fromOffsetX, fromOffsetY, homeRect) {
+      const startCx = homeRect.left + homeRect.width * 0.5 + fromOffsetX;
+      const startCy = homeRect.top + homeRect.height * 0.5 + fromOffsetY;
+      const endCx = homeRect.left + homeRect.width * 0.5;
+      const endCy = homeRect.top + homeRect.height * 0.5;
+
+      // Сжимаем в полупрозрачную светящуюся сферу в точке фантома
+      extraBtn.classList.remove('dragging', 'show-arrows');
+      extraBtn.classList.add('ball-returning');
+      extraBtn.style.transform = `translate3d(${fromOffsetX.toFixed(1)}px, ${fromOffsetY.toFixed(1)}px, 0) scale(0.46)`;
+
+      // Шлейф искр по пути шаровой молнии обратно домой
+      const steps = 6;
+      for (let s = 0; s < steps; s++) {
+        setTimeout(() => {
+          const t = s / (steps - 1);
+          const px = startCx + (endCx - startCx) * t;
+          const py = startCy + (endCy - startCy) * t;
+          spawnMagicSparks(px, py, 3, 1.4);
+        }, s * 75);
+      }
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          extraBtn.style.transform = 'translate3d(0px, 0px, 0) scale(0.48)';
+        });
+      });
+
+      setTimeout(() => {
+        extraBtn.classList.remove('ball-returning');
+        extraBtn.style.transform = 'translate3d(0px, 0px, 0)';
+        rightBottomControls.classList.remove('wand-dragging', 'snap-ready');
+        wandState.x = 0;
+        wandState.y = 0;
+      }, 560);
+    }
+
+    // Локальный офлайн-интерпретатор базовых стилей (чтобы кастом + ↩/↪ можно было тестить сразу без ключа!)
+    function buildOfflineDemoCss(sel, promptText, attachedImgUrl) {
+      const p = (promptText || '').toLowerCase();
+      const rules = [];
+      if (attachedImgUrl && (sel === '#app' || sel === '#curtainLayer' || sel === '#tulleLayer')) {
+        rules.push(`background-image: url("${attachedImgUrl}") !important; background-size: cover !important; background-position: center !important;`);
+      }
+      if (/изумруд|зелен|зелён|emerald|green/.test(p)) {
+        rules.push(sel === '#poemDisplay' ? 'color: #a7f3d0 !important;' : 'background: linear-gradient(155deg, rgba(16, 78, 62, 0.86), rgba(8, 38, 32, 0.92)) !important;');
+      } else if (/золот|янтар|gold|amber/.test(p)) {
+        rules.push(sel === '#poemDisplay' ? 'color: #fce89a !important;' : 'background: linear-gradient(145deg, rgba(168, 122, 28, 0.62), rgba(74, 48, 10, 0.82)) !important;');
+      } else if (/бордо|красн|рубин|вишн|crimson|red/.test(p)) {
+        rules.push(sel === '#poemDisplay' ? 'color: #fecaca !important;' : 'background: linear-gradient(155deg, rgba(112, 20, 38, 0.86), rgba(46, 8, 18, 0.92)) !important;');
+      } else if (/фиолет|сирен|аметист|пурпур|purple|violet/.test(p)) {
+        rules.push(sel === '#poemDisplay' ? 'color: #ddd6fe !important;' : 'background: linear-gradient(155deg, rgba(72, 34, 114, 0.84), rgba(26, 12, 48, 0.92)) !important;');
+      } else if (/син|океан|неб|голуб|blue|ocean/.test(p)) {
+        rules.push(sel === '#poemDisplay' ? 'color: #bae6fd !important;' : 'background: linear-gradient(155deg, rgba(18, 56, 102, 0.84), rgba(8, 22, 48, 0.92)) !important;');
+      } else if (/роз|pink|rose/.test(p)) {
+        rules.push(sel === '#poemDisplay' ? 'color: #fbcfe8 !important;' : 'background: linear-gradient(155deg, rgba(132, 38, 82, 0.78), rgba(48, 14, 34, 0.88)) !important;');
+      }
+      if (/свечен|светящ|светит|неон|сия|glow|neon/.test(p)) {
+        rules.push('box-shadow: 0 0 26px rgba(252, 232, 138, 0.62), inset 0 0 14px rgba(255, 245, 200, 0.25) !important;');
+      }
+      if (/прозрачн|стекл|glass/.test(p)) {
+        rules.push('background: rgba(215, 235, 255, 0.1) !important; backdrop-filter: blur(16px) !important; -webkit-backdrop-filter: blur(16px) !important;');
+      }
+      if (/крупн|больш/.test(p)) {
+        rules.push(sel === '#poemDisplay' ? 'font-size: 20px !important;' : 'transform: scale(1.12);');
+      } else if (/мельч|меньш/.test(p)) {
+        rules.push(sel === '#poemDisplay' ? 'font-size: 13px !important;' : 'transform: scale(0.9);');
+      }
+      if (!rules.length) {
+        rules.push('box-shadow: 0 0 22px rgba(252, 232, 138, 0.45), inset 0 0 12px rgba(252, 246, 186, 0.16) !important;');
+      }
+      return `${sel} { ${rules.join(' ')} }`;
+    }
+
+    async function requestAiCssPatch(layer, promptText, attachments) {
+      const prov = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.polza;
+      const endpoint = state.aiProvider === 'custom' ? state.aiCustomUrl : prov.endpoint;
+      if (!endpoint || !state.aiKey) return null;
+
+      const userContent = [
+        {
+          type: 'text',
+          text: `Target CSS selector: ${layer.sel} (${layer.label}).\nUser customization request: ${promptText || 'Enhance visual aesthetics'}.\nReturn ONLY raw valid CSS rule(s) scoped strictly to ${layer.sel} (use !important where needed). No markdown fences, no explanation.`
+        }
+      ];
+      attachments.forEach((a) => {
+        if (a.dataUrl && a.type.startsWith('image/')) {
+          userContent.push({ type: 'image_url', image_url: { url: a.dataUrl } });
+        }
+      });
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${state.aiKey}`,
+          'HTTP-Referer': window.location.origin,
+          'X-Title': 'Stihiya'
+        },
+        body: JSON.stringify({
+          model: prov.model,
+          messages: [
+            { role: 'system', content: 'You are a CSS visual stylist for a poetic glassmorphism web app. Output ONLY clean, safe CSS rules targeting the requested selector. Never output HTML, JS, or markdown.' },
+            { role: 'user', content: userContent }
+          ],
+          max_tokens: 350,
+          temperature: 0.5
+        })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      let raw = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+      raw = raw.replace(/```css|```/gi, '').trim();
+      if (!raw || !raw.includes('{')) throw new Error('empty_css');
+      return raw;
+    }
+
+    async function applyMagicCustomization() {
+      const layer = wandState.selectedLayer;
+      if (!layer) return;
+      const text = (mcpTextarea.value || '').trim();
+      const firstImg = wandState.attachments.find(a => a.type && a.type.startsWith('image/') && a.dataUrl);
+      if (!text && !wandState.attachments.length) {
+        mcpStatus.innerHTML = '<span>Напиши идею или прикрепи файл 📎</span>';
+        return;
+      }
+
+      mcpSendBtn.classList.add('loading');
+      tgHaptic('medium');
+
+      try {
+        let css = null;
+        let usedAi = false;
+        if (state.aiKey) {
+          mcpStatus.innerHTML = '<span>Колдуем через ИИ…</span>';
+          try {
+            css = await requestAiCssPatch(layer, text, wandState.attachments);
+            usedAi = Boolean(css);
+          } catch (_) {
+            css = null;
+          }
+        }
+        if (!css) {
+          css = buildOfflineDemoCss(layer.sel, text, firstImg ? firstImg.dataUrl : '');
+        }
+        pushMagicPatch({ sel: layer.sel, label: layer.label, css, prompt: text });
+
+        const pinRect = magicPhantomPin.getBoundingClientRect();
+        spawnMagicSparks(pinRect.left + 22, pinRect.top + 22, 14, 3.2);
+        mcpTextarea.value = '';
+        wandState.attachments = [];
+        renderMcpAttachments();
+
+        if (usedAi) {
+          mcpStatus.innerHTML = '<span>✨ Готово! Отмена — через ↩ в хлястике</span>';
+        } else {
+          mcpStatus.innerHTML = '<span>✨ Применён локальный предпросмотр</span><button class="mcp-key-link" id="mcpOpenKeyBtn">Ключ ИИ</button>';
+          const btn = document.getElementById('mcpOpenKeyBtn');
+          if (btn) btn.onclick = (e) => { e.stopPropagation(); closeMagicCustomPopup(); openMagicHub(); };
+        }
+      } finally {
+        mcpSendBtn.classList.remove('loading');
+      }
+    }
+
+    /* Главное окно-хаб Волшебной палочки (Ключи ИИ + Инструкции + Отзывы + Донат) */
+    function syncMagicHubUI() {
+      const prov = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.polza;
+      Array.from(mhubProviders.querySelectorAll('.mhub-prov-btn')).forEach((b) => {
+        b.classList.toggle('active', b.dataset.prov === state.aiProvider);
+      });
+      mhubRefLink.href = prov.refUrl;
+      mhubRefLink.querySelector('span').textContent = prov.btnLabel;
+      mhubRefLink.style.display = state.aiProvider === 'custom' ? 'none' : 'flex';
+      mhubCustomUrl.classList.toggle('hidden', state.aiProvider !== 'custom');
+      mhubKeyInput.value = state.aiKey;
+      mhubCustomUrl.value = state.aiCustomUrl;
+
+      const hasKey = state.aiKey.length >= 12;
+      mhubKeyDot.classList.toggle('ok', hasKey);
+      mhubKeyStatusText.textContent = hasKey
+        ? `Подключён ${prov.name} · ключ сохранён локально`
+        : 'Ключ не подключён (доступен локальный демо-кастом)';
+    }
+
+    function openMagicHub() {
       closeMagicDrawer();
+      closeMagicCustomPopup();
+      state.magicHubOpen = true;
+      syncMagicHubUI();
+      applyCurrentMagicPatches();
+      magicHubModal.classList.add('open');
+    }
+
+    function closeMagicHub() {
+      state.magicHubOpen = false;
+      magicHubModal.classList.remove('open');
+    }
+
+    function persistMagicAiKey(val) {
+      const clean = (val || '').replace(/\s+/g, '');
+      state.aiKey = clean;
+      localStorage.setItem('stihiya_ai_key', clean);
+      // Автоопределение провайдера по формату ключа
+      if (clean.startsWith('sk-or-')) {
+        state.aiProvider = 'openrouter';
+        localStorage.setItem('stihiya_ai_provider', 'openrouter');
+      } else if (clean.startsWith('pza_')) {
+        state.aiProvider = 'polza';
+        localStorage.setItem('stihiya_ai_provider', 'polza');
+      }
+      syncMagicHubUI();
+    }
+
+    mhubCloseBtn.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); closeMagicHub(); };
+    mhubProviders.querySelectorAll('.mhub-prov-btn').forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        tgHaptic('selection');
+        state.aiProvider = btn.dataset.prov || 'polza';
+        localStorage.setItem('stihiya_ai_provider', state.aiProvider);
+        syncMagicHubUI();
+      };
+    });
+    mhubKeyInput.addEventListener('input', () => persistMagicAiKey(mhubKeyInput.value));
+    mhubCustomUrl.addEventListener('input', () => {
+      state.aiCustomUrl = mhubCustomUrl.value.trim();
+      localStorage.setItem('stihiya_ai_custom_url', state.aiCustomUrl);
+    });
+    mhubPasteBtn.onclick = async (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      try {
+        const clip = await navigator.clipboard.readText();
+        if (clip) persistMagicAiKey(clip);
+      } catch (_) {
+        mhubKeyInput.focus();
+      }
+    };
+    mhubGuideToggle.onclick = (e) => {
+      e.stopPropagation();
+      const open = mhubGuideBody.classList.toggle('open');
+      mhubGuideToggle.textContent = open ? 'Свернуть' : 'Открыть';
+    };
+    mhubFeedbackBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      showMagicPill('Раздел отзывов скоро откроется', 1800);
+    };
+    mhubDonateBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      showMagicPill('Донат и Искры скоро появятся', 1800);
+    };
+    mhubResetAllCustoms.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('medium');
+      if ((magicHistory[magicHistIdx] || []).length > 0) {
+        magicHistory = magicHistory.slice(0, magicHistIdx + 1);
+        magicHistory.push([]);
+        if (magicHistory.length > 40) magicHistory.shift();
+        magicHistIdx = magicHistory.length - 1;
+        saveMagicHistory();
+        applyCurrentMagicPatches();
+      }
+      showMagicPill('Все кастомы сброшены (можно вернуть через ↩)', 2000);
     };
 
-    magicSlotBtn.onclick = (e) => {
-      e.stopPropagation();
-      triggerMagicPlaceholder();
+    mcpCloseBtn.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); closeMagicCustomPopup(); };
+    magicPhantomPin.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); closeMagicCustomPopup(); };
+    mcpAttachBtn.onclick = (e) => { e.stopPropagation(); mcpFileInput.click(); };
+    mcpFileInput.onchange = () => {
+      const files = Array.from(mcpFileInput.files || []).slice(0, 4);
+      files.forEach((f) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          wandState.attachments.push({ name: f.name, type: f.type || '', dataUrl: reader.result });
+          renderMcpAttachments();
+        };
+        reader.readAsDataURL(f);
+      });
+      mcpFileInput.value = '';
     };
+    mcpSendBtn.onclick = (e) => { e.stopPropagation(); applyMagicCustomization(); };
+    mcpTextarea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        applyMagicCustomization();
+      }
+    });
+
+    magicPeekTab.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); openMagicDrawer(); };
+    magicCloseBtn.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); closeMagicDrawer(); };
+    magicUndoBtn.onclick = (e) => { e.stopPropagation(); undoMagicPatch(); };
+    magicRedoBtn.onclick = (e) => { e.stopPropagation(); redoMagicPatch(); };
 
     attachDirectionalSwipe(magicPeekTab, {
       dir: 'left',
@@ -9339,7 +10758,12 @@
       onSwipe: () => closeMagicDrawer()
     });
 
+    // Жесты самой Волшебной палочки:
+    // 1) Короткий тап -> Главное окно-хаб (Ключи ИИ + Инструкции + Настройки)
+    // 2) Удержание (>180 мс) -> Залп дерзких фантомных стрел-пуль с искрами -> через 420 мс крупные (~2 см) статичные фантомные стрелки
+    // 3) Потягивание в любую точку экрана -> Фантом на элементе + шаровая молния возврата + окно кастома слоёв!
     extraBtn.addEventListener('pointerdown', (e) => {
+      if (extraBtn.classList.contains('ball-returning')) return;
       e.stopPropagation();
       e.preventDefault();
       try { extraBtn.setPointerCapture(e.pointerId); } catch (_) {}
@@ -9347,14 +10771,31 @@
       wandState.active = true;
       wandState.pid = e.pointerId;
       wandState.freeDragging = false;
-      wandState.leftPullCandidate = false;
+      wandState.holdFired = false;
+      wandState.downTime = performance.now();
       wandState.startClientX = e.clientX;
       wandState.startClientY = e.clientY;
-      wandState.startX = wandState.x;
-      wandState.startY = wandState.y;
       wandState.homeRect = rightBottomControls.getBoundingClientRect();
 
-      flashMagicArrows(0);
+      clearTimeout(wandState.holdTimer);
+      clearTimeout(wandState.staticArrowsTimer);
+
+      const ox = wandState.homeRect.left + wandState.homeRect.width * 0.5;
+      const oy = wandState.homeRect.top + wandState.homeRect.height * 0.5;
+
+      wandState.holdTimer = setTimeout(() => {
+        if (!wandState.active) return;
+        wandState.holdFired = true;
+        tgHaptic('light');
+        // Резкий залп 4 фантомных стрел-пуль в случайные части экрана с искрами
+        fireMagicBulletArrows(ox, oy);
+        // Если палец всё ещё держит кнопку и не сдвинул -> выплывают крупные (~2 см) статичные фантомные стрелочки
+        wandState.staticArrowsTimer = setTimeout(() => {
+          if (wandState.active && !wandState.freeDragging) {
+            extraBtn.classList.add('show-arrows');
+          }
+        }, 380);
+      }, 180);
     });
 
     extraBtn.addEventListener('pointermove', (e) => {
@@ -9365,32 +10806,21 @@
       const dist = Math.hypot(dx, dy);
 
       if (!wandState.freeDragging) {
-        if (!wandState.floating) {
-          // Короткий горизонтальный толчок влево в сторону хлястика -> подготовка к запуску заглушки
-          if (dx <= -16 && Math.abs(dy) <= 15 && dist < 46) {
-            wandState.leftPullCandidate = true;
-            const nudge = Math.max(-16, dx * 0.42);
-            extraBtn.style.transform = `translate3d(${nudge.toFixed(1)}px, 0, 0)`;
-            return;
-          }
-          // Потянули вверх, по диагонали или дальше по экрану -> отрываем палочку для свободного перемещения!
-          if (dist >= 46 || Math.abs(dy) > 15 || dx > 12) {
-            wandState.leftPullCandidate = false;
-            wandState.freeDragging = true;
-            closeMagicDrawer();
-            rightBottomControls.classList.add('wand-dragging');
-            extraBtn.classList.add('dragging');
-            tgHaptic('light');
-          } else {
-            return;
-          }
-        } else if (dist >= 6) {
-          wandState.freeDragging = true;
-          rightBottomControls.classList.add('wand-dragging');
-          extraBtn.classList.add('dragging');
-        } else {
-          return;
+        if (dist < 12) return;
+        clearTimeout(wandState.holdTimer);
+        clearTimeout(wandState.staticArrowsTimer);
+        if (!wandState.holdFired) {
+          wandState.holdFired = true;
+          const hr0 = wandState.homeRect || rightBottomControls.getBoundingClientRect();
+          fireMagicBulletArrows(hr0.left + hr0.width * 0.5, hr0.top + hr0.height * 0.5);
         }
+        wandState.freeDragging = true;
+        closeMagicDrawer();
+        closeMagicCustomPopup();
+        extraBtn.classList.remove('show-arrows');
+        rightBottomControls.classList.add('wand-dragging');
+        extraBtn.classList.add('dragging');
+        tgHaptic('light');
       }
 
       const hr = wandState.homeRect || rightBottomControls.getBoundingClientRect();
@@ -9401,8 +10831,8 @@
       const minY = 18 - hr.top;
       const maxY = vh - 8 - hr.bottom;
 
-      const nx = Math.max(minX, Math.min(maxX, wandState.startX + dx));
-      const ny = Math.max(minY, Math.min(maxY, wandState.startY + dy));
+      const nx = Math.max(minX, Math.min(maxX, dx));
+      const ny = Math.max(minY, Math.min(maxY, dy));
       wandState.x = nx;
       wandState.y = ny;
       extraBtn.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0)`;
@@ -9412,78 +10842,89 @@
 
       if (nearHome) {
         clearMagicHoverOutline();
-        showMagicPill('Вернуть на место');
+        showMagicPill('Отмена');
       } else {
         const cx = hr.left + hr.width * 0.5 + nx;
         const cy = hr.top + hr.height * 0.5 + ny;
-        const target = detectMagicTarget(cx, cy);
-        if (wandState.hoveredEl !== (target.highlightable ? target.el : null)) {
+        const layers = detectMagicLayersAt(cx, cy);
+        const top = layers[0];
+        if (wandState.hoveredEl !== (top.highlightable ? top.el : null)) {
           clearMagicHoverOutline();
-          if (target.highlightable && target.el) {
-            target.el.classList.add('magic-hover-outline');
-            wandState.hoveredEl = target.el;
+          if (top.highlightable && top.el) {
+            top.el.classList.add('magic-hover-outline');
+            wandState.hoveredEl = top.el;
           }
         }
-        wandState.pinnedLabel = target.label;
-        showMagicPill(target.label);
+        showMagicPill(top.label);
       }
     });
 
-    const endMagicDrag = (e) => {
+    const endMagicDrag = (e, isCancel = false) => {
       if (!wandState.active || e.pointerId !== wandState.pid) return;
       e.stopPropagation();
       try { extraBtn.releasePointerCapture(e.pointerId); } catch (_) {}
 
+      clearTimeout(wandState.holdTimer);
+      clearTimeout(wandState.staticArrowsTimer);
+
       const wasFreeDrag = wandState.freeDragging;
-      const wasLeftPull = wandState.leftPullCandidate;
+      const wasHold = wandState.holdFired;
+      const hr = wandState.homeRect || rightBottomControls.getBoundingClientRect();
+      const dropOffsetX = wandState.x;
+      const dropOffsetY = wandState.y;
+
       wandState.active = false;
       wandState.pid = null;
       wandState.freeDragging = false;
-      wandState.leftPullCandidate = false;
+      wandState.holdFired = false;
 
-      rightBottomControls.classList.remove('wand-dragging', 'snap-ready');
-      extraBtn.classList.remove('dragging');
-      clearMagicHoverOutline();
+      extraBtn.classList.remove('show-arrows');
+      showMagicPill('');
 
-      if (wasFreeDrag) {
-        if (Math.hypot(wandState.x, wandState.y) < 42) {
-          returnMagicWandHome();
-        } else {
-          wandState.floating = true;
-          rightBottomControls.classList.add('wand-floating');
-          extraBtn.classList.add('pinned');
-          tgHaptic('medium');
-          flashMagicArrows(950);
-          showMagicPill(`Кастом: ${wandState.pinnedLabel || 'Экран'}`, 2200);
+      if (wasFreeDrag && !isCancel) {
+        if (Math.hypot(dropOffsetX, dropOffsetY) < 42) {
+          clearMagicHoverOutline();
+          extraBtn.style.transform = 'translate3d(0, 0, 0)';
+          extraBtn.classList.remove('dragging');
+          rightBottomControls.classList.remove('wand-dragging', 'snap-ready');
+          wandState.x = 0;
+          wandState.y = 0;
+          return;
         }
+
+        const dropCx = hr.left + hr.width * 0.5 + dropOffsetX;
+        const dropCy = hr.top + hr.height * 0.5 + dropOffsetY;
+        const layers = detectMagicLayersAt(dropCx, dropCy);
+
+        // 1. Вспышка искр в точке установки фантома
+        spawnMagicSparks(dropCx, dropCy, 12, 2.8);
+        tgHaptic('medium');
+
+        // 2. Фантом остаётся на месте + открывается окно кастома с выбором слоёв и скрепкой
+        openPhantomCustomizer(dropCx, dropCy, layers);
+
+        // 3. Сама палочка из-под фантома сжимается в шаровую молнию и соскальзывает обратно домой!
+        animateBallLightningReturn(dropOffsetX, dropOffsetY, hr);
         return;
       }
 
-      if (wasLeftPull && !wandState.floating) {
-        extraBtn.style.transform = 'translate3d(0, 0, 0)';
-        extraBtn.classList.remove('show-arrows');
-        openMagicDrawer();
-        triggerMagicPlaceholder();
-        return;
-      }
+      clearMagicHoverOutline();
+      extraBtn.classList.remove('dragging');
+      rightBottomControls.classList.remove('wand-dragging', 'snap-ready');
 
-      // Обычное быстрое или долгое нажатие на месте: показываем стрелочки во все стороны
-      const now = performance.now();
-      if (wandState.floating && now - wandState.lastTapAt <= 340) {
-        wandState.lastTapAt = 0;
-        returnMagicWandHome();
-        return;
-      }
-      wandState.lastTapAt = now;
-      tgHaptic('light');
-      flashMagicArrows(1800);
-      if (wandState.floating && wandState.pinnedLabel) {
-        showMagicPill(`Кастом: ${wandState.pinnedLabel}`, 1800);
+      // Короткий тап (без удержания до залпа и без перетаскивания) -> открываем главное окно-хаб Мастерской
+      if (!isCancel && !wasHold) {
+        tgHaptic('light');
+        if (state.magicHubOpen) closeMagicHub();
+        else openMagicHub();
       }
     };
 
-    extraBtn.addEventListener('pointerup', endMagicDrag);
-    extraBtn.addEventListener('pointercancel', endMagicDrag);
+    extraBtn.addEventListener('pointerup', (e) => endMagicDrag(e, false));
+    extraBtn.addEventListener('pointercancel', (e) => endMagicDrag(e, true));
+
+    loadMagicHistory();
+    syncMagicHubUI();
 
     resetBtn.onclick = () => {
       tgHaptic('light');
@@ -9553,6 +10994,7 @@
       measureCharPositions();
       applyCurtains(false);
       resizeHeatmapCanvases();
+      resizeMagicFxCanvas();
     });
 
     initTelegramMiniApp();
