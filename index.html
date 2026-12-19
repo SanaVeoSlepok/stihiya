@@ -1310,6 +1310,41 @@
       will-change: transform, opacity;
     }
 
+    /* Призрачный отпечаток пальца из прошлого (зеркальный повтор действий) */
+    .replay-fingerprint {
+      pointer-events: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 34;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(226, 242, 255, 0.24) 0%, rgba(252, 232, 152, 0.08) 68%, transparent 100%);
+      border: 1px solid rgba(226, 242, 255, 0.48);
+      box-shadow: 0 0 22px rgba(215, 236, 255, 0.34), inset 0 0 10px rgba(252, 246, 186, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.24s ease;
+      will-change: transform, opacity;
+    }
+
+    .replay-fingerprint.active::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 1px solid rgba(226, 242, 255, 0.28);
+      animation: replayFingerWave 1.4s ease-out infinite;
+    }
+
+    @keyframes replayFingerWave {
+      0% { transform: scale(0.92); opacity: 0.55; }
+      100% { transform: scale(1.36); opacity: 0; }
+    }
+
     /* Единый холодный стеклянный стиль кнопки Творческой студии (44x44) + выпадающая капсула вниз */
     .studio-controls {
       position: fixed;
@@ -3054,6 +3089,144 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* Эфемерная кнопка-спутник «Эхо из прошлого» рядом с микрофоном (15с обратный отсчёт + дым) */
+    .session-echo-wrap {
+      position: absolute;
+      left: 52px;
+      top: -27px;
+      z-index: 12;
+      width: 34px;
+      height: 34px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-10px, 10px) scale(0.55);
+      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.38s ease;
+    }
+
+    .session-echo-wrap.visible {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+      pointer-events: auto;
+    }
+
+    .session-echo-wrap.evaporating {
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(2px, -12px) scale(1.32);
+      filter: blur(6px);
+      transition: opacity 0.52s ease-out, transform 0.52s ease-out, filter 0.52s ease-out;
+    }
+
+    .session-echo-stem {
+      position: absolute;
+      left: -13px;
+      top: 29px;
+      width: 17px;
+      height: 1.5px;
+      background: linear-gradient(90deg, rgba(225, 240, 255, 0.18), rgba(252, 238, 178, 0.52));
+      transform-origin: left center;
+      transform: rotate(-42deg) scaleX(0);
+      border-radius: 2px;
+      pointer-events: none;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+
+    .session-echo-wrap.visible .session-echo-stem {
+      transform: rotate(-42deg) scaleX(1);
+      opacity: 1;
+    }
+
+    .session-echo-wrap.evaporating .session-echo-stem {
+      transform: rotate(-42deg) scaleX(0);
+      opacity: 0;
+    }
+
+    .session-echo-btn {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      padding: 0;
+      background: radial-gradient(circle at 34% 28%, rgba(232, 244, 255, 0.16), rgba(14, 22, 36, 0.44));
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: rgba(236, 245, 255, 0.88);
+      box-shadow: inset 0 1px 4px rgba(255, 255, 255, 0.14), 0 4px 14px rgba(0, 0, 0, 0.36);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.22s ease, box-shadow 0.22s ease, transform 0.14s ease, color 0.2s ease;
+    }
+
+    .session-echo-btn:active {
+      transform: scale(0.9);
+    }
+
+    .session-echo-btn.playing {
+      background: radial-gradient(circle at 34% 28%, rgba(252, 232, 146, 0.32), rgba(118, 84, 18, 0.52));
+      color: #fff6cf;
+      box-shadow: 0 0 18px rgba(248, 214, 102, 0.56), inset 0 1px 4px rgba(255, 248, 210, 0.26);
+      animation: sessionEchoPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes sessionEchoPulse {
+      0%, 100% { box-shadow: 0 0 14px rgba(248, 214, 102, 0.46), inset 0 1px 4px rgba(255, 248, 210, 0.22); }
+      50% { box-shadow: 0 0 24px rgba(252, 232, 148, 0.78), inset 0 1px 6px rgba(255, 248, 210, 0.36); }
+    }
+
+    .session-echo-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 34px;
+      height: 34px;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+
+    .session-echo-ring-bg {
+      fill: none;
+      stroke: rgba(220, 238, 255, 0.12);
+      stroke-width: 1.4;
+    }
+
+    .session-echo-ring-fg {
+      fill: none;
+      stroke: rgba(252, 236, 168, 0.72);
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-dasharray: 91.11;
+      stroke-dashoffset: 0;
+      transition: stroke 0.22s ease;
+    }
+
+    .session-echo-btn.playing .session-echo-ring-fg {
+      stroke: rgba(255, 234, 140, 0.92);
+    }
+
+    .session-echo-count {
+      position: absolute;
+      top: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 9.5px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+      color: rgba(226, 240, 255, 0.66);
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.72);
+      white-space: nowrap;
+      pointer-events: none;
+      transition: color 0.2s ease;
+    }
+
+    .session-echo-wrap.playing .session-echo-count {
+      color: rgba(252, 238, 174, 0.86);
+    }
+
     @keyframes micPulse {
       0%, 100% { box-shadow: 0 0 20px rgba(245, 196, 56, 0.75); }
       50% { box-shadow: 0 0 34px rgba(255, 228, 110, 1); }
@@ -3308,6 +3481,20 @@
 
       <div class="fingerprint" id="fingerprint">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fcf6ba" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+          <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+          <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+          <path d="M2 12a10 10 0 0 1 18-6"/>
+          <path d="M2 16h.01"/>
+          <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+          <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+          <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+          <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+        </svg>
+      </div>
+
+      <div class="replay-fingerprint" id="replayFingerprint">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(232, 245, 255, 0.82)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
           <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
           <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
@@ -3773,6 +3960,21 @@
           <line x1="12" y1="19" x2="12" y2="22"/>
         </svg>
       </button>
+
+      <div class="session-echo-wrap" id="sessionEchoWrap" data-ui="1">
+        <div class="session-echo-stem"></div>
+        <button class="session-echo-btn" id="sessionEchoBtn" aria-label="Повтор последней записи">
+          <svg class="session-echo-ring-svg" viewBox="0 0 34 34">
+            <circle class="session-echo-ring-bg" cx="17" cy="17" r="14.5"/>
+            <circle class="session-echo-ring-fg" id="sessionEchoRing" cx="17" cy="17" r="14.5"/>
+          </svg>
+          <svg id="sessionEchoIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="8 6 17 12 8 18 8 6" fill="currentColor" stroke="none"/>
+            <path d="M19.2 9.2a4.5 4.5 0 0 1 0 5.6" opacity="0.72"/>
+          </svg>
+        </button>
+        <div class="session-echo-count" id="sessionEchoCount">15</div>
+      </div>
     </div>
   </div>
 
@@ -4063,6 +4265,7 @@
     const tulleSpark = document.getElementById('tulleSpark');
     const curtainLayer = document.getElementById('curtainLayer');
     const fingerprint = document.getElementById('fingerprint');
+    const replayFingerprint = document.getElementById('replayFingerprint');
     const heatmapBarWrap = document.getElementById('heatmapBarWrap');
     const heatmapCanvas = document.getElementById('heatmapCanvas');
     const heatmapLens = document.getElementById('heatmapLens');
@@ -4174,6 +4377,11 @@
     const micIcon = document.getElementById('micIcon');
     const vuRing = document.getElementById('vuRing');
     const swipeTrack = document.getElementById('swipeTrack');
+    const sessionEchoWrap = document.getElementById('sessionEchoWrap');
+    const sessionEchoBtn = document.getElementById('sessionEchoBtn');
+    const sessionEchoRing = document.getElementById('sessionEchoRing');
+    const sessionEchoIcon = document.getElementById('sessionEchoIcon');
+    const sessionEchoCount = document.getElementById('sessionEchoCount');
     const echoBtn = document.getElementById('echoBtn');
     const echoIcon = document.getElementById('echoIcon');
     const resetBtn = document.getElementById('resetBtn');
@@ -5205,6 +5413,10 @@
           updateLensPreview(p);
         }
         scheduleHeatmapRender();
+      }
+      if (typeof SessionEcho !== 'undefined') {
+        if (state.recording) SessionEcho.recordScroll(scrollContainer.scrollTop);
+        else if (SessionEcho.isPlaying() && !SessionEcho.isInternal()) SessionEcho.notifyUserTakeover('scroll');
       }
     }, { passive: true });
 
@@ -6475,6 +6687,10 @@
     }
 
     function updateWordHighlight() {
+      if (typeof SessionEcho !== 'undefined' && SessionEcho.isPlaying() && !state.recording) {
+        resetBtn.classList.toggle('visible', false);
+        return;
+      }
       const startIdx = state.anchorStart;
       const lastSpokenIdx = state.spokenCount > 0 ? state.spokenCount - 1 : -1;
       const useSessionSet = state.recording || sessionReadWords.size > 0 || state.missedIndices.size > 0;
@@ -6507,6 +6723,9 @@
         if (Math.abs(scrollContainer.scrollTop - target) > 36) {
           scrollContainer.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
         }
+      }
+      if (state.recording && typeof SessionEcho !== 'undefined') {
+        SessionEcho.recordKaraoke(sessionReadWords, state.missedIndices, lastSpokenIdx);
       }
     }
 
@@ -6607,6 +6826,9 @@
         clearTimeout(curtainHideTimer);
       }
       updateTulleMask(false);
+      if (state.recording && typeof SessionEcho !== 'undefined') {
+        SessionEcho.recordCurtain(state.curtainRatio, state.tulleRatio);
+      }
     }
 
     function openGalleryForBg(bgId) {
@@ -6910,6 +7132,10 @@
       localStorage.setItem('stihiya_blur_v2', state.tulleBlur);
       applyStyles();
       triggerTulleHUD();
+      if (typeof SessionEcho !== 'undefined') {
+        if (state.recording) SessionEcho.recordBlur(state.tulleBlur);
+        else if (!isAuto && SessionEcho.isPlaying() && !SessionEcho.isInternal()) SessionEcho.notifyUserTakeover('blur');
+      }
     }
 
     /* Короткое нажатие = ±0.5, долгое удержание = плавный быстрый бег до края (0 или 10) */
@@ -7779,8 +8005,13 @@
       }
 
       if (gesture.mode === 'scroll') {
+        if (typeof SessionEcho !== 'undefined' && SessionEcho.isPlaying()) SessionEcho.notifyUserTakeover('scroll');
         scrollContainer.scrollTop = gesture.startScroll - dy;
         return;
+      }
+
+      if (typeof SessionEcho !== 'undefined' && SessionEcho.isPlaying()) {
+        SessionEcho.notifyUserTakeover('stage');
       }
 
       pointerViz.active = true;
@@ -7789,6 +8020,11 @@
 
       fingerprint.style.opacity = '1';
       fingerprint.style.transform = `translate3d(${x - 24}px, ${y - 24}px, 0)`;
+
+      if (state.recording && typeof SessionEcho !== 'undefined') {
+        const h = rect.height || window.innerHeight || 800;
+        SessionEcho.recordTouch(x / w, y / h, true);
+      }
 
       const delta = -dx / w;
       if (gesture.mode === 'curtain') {
@@ -7814,6 +8050,10 @@
       gesture.mode = null;
       pointerViz.active = false;
       fingerprint.style.opacity = '0';
+
+      if (state.recording && typeof SessionEcho !== 'undefined') {
+        SessionEcho.recordTouch(0, 0, false);
+      }
 
       if (movedTulle) {
         triggerKatanaSpark();
@@ -9026,6 +9266,9 @@
             if (av > peak) peak = av;
           }
           setVuLevel(Math.sqrt(sum / (chunk.length / 4)));
+          if (typeof SessionEcho !== 'undefined') {
+            SessionEcho.pushPcmFloat16k(chunk);
+          }
           if (sessionStarted) {
             heardSamples += chunk.length;
             // Если стандартный режим дал 2с полной тишины — переоткрываем в сыром режиме
@@ -9237,7 +9480,11 @@
             setVuLevel(rms);
 
             if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
-              dgSocket.send(downsampleTo16k(input, audioCtx.sampleRate));
+              const pcm16 = downsampleTo16k(input, audioCtx.sampleRate);
+              if (typeof SessionEcho !== 'undefined') {
+                SessionEcho.pushPcmInt16(new Int16Array(pcm16));
+              }
+              dgSocket.send(pcm16);
             }
           };
 
@@ -9348,6 +9595,7 @@
       }
 
       function stop() {
+        const wasRecording = state.recording;
         const missedSet = new Set(state.missedIndices);
         const missedList = Array.from(missedSet).sort((a, b) => a - b);
         const readList = Array.from(sessionReadWords).filter(i => !missedSet.has(i)).sort((a, b) => a - b);
@@ -9371,10 +9619,596 @@
           updateWordHighlight();
         }
 
+        if (wasRecording && typeof SessionEcho !== 'undefined') {
+          SessionEcho.finishRecording();
+        }
+
         updateVoiceUI();
       }
 
       return { start, stop, prewarmIfCached };
+    })();
+
+    /* ==================== ЭХО ИЗ ПРОШЛОГО (ЭФЕМЕРНАЯ ЗАПИСЬ СЕАНСА + ЗЕРКАЛЬНЫЙ ПОВТОР) ==================== */
+    const SessionEcho = (() => {
+      const SAMPLE_RATE = 16000;
+      const MAX_SAMPLES = SAMPLE_RATE * 600; // максимум 10 минут (~19 МБ в RAM)
+      const MIN_SAMPLES = 5600; // минимум ~0.35 сек, чтобы случайные микротапы не создавали пустой шум
+      const COUNTDOWN_MS = 15000;
+      const RING_CIRC = 91.11;
+
+      const PLAY_ICON_SVG = '<polygon points="8 6 17 12 8 18 8 6" fill="currentColor" stroke="none"/><path d="M19.2 9.2a4.5 4.5 0 0 1 0 5.6" opacity="0.72"/>';
+      const STOP_ICON_SVG = '<rect x="7" y="7" width="3.5" height="10" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="7" width="3.5" height="10" rx="1" fill="currentColor" stroke="none"/>';
+
+      let recording = false;
+      let pcmChunks = [];
+      let totalSamples = 0;
+      let lastChunkPerf = 0;
+
+      let initialSnap = null;
+      let karaokeEvents = [];
+      let curtainEvents = [];
+      let blurEvents = [];
+      let scrollEvents = [];
+      let touchEvents = [];
+
+      let lastKaraokeSig = '';
+      let lastCurtainRecMs = -999;
+      let lastScrollRecMs = -999;
+      let lastTouchRecMs = -999;
+
+      let ready = false;
+      let playing = false;
+      let evaporating = false;
+      let internalFlag = false;
+      let audioBlobUrl = null;
+      let audioEl = null;
+      let durationMs = 0;
+
+      let countdownEndPerf = 0;
+      let countdownRaf = null;
+      let evapTimer = null;
+      let replayRaf = null;
+      let lastAppliedKaraokeIdx = -1;
+      let lastAppliedBlurIdx = -1;
+      let lastAppliedScrollIdx = -1;
+
+      const takeover = { stage: false, blur: false, scroll: false };
+
+      function nowAudioMs() {
+        if (totalSamples <= 0) return 0;
+        const baseMs = Math.round((totalSamples / SAMPLE_RATE) * 1000);
+        const delta = Math.max(0, Math.min(120, Math.round(performance.now() - lastChunkPerf)));
+        return baseMs + delta;
+      }
+
+      function formatClock(ms) {
+        const s = Math.max(0, Math.floor(ms / 1000));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${m}:${r < 10 ? '0' : ''}${r}`;
+      }
+
+      function encodeWav16k(chunks, sampleCount) {
+        let peak = 0;
+        for (let c = 0; c < chunks.length; c++) {
+          const arr = chunks[c];
+          for (let i = 0; i < arr.length; i += 4) {
+            const v = Math.abs(arr[i]);
+            if (v > peak) peak = v;
+          }
+        }
+        const gain = (peak > 350 && peak < 14500) ? Math.min(2.3, 21000 / peak) : 1;
+
+        const dataBytes = sampleCount * 2;
+        const buf = new ArrayBuffer(44 + dataBytes);
+        const view = new DataView(buf);
+        const writeStr = (off, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+        };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + dataBytes, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); // PCM
+        view.setUint16(22, 1, true); // Mono
+        view.setUint32(24, SAMPLE_RATE, true);
+        view.setUint32(28, SAMPLE_RATE * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, dataBytes, true);
+
+        const out = new Int16Array(buf, 44, sampleCount);
+        let offset = 0;
+        for (let c = 0; c < chunks.length; c++) {
+          const arr = chunks[c];
+          if (gain === 1) {
+            out.set(arr, offset);
+            offset += arr.length;
+          } else {
+            for (let i = 0; i < arr.length; i++) {
+              const v = Math.round(arr[i] * gain);
+              out[offset++] = v > 32767 ? 32767 : (v < -32768 ? -32768 : v);
+            }
+          }
+        }
+        return new Blob([buf], { type: 'audio/wav' });
+      }
+
+      function hideGhostFingerprint() {
+        if (!replayFingerprint) return;
+        replayFingerprint.style.opacity = '0';
+        replayFingerprint.classList.remove('active');
+      }
+
+      function clearReplayKaraoke() {
+        wordEls.forEach((el) => {
+          el.classList.remove('passed', 'missed', 'current');
+        });
+        if (!state.recording) updateWordHighlight();
+      }
+
+      function cancelCountdown() {
+        if (countdownRaf) {
+          cancelAnimationFrame(countdownRaf);
+          countdownRaf = null;
+        }
+      }
+
+      function wipeMemory() {
+        if (audioEl) {
+          try { audioEl.pause(); audioEl.onended = null; audioEl.onerror = null; audioEl.src = ''; } catch (_) {}
+          audioEl = null;
+        }
+        if (audioBlobUrl) {
+          try { URL.revokeObjectURL(audioBlobUrl); } catch (_) {}
+          audioBlobUrl = null;
+        }
+        pcmChunks = [];
+        totalSamples = 0;
+        initialSnap = null;
+        karaokeEvents = [];
+        curtainEvents = [];
+        blurEvents = [];
+        scrollEvents = [];
+        touchEvents = [];
+        durationMs = 0;
+        ready = false;
+        playing = false;
+      }
+
+      function destroyImmediate() {
+        cancelCountdown();
+        if (evapTimer) { clearTimeout(evapTimer); evapTimer = null; }
+        if (replayRaf) { cancelAnimationFrame(replayRaf); replayRaf = null; }
+        const wasPlaying = playing;
+        evaporating = false;
+        hideGhostFingerprint();
+        wipeMemory();
+        if (wasPlaying) clearReplayKaraoke();
+        sessionEchoWrap.classList.remove('visible', 'playing', 'evaporating');
+        sessionEchoBtn.classList.remove('playing');
+        sessionEchoRing.style.strokeDashoffset = '0';
+      }
+
+      function evaporate() {
+        if (!ready || evaporating) return;
+        cancelCountdown();
+        if (replayRaf) { cancelAnimationFrame(replayRaf); replayRaf = null; }
+        evaporating = true;
+        hideGhostFingerprint();
+
+        // Берём точные координаты кнопки, чтобы выпустить дым прямо из неё (если кнопка сейчас на экране)
+        const rect = sessionEchoBtn.getBoundingClientRect();
+        const isVisibleOnScreen = rect.width > 4 && rect.height > 4 && !micControls.classList.contains('hidden');
+        if (isVisibleOnScreen && typeof spawnSessionEchoSmoke === 'function') {
+          spawnSessionEchoSmoke(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        }
+
+        // Немедленно уничтожаем аудио и слепок действий — записи больше не существует
+        wipeMemory();
+        sessionEchoWrap.classList.remove('playing');
+        sessionEchoBtn.classList.remove('playing');
+        sessionEchoWrap.classList.add('evaporating');
+        sessionEchoCount.textContent = '';
+
+        evapTimer = setTimeout(() => {
+          evaporating = false;
+          sessionEchoWrap.classList.remove('visible', 'evaporating');
+          sessionEchoRing.style.strokeDashoffset = '0';
+          evapTimer = null;
+        }, 560);
+      }
+
+      function startCountdown() {
+        if (!ready) return;
+        cancelCountdown();
+        if (evapTimer) { clearTimeout(evapTimer); evapTimer = null; }
+        evaporating = false;
+        countdownEndPerf = performance.now() + COUNTDOWN_MS;
+
+        sessionEchoWrap.classList.remove('evaporating', 'playing');
+        sessionEchoBtn.classList.remove('playing');
+        sessionEchoIcon.innerHTML = PLAY_ICON_SVG;
+        sessionEchoWrap.classList.add('visible');
+
+        const tick = (now) => {
+          if (!ready || playing || evaporating) {
+            countdownRaf = null;
+            return;
+          }
+          const remMs = countdownEndPerf - now;
+          if (remMs <= 0) {
+            countdownRaf = null;
+            evaporate();
+            return;
+          }
+          const frac = remMs / COUNTDOWN_MS;
+          sessionEchoRing.style.strokeDashoffset = ((1 - frac) * RING_CIRC).toFixed(2);
+          sessionEchoCount.textContent = String(Math.ceil(remMs / 1000));
+          countdownRaf = requestAnimationFrame(tick);
+        };
+        countdownRaf = requestAnimationFrame(tick);
+      }
+
+      function applyKaraokeFrame(frame) {
+        const readSet = new Set(frame.read);
+        const missedSet = new Set(frame.missed);
+        const lastIdx = frame.lastIdx;
+        for (let i = 0; i < wordEls.length; i++) {
+          const el = wordEls[i];
+          const isMissed = missedSet.has(i);
+          const isCurrent = i === lastIdx && !isMissed && readSet.has(i);
+          const isPassed = readSet.has(i) && !isMissed && !isCurrent;
+          el.classList.toggle('missed', isMissed);
+          el.classList.toggle('passed', isPassed);
+          el.classList.toggle('current', isCurrent);
+        }
+      }
+
+      function stopReplay(restartCountdown = true) {
+        if (!playing) return;
+        playing = false;
+        if (replayRaf) {
+          cancelAnimationFrame(replayRaf);
+          replayRaf = null;
+        }
+        if (audioEl) {
+          try { audioEl.pause(); audioEl.currentTime = 0; } catch (_) {}
+        }
+        hideGhostFingerprint();
+        // Очищаем зеркальную подсветку БЕЗ запуска звёздной пыли на полоску прогресса
+        clearReplayKaraoke();
+        sessionEchoWrap.classList.remove('playing');
+        sessionEchoBtn.classList.remove('playing');
+
+        if (restartCountdown && ready) {
+          startCountdown();
+        }
+      }
+
+      function startReplay() {
+        if (!ready || evaporating || !audioBlobUrl) return;
+        cancelCountdown();
+        tgHaptic('light');
+
+        takeover.stage = false;
+        takeover.blur = false;
+        takeover.scroll = false;
+        lastAppliedKaraokeIdx = -1;
+        lastAppliedBlurIdx = -1;
+        lastAppliedScrollIdx = -1;
+
+        // Возвращаем стартовое состояние тюли/шторы/блюра/скрола, с которого начиналась запись
+        if (initialSnap) {
+          internalFlag = true;
+          try {
+            state.curtainRatio = initialSnap.curtainRatio;
+            state.tulleRatio = initialSnap.tulleRatio;
+            state.tulleBlur = initialSnap.tulleBlur;
+            applyStyles();
+            applyCurtains(false);
+            if (!state.menuOpen) {
+              scrollContainer.scrollTop = initialSnap.scrollTop;
+            }
+          } finally {
+            internalFlag = false;
+          }
+        }
+        clearReplayKaraoke();
+
+        if (!audioEl) {
+          audioEl = new Audio();
+          audioEl.preload = 'auto';
+        }
+        audioEl.src = audioBlobUrl;
+        audioEl.currentTime = 0;
+        audioEl.onended = () => {
+          stopReplay(true);
+        };
+        audioEl.onerror = () => {
+          stopReplay(true);
+        };
+
+        playing = true;
+        sessionEchoWrap.classList.add('visible', 'playing');
+        sessionEchoBtn.classList.add('playing');
+        sessionEchoIcon.innerHTML = STOP_ICON_SVG;
+        sessionEchoRing.style.strokeDashoffset = '0';
+        sessionEchoCount.textContent = '0:00';
+
+        const p = audioEl.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            stopReplay(true);
+          });
+        }
+
+        const tickReplay = () => {
+          if (!playing || !audioEl) {
+            replayRaf = null;
+            return;
+          }
+          const tMs = Math.round((audioEl.currentTime || 0) * 1000);
+          const totalDur = (audioEl.duration && isFinite(audioEl.duration) && audioEl.duration > 0)
+            ? audioEl.duration * 1000
+            : Math.max(1000, durationMs);
+          const prog = Math.max(0, Math.min(1, tMs / totalDur));
+          sessionEchoRing.style.strokeDashoffset = ((1 - prog) * RING_CIRC).toFixed(2);
+          sessionEchoCount.textContent = formatClock(tMs);
+
+          // 1. Зеркальное караоке (работает всегда на главном экране, даже если юзер перешёл в другое меню)
+          let kIdx = lastAppliedKaraokeIdx;
+          while (kIdx + 1 < karaokeEvents.length && karaokeEvents[kIdx + 1].t <= tMs) {
+            kIdx++;
+          }
+          if (kIdx !== lastAppliedKaraokeIdx && kIdx >= 0) {
+            lastAppliedKaraokeIdx = kIdx;
+            const frame = karaokeEvents[kIdx];
+            applyKaraokeFrame(frame);
+            if (!takeover.scroll && !state.menuOpen && scrollEvents.length === 0 && frame.lastIdx >= 0 && wordEls[frame.lastIdx]) {
+              const el = wordEls[frame.lastIdx];
+              const target = el.offsetTop - scrollContainer.clientHeight * 0.38;
+              if (Math.abs(scrollContainer.scrollTop - target) > 36) {
+                internalFlag = true;
+                scrollContainer.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+                setTimeout(() => { internalFlag = false; }, 120);
+              }
+            }
+          }
+
+          // 2. Зеркальное движение тюли и шторы (если пользователь ещё не перехватил управление)
+          if (!takeover.stage && curtainEvents.length > 0) {
+            let cIdx = -1;
+            for (let i = 0; i < curtainEvents.length; i++) {
+              if (curtainEvents[i].t <= tMs) cIdx = i;
+              else break;
+            }
+            if (cIdx >= 0) {
+              const ev0 = curtainEvents[cIdx];
+              const ev1 = curtainEvents[cIdx + 1];
+              let cr = ev0.curtainRatio;
+              let tr = ev0.tulleRatio;
+              if (ev1 && ev1.t > ev0.t && (ev1.t - ev0.t) < 600) {
+                const f = Math.max(0, Math.min(1, (tMs - ev0.t) / (ev1.t - ev0.t)));
+                cr = ev0.curtainRatio + (ev1.curtainRatio - ev0.curtainRatio) * f;
+                tr = ev0.tulleRatio + (ev1.tulleRatio - ev0.tulleRatio) * f;
+              }
+              internalFlag = true;
+              state.curtainRatio = cr;
+              state.tulleRatio = tr;
+              applyCurtains(false);
+              internalFlag = false;
+            }
+          }
+
+          // 3. Зеркальный блюр тюли (если не перехвачен)
+          if (!takeover.blur && blurEvents.length > 0) {
+            let bIdx = lastAppliedBlurIdx;
+            while (bIdx + 1 < blurEvents.length && blurEvents[bIdx + 1].t <= tMs) bIdx++;
+            if (bIdx !== lastAppliedBlurIdx && bIdx >= 0) {
+              lastAppliedBlurIdx = bIdx;
+              internalFlag = true;
+              state.tulleBlur = blurEvents[bIdx].tulleBlur;
+              applyStyles();
+              internalFlag = false;
+            }
+          }
+
+          // 4. Зеркальный скролл текста (если не перехвачен и открыт главный экран)
+          if (!takeover.scroll && !state.menuOpen && scrollEvents.length > 0) {
+            let sIdx = lastAppliedScrollIdx;
+            while (sIdx + 1 < scrollEvents.length && scrollEvents[sIdx + 1].t <= tMs) sIdx++;
+            if (sIdx !== lastAppliedScrollIdx && sIdx >= 0) {
+              lastAppliedScrollIdx = sIdx;
+              internalFlag = true;
+              scrollContainer.scrollTop = scrollEvents[sIdx].scrollTop;
+              internalFlag = false;
+            }
+          }
+
+          // 5. Призрачный отпечаток пальца из прошлого (если юзер не перехватил тюль/штору и мы на главном экране)
+          if (!takeover.stage && !state.menuOpen && !state.magicHubOpen && touchEvents.length > 0) {
+            let tIdx = -1;
+            for (let i = 0; i < touchEvents.length; i++) {
+              if (touchEvents[i].t <= tMs) tIdx = i;
+              else break;
+            }
+            const cur = tIdx >= 0 ? touchEvents[tIdx] : null;
+            if (cur && cur.active && (tMs - cur.t) < 550) {
+              const next = touchEvents[tIdx + 1];
+              let xr = cur.xRatio;
+              let yr = cur.yRatio;
+              if (next && next.active && next.t > cur.t && (next.t - cur.t) < 400) {
+                const f = Math.max(0, Math.min(1, (tMs - cur.t) / (next.t - cur.t)));
+                xr = cur.xRatio + (next.xRatio - cur.xRatio) * f;
+                yr = cur.yRatio + (next.yRatio - cur.yRatio) * f;
+              }
+              const rect = appEl.getBoundingClientRect();
+              const fx = xr * (rect.width || 390);
+              const fy = yr * (rect.height || 800);
+              replayFingerprint.style.transform = `translate3d(${(fx - 24).toFixed(1)}px, ${(fy - 24).toFixed(1)}px, 0)`;
+              replayFingerprint.style.opacity = '0.88';
+              replayFingerprint.classList.add('active');
+            } else {
+              hideGhostFingerprint();
+            }
+          } else {
+            hideGhostFingerprint();
+          }
+
+          replayRaf = requestAnimationFrame(tickReplay);
+        };
+        replayRaf = requestAnimationFrame(tickReplay);
+      }
+
+      function startRecording() {
+        destroyImmediate();
+        recording = true;
+        pcmChunks = [];
+        totalSamples = 0;
+        lastChunkPerf = performance.now();
+        initialSnap = {
+          curtainRatio: state.curtainRatio,
+          tulleRatio: state.tulleRatio,
+          tulleBlur: state.tulleBlur,
+          scrollTop: scrollContainer.scrollTop
+        };
+        karaokeEvents = [];
+        curtainEvents = [];
+        blurEvents = [];
+        scrollEvents = [];
+        touchEvents = [];
+        lastKaraokeSig = '';
+        lastCurtainRecMs = -999;
+        lastScrollRecMs = -999;
+        lastTouchRecMs = -999;
+      }
+
+      function pushPcmFloat16k(f32) {
+        if (!recording || !f32 || !f32.length || totalSamples >= MAX_SAMPLES) return;
+        const len = Math.min(f32.length, MAX_SAMPLES - totalSamples);
+        const i16 = new Int16Array(len);
+        for (let i = 0; i < len; i++) {
+          const s = Math.max(-1, Math.min(1, f32[i]));
+          i16[i] = s < 0 ? (s * 32768) | 0 : (s * 32767) | 0;
+        }
+        pcmChunks.push(i16);
+        totalSamples += len;
+        lastChunkPerf = performance.now();
+      }
+
+      function pushPcmInt16(i16) {
+        if (!recording || !i16 || !i16.length || totalSamples >= MAX_SAMPLES) return;
+        const len = Math.min(i16.length, MAX_SAMPLES - totalSamples);
+        const copy = len === i16.length ? new Int16Array(i16) : new Int16Array(i16.subarray(0, len));
+        pcmChunks.push(copy);
+        totalSamples += len;
+        lastChunkPerf = performance.now();
+      }
+
+      function recordKaraoke(readSet, missedSet, lastSpokenIdx) {
+        if (!recording) return;
+        const readArr = Array.from(readSet);
+        const missedArr = Array.from(missedSet);
+        const sig = `${lastSpokenIdx}|${readArr.length}:${readArr[readArr.length - 1] ?? ''}|${missedArr.length}:${missedArr[missedArr.length - 1] ?? ''}`;
+        if (sig === lastKaraokeSig) return;
+        lastKaraokeSig = sig;
+        karaokeEvents.push({ t: nowAudioMs(), read: readArr, missed: missedArr, lastIdx: lastSpokenIdx });
+      }
+
+      function recordCurtain(curtainRatio, tulleRatio) {
+        if (!recording) return;
+        const t = nowAudioMs();
+        if (t - lastCurtainRecMs < 24 && curtainEvents.length > 0) return;
+        lastCurtainRecMs = t;
+        curtainEvents.push({ t, curtainRatio, tulleRatio });
+      }
+
+      function recordBlur(tulleBlur) {
+        if (!recording) return;
+        blurEvents.push({ t: nowAudioMs(), tulleBlur });
+      }
+
+      function recordScroll(scrollTop) {
+        if (!recording) return;
+        const t = nowAudioMs();
+        if (t - lastScrollRecMs < 36 && scrollEvents.length > 0) return;
+        lastScrollRecMs = t;
+        scrollEvents.push({ t, scrollTop });
+      }
+
+      function recordTouch(xRatio, yRatio, active) {
+        if (!recording) return;
+        const t = nowAudioMs();
+        if (active && t - lastTouchRecMs < 24 && touchEvents.length > 0) return;
+        lastTouchRecMs = t;
+        touchEvents.push({ t, xRatio, yRatio, active });
+      }
+
+      function finishRecording() {
+        if (!recording) return;
+        recording = false;
+        if (totalSamples < MIN_SAMPLES) {
+          destroyImmediate();
+          return;
+        }
+        try {
+          const wavBlob = encodeWav16k(pcmChunks, totalSamples);
+          audioBlobUrl = URL.createObjectURL(wavBlob);
+          durationMs = Math.round((totalSamples / SAMPLE_RATE) * 1000);
+          pcmChunks = []; // освобождаем сырой буфер сразу после сборки WAV
+          ready = true;
+          startCountdown();
+        } catch (_) {
+          destroyImmediate();
+        }
+      }
+
+      function notifyUserTakeover(kind) {
+        if (!playing || internalFlag) return;
+        if (kind === 'stage') {
+          takeover.stage = true;
+          hideGhostFingerprint();
+        } else if (kind === 'blur') {
+          takeover.blur = true;
+        } else if (kind === 'scroll') {
+          takeover.scroll = true;
+        }
+      }
+
+      function toggle() {
+        if (!ready || evaporating) return;
+        if (playing) {
+          tgHaptic('light');
+          stopReplay(true);
+        } else {
+          startReplay();
+        }
+      }
+
+      sessionEchoBtn.onclick = (e) => {
+        e.stopPropagation();
+        toggle();
+      };
+
+      return {
+        startRecording,
+        finishRecording,
+        pushPcmFloat16k,
+        pushPcmInt16,
+        recordKaraoke,
+        recordCurtain,
+        recordBlur,
+        recordScroll,
+        recordTouch,
+        notifyUserTakeover,
+        isPlaying: () => playing,
+        isInternal: () => internalFlag,
+        encodeWav16k
+      };
     })();
 
     function stopVoice() {
@@ -9405,6 +10239,9 @@
       }
       updateVoiceUI();
       updateWordHighlight();
+      if (typeof SessionEcho !== 'undefined') {
+        SessionEcho.startRecording();
+      }
       SpeechEngine.start();
     }
 
@@ -10096,6 +10933,7 @@
     const magicFx = {
       arrows: [],
       sparks: [],
+      smoke: [],
       raf: null
     };
 
@@ -10125,6 +10963,43 @@
           gold: Math.random() > 0.3
         });
       }
+      startMagicFxLoop();
+    }
+
+    function spawnSessionEchoSmoke(cx, cy) {
+      resizeMagicFxCanvas();
+      // Мягкая перламутровая вспышка-дымка + 22 вьющихся облачка дыма
+      magicFx.smoke.push({
+        x: cx,
+        y: cy,
+        vx: 0,
+        vy: -0.15,
+        r: 14,
+        growth: 1.65,
+        life: 1,
+        decay: 0.048,
+        phase: 0,
+        warm: true,
+        flash: true
+      });
+      for (let i = 0; i < 22; i++) {
+        const ang = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.45;
+        const dist = Math.random() * 11;
+        magicFx.smoke.push({
+          x: cx + Math.cos(ang) * dist,
+          y: cy + Math.sin(ang) * dist,
+          vx: Math.cos(ang) * (0.18 + Math.random() * 0.45),
+          vy: -0.32 - Math.random() * 0.85,
+          r: 6 + Math.random() * 8,
+          growth: 0.34 + Math.random() * 0.42,
+          life: 0.82 + Math.random() * 0.18,
+          decay: 0.012 + Math.random() * 0.011,
+          phase: Math.random() * Math.PI * 2,
+          warm: Math.random() < 0.32,
+          flash: false
+        });
+      }
+      spawnMagicSparks(cx, cy, 7, 1.5);
       startMagicFxLoop();
     }
 
@@ -10239,7 +11114,39 @@
           ctx.fill();
         }
 
-        if (magicFx.arrows.length || magicFx.sparks.length) {
+        // 3. Рисуем клубы дыма испарения кнопки «Эхо из прошлого»
+        for (let i = magicFx.smoke.length - 1; i >= 0; i--) {
+          const p = magicFx.smoke[i];
+          p.phase += 0.055;
+          p.x += p.vx + (p.flash ? 0 : Math.sin(p.phase) * 0.28);
+          p.y += p.vy;
+          p.vx *= 0.975;
+          p.r += p.growth;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            magicFx.smoke.splice(i, 1);
+            continue;
+          }
+          const alpha = p.flash
+            ? Math.pow(p.life, 1.6) * 0.55
+            : Math.sin(Math.min(1, p.life) * Math.PI * 0.72) * p.life * 0.36;
+          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+          if (p.warm) {
+            grad.addColorStop(0, `rgba(255, 244, 212, ${alpha.toFixed(3)})`);
+            grad.addColorStop(0.5, `rgba(232, 224, 206, ${(alpha * 0.42).toFixed(3)})`);
+            grad.addColorStop(1, 'rgba(210, 216, 226, 0)');
+          } else {
+            grad.addColorStop(0, `rgba(228, 240, 255, ${alpha.toFixed(3)})`);
+            grad.addColorStop(0.5, `rgba(196, 214, 236, ${(alpha * 0.44).toFixed(3)})`);
+            grad.addColorStop(1, 'rgba(176, 198, 224, 0)');
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+
+        if (magicFx.arrows.length || magicFx.sparks.length || magicFx.smoke.length) {
           magicFx.raf = requestAnimationFrame(step);
         } else {
           magicFx.raf = null;
@@ -10311,6 +11218,7 @@
         { sel: '#profileBtn', label: 'Профиль', highlightable: true },
         { sel: '#echoBtn', label: 'Кнопка Play', highlightable: true },
         { sel: '#micBtn', label: 'Микрофон', highlightable: true },
+        { sel: '#sessionEchoBtn', label: 'Эхо записи (15с)', highlightable: true },
         { sel: '#tullePanel', label: 'Панель тюли', highlightable: true },
         { sel: '#curtainLayer', label: 'Штора', highlightable: true },
         { sel: '#tulleLayer', label: 'Тюль', highlightable: true },
