@@ -3092,53 +3092,90 @@
     /* Эфемерная кнопка-спутник «Эхо из прошлого» рядом с микрофоном (15с обратный отсчёт + дым) */
     .session-echo-wrap {
       position: absolute;
-      left: 52px;
-      top: -27px;
-      z-index: 12;
-      width: 34px;
-      height: 34px;
+      inset: 0;
+      z-index: 9;
       pointer-events: none;
       opacity: 0;
-      transform: translate(-10px, 10px) scale(0.55);
-      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.38s ease;
+      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.38s ease;
     }
 
     .session-echo-wrap.visible {
       opacity: 1;
+    }
+
+    .session-echo-wrap.evaporating {
+      opacity: 0;
+      filter: blur(6px);
+      transition: opacity 0.52s ease-out, filter 0.52s ease-out;
+    }
+
+    /* Вогнутая перемычка из жидкого стекла в форме песочных часов, точно сопрягающая два круга */
+    .session-echo-bridge {
+      position: absolute;
+      left: 28px;
+      top: 8px;
+      width: 54px;
+      height: 40px;
+      transform-origin: 0px 20px;
+      transform: rotate(-42deg) scale(0.72);
+      opacity: 0;
+      pointer-events: none;
+      overflow: visible;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28));
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+    }
+
+    .session-echo-wrap.visible .session-echo-bridge {
+      transform: rotate(-42deg) scale(1);
+      opacity: 1;
+    }
+
+    .session-echo-wrap.evaporating .session-echo-bridge {
+      transform: rotate(-42deg) scale(0.84);
+      opacity: 0;
+    }
+
+    .session-echo-bridge-fill {
+      fill: url(#seBridgeGlassGrad);
+      transition: fill 0.25s ease;
+    }
+
+    .session-echo-wrap.playing .session-echo-bridge-fill {
+      fill: url(#seBridgeGoldGrad);
+    }
+
+    .session-echo-bridge-edge {
+      fill: none;
+      stroke: rgba(226, 242, 255, 0.28);
+      stroke-width: 0.9;
+      stroke-linecap: round;
+      transition: stroke 0.25s ease;
+    }
+
+    .session-echo-wrap.playing .session-echo-bridge-edge {
+      stroke: rgba(255, 236, 162, 0.52);
+    }
+
+    .session-echo-orb-slot {
+      position: absolute;
+      left: 50.4px;
+      top: -24.5px;
+      width: 34px;
+      height: 34px;
+      pointer-events: none;
+      transform: translate(-12px, 11px) scale(0.55);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .session-echo-wrap.visible .session-echo-orb-slot {
       transform: translate(0, 0) scale(1);
       pointer-events: auto;
     }
 
-    .session-echo-wrap.evaporating {
+    .session-echo-wrap.evaporating .session-echo-orb-slot {
       pointer-events: none;
-      opacity: 0;
-      transform: translate(2px, -12px) scale(1.32);
-      filter: blur(6px);
-      transition: opacity 0.52s ease-out, transform 0.52s ease-out, filter 0.52s ease-out;
-    }
-
-    .session-echo-stem {
-      position: absolute;
-      left: -13px;
-      top: 29px;
-      width: 17px;
-      height: 1.5px;
-      background: linear-gradient(90deg, rgba(225, 240, 255, 0.18), rgba(252, 238, 178, 0.52));
-      transform-origin: left center;
-      transform: rotate(-42deg) scaleX(0);
-      border-radius: 2px;
-      pointer-events: none;
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
-    }
-
-    .session-echo-wrap.visible .session-echo-stem {
-      transform: rotate(-42deg) scaleX(1);
-      opacity: 1;
-    }
-
-    .session-echo-wrap.evaporating .session-echo-stem {
-      transform: rotate(-42deg) scaleX(0);
-      opacity: 0;
+      transform: translate(3px, -12px) scale(1.3);
+      transition: transform 0.52s ease-out;
     }
 
     .session-echo-btn {
@@ -3962,18 +3999,38 @@
       </button>
 
       <div class="session-echo-wrap" id="sessionEchoWrap" data-ui="1">
-        <div class="session-echo-stem"></div>
-        <button class="session-echo-btn" id="sessionEchoBtn" aria-label="Повтор последней записи">
-          <svg class="session-echo-ring-svg" viewBox="0 0 34 34">
-            <circle class="session-echo-ring-bg" cx="17" cy="17" r="14.5"/>
-            <circle class="session-echo-ring-fg" id="sessionEchoRing" cx="17" cy="17" r="14.5"/>
-          </svg>
-          <svg id="sessionEchoIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="8 6 17 12 8 18 8 6" fill="currentColor" stroke="none"/>
-            <path d="M19.2 9.2a4.5 4.5 0 0 1 0 5.6" opacity="0.72"/>
-          </svg>
-        </button>
-        <div class="session-echo-count" id="sessionEchoCount">15</div>
+        <svg class="session-echo-bridge" viewBox="0 0 54 40" aria-hidden="true">
+          <defs>
+            <linearGradient id="seBridgeGlassGrad" x1="25" y1="20" x2="39" y2="20" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="rgba(198, 224, 250, 0.22)"/>
+              <stop offset="50%" stop-color="rgba(16, 26, 42, 0.44)"/>
+              <stop offset="100%" stop-color="rgba(220, 238, 255, 0.24)"/>
+            </linearGradient>
+            <linearGradient id="seBridgeGoldGrad" x1="25" y1="20" x2="39" y2="20" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="rgba(218, 236, 255, 0.20)"/>
+              <stop offset="52%" stop-color="rgba(195, 152, 52, 0.38)"/>
+              <stop offset="100%" stop-color="rgba(252, 232, 146, 0.44)"/>
+            </linearGradient>
+          </defs>
+          <!-- Вогнутая перемычка-песочные часы с точным прилеганием по дугам R1=28 и R2=17 -->
+          <path class="session-echo-bridge-fill" d="M 25.38 8.17 C 29.8 17.6 33.8 17.6 38.91 10.49 A 17 17 0 0 0 38.91 29.51 C 33.8 22.4 29.8 22.4 25.38 31.83 A 28 28 0 0 0 25.38 8.17 Z"/>
+          <!-- Мягкие стеклянные блики по вогнутым граням перемычки -->
+          <path class="session-echo-bridge-edge" d="M 25.6 8.55 C 29.85 17.6 33.75 17.6 38.75 10.75"/>
+          <path class="session-echo-bridge-edge" d="M 25.6 31.45 C 29.85 22.4 33.75 22.4 38.75 29.25"/>
+        </svg>
+        <div class="session-echo-orb-slot">
+          <button class="session-echo-btn" id="sessionEchoBtn" aria-label="Повтор последней записи">
+            <svg class="session-echo-ring-svg" viewBox="0 0 34 34">
+              <circle class="session-echo-ring-bg" cx="17" cy="17" r="14.5"/>
+              <circle class="session-echo-ring-fg" id="sessionEchoRing" cx="17" cy="17" r="14.5"/>
+            </svg>
+            <svg id="sessionEchoIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="8 6 17 12 8 18 8 6" fill="currentColor" stroke="none"/>
+              <path d="M19.2 9.2a4.5 4.5 0 0 1 0 5.6" opacity="0.72"/>
+            </svg>
+          </button>
+          <div class="session-echo-count" id="sessionEchoCount">15</div>
+        </div>
       </div>
     </div>
   </div>
@@ -8816,31 +8873,50 @@
 
     const TINYASR_WORKLET_SRC = `
       class TinyAsrResampler extends AudioWorkletProcessor {
-        constructor() { super(); this.r = sampleRate / 16000; this.t = 0; this.p = 0; this.q = 0; this.o = []; }
+        constructor() {
+          super();
+          this.r = sampleRate / 16000;
+          this.direct = Math.abs(sampleRate - 16000) < 1;
+          this.t = 0;
+          this.prev = 0;
+          this.hasPrev = false;
+          this.buf = new Float32Array(640);
+          this.pos = 0;
+        }
+        pushSample(v) {
+          this.buf[this.pos++] = v;
+          if (this.pos >= 640) {
+            const out = this.buf;
+            this.buf = new Float32Array(640);
+            this.pos = 0;
+            this.port.postMessage(out, [out.buffer]);
+          }
+        }
         process(inputs) {
           const c = inputs[0] && inputs[0][0];
-          if (!c) return true;
-          const r = this.r, n = c.length, x = new Float32Array(n);
-          for (let j = 0; j < n; j++) {
-            const a = j > 0 ? c[j - 1] : this.p;
-            const b = c[j];
-            const d = j + 1 < n ? c[j + 1] : c[j];
-            x[j] = r >= 2 ? (a + b + d) / 3 : b;
+          if (!c || !c.length) return true;
+          const n = c.length;
+          if (this.direct) {
+            for (let i = 0; i < n; i++) this.pushSample(c[i]);
+            return true;
           }
+          const r = this.r;
           let t = this.t;
+          if (!this.hasPrev) {
+            this.prev = c[0];
+            this.hasPrev = true;
+          }
+          // Непрерывная линейная интерполяция по сдвинутому окну [prev, c[0..n-1]] без пропусков на стыке квантов
           while (t < n - 1) {
-            const k = Math.floor(t), f = t - k, a = k < 0 ? this.q : x[k];
-            this.o.push(a + (x[k + 1] - a) * f);
+            const k = Math.floor(t);
+            const f = t - k;
+            const s0 = k < 0 ? this.prev : c[k];
+            const s1 = c[k + 1];
+            this.pushSample(s0 + (s1 - s0) * f);
             t += r;
           }
           this.t = t - n;
-          this.p = c[n - 1];
-          this.q = x[n - 1];
-          if (this.o.length >= 640) {
-            const out = Float32Array.from(this.o);
-            this.o = [];
-            this.port.postMessage(out, [out.buffer]);
-          }
+          this.prev = c[n - 1];
           return true;
         }
       }
@@ -9193,14 +9269,40 @@
       }
 
       async function openMic16k(rawAudio, onChunk) {
+        // Отключаем echoCancellation (главная причина металлического треска и щелчков на ПК/Bluetooth при записи в тишине)
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: rawAudio
             ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
-            : { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+            : { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
         });
         const AC = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AC();
+        // Просим нативный 16kHz + стабильный буфер playback (убирает WASAPI/драйверные трески под нагрузкой WASM)
+        let ctx;
+        try {
+          ctx = new AC({ sampleRate: 16000, latencyHint: 'playback' });
+        } catch (_) {
+          try {
+            ctx = new AC({ latencyHint: 'playback' });
+          } catch (_) {
+            ctx = new AC();
+          }
+        }
         if (ctx.state === 'suspended') await ctx.resume();
+
+        const src = ctx.createMediaStreamSource(stream);
+        // Если браузер не дал нативные 16kHz — ставим аппаратный антиалиасинг-фильтр (7200 Гц), чтобы не было ВЧ-треска
+        let chainTail = src;
+        if (ctx.sampleRate > 17000) {
+          const lpf = ctx.createBiquadFilter();
+          lpf.type = 'lowpass';
+          lpf.frequency.value = 7200;
+          lpf.Q.value = 0.707;
+          chainTail.connect(lpf);
+          chainTail = lpf;
+        }
+
+        const zeroGain = ctx.createGain();
+        zeroGain.gain.value = 0;
 
         if (ctx.audioWorklet) {
           const wUrl = URL.createObjectURL(new Blob([TINYASR_WORKLET_SRC], { type: 'text/javascript' }));
@@ -9209,29 +9311,44 @@
           } finally {
             URL.revokeObjectURL(wUrl);
           }
-          const src = ctx.createMediaStreamSource(stream);
-          const node = new AudioWorkletNode(ctx, 'tinyasr-resampler');
+          const node = new AudioWorkletNode(ctx, 'tinyasr-resampler', {
+            numberOfInputs: 1,
+            numberOfOutputs: 1,
+            outputChannelCount: [1]
+          });
           node.port.onmessage = (ev) => onChunk(ev.data);
-          src.connect(node);
+          // Подключаем через нулевой GainNode к destination, чтобы аудио-граф браузера не троттлил и не терял кванты
+          chainTail.connect(node);
+          node.connect(zeroGain);
+          zeroGain.connect(ctx.destination);
           return { stream, ctx, worklet: node, script: null };
         } else {
-          // Фолбэк для старых браузеров без AudioWorklet
-          const src = ctx.createMediaStreamSource(stream);
-          const node = ctx.createScriptProcessor(1024, 1, 1);
-          const zeroGain = ctx.createGain();
-          zeroGain.gain.value = 0;
+          // Фолбэк для старых браузеров без AudioWorklet (крупный буфер 4096 + линейная интерполяция без треска)
+          const node = ctx.createScriptProcessor(4096, 1, 1);
+          let fracPos = 0;
+          let prevSample = 0;
           node.onaudioprocess = (e) => {
             const input = e.inputBuffer.getChannelData(0);
             const ratio = ctx.sampleRate / 16000;
-            const outLen = Math.max(1, Math.round(input.length / ratio));
-            const out = new Float32Array(outLen);
-            for (let i = 0; i < outLen; i++) {
-              const idx = Math.min(input.length - 1, Math.floor(i * ratio));
-              out[i] = input[idx];
+            if (Math.abs(ratio - 1) < 0.001) {
+              onChunk(new Float32Array(input));
+              return;
             }
-            onChunk(out);
+            const out = [];
+            let t = fracPos;
+            const n = input.length;
+            while (t < n - 1) {
+              const k = Math.floor(t);
+              const f = t - k;
+              const s0 = k < 0 ? prevSample : input[k];
+              out.push(s0 + (input[k + 1] - s0) * f);
+              t += ratio;
+            }
+            fracPos = t - n;
+            prevSample = input[n - 1];
+            if (out.length) onChunk(Float32Array.from(out));
           };
-          src.connect(node);
+          chainTail.connect(node);
           node.connect(zeroGain);
           zeroGain.connect(ctx.destination);
           return { stream, ctx, worklet: null, script: node };
@@ -9733,6 +9850,13 @@
               out[offset++] = v > 32767 ? 32767 : (v < -32768 ? -32768 : v);
             }
           }
+        }
+        // Мягкий 6 мс fade-in / fade-out по краям, чтобы никогда не было щелчка на старте и в конце записи
+        const fadeN = Math.min(96, Math.floor(sampleCount / 4));
+        for (let i = 0; i < fadeN; i++) {
+          const w = i / fadeN;
+          out[i] = Math.round(out[i] * w);
+          out[sampleCount - 1 - i] = Math.round(out[sampleCount - 1 - i] * w);
         }
         return new Blob([buf], { type: 'audio/wav' });
       }
