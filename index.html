@@ -113,6 +113,32 @@
       text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78), 0 0 0px rgba(252, 246, 186, 0);
     }
 
+    .poem-stanza {
+      white-space: pre-wrap;
+      transform-origin: center center;
+    }
+
+    .poem-stanza-gap {
+      height: 1.72em;
+      pointer-events: none;
+    }
+
+    /* Лёгкий GPU-слой призрачных улетающих строф (только 2–4 видимых блока, строго под тюлью) */
+    .poem-flight-ghost {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .poem-flight-ghost-item {
+      position: absolute;
+      transform-origin: center center;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
     .word {
       cursor: pointer;
       color: rgba(255, 255, 255, 0.9);
@@ -411,6 +437,17 @@
       height: 44px;
       display: block;
       pointer-events: none;
+      transform-origin: center center;
+    }
+
+    .heatmap-canvas.heatmap-flip {
+      animation: heatmapMirrorFlip 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes heatmapMirrorFlip {
+      0% { transform: scaleX(1); filter: brightness(1); }
+      42% { transform: scaleX(0.08); filter: brightness(1.38); }
+      100% { transform: scaleX(1); filter: brightness(1); }
     }
 
     /* Линза-увеличитель: вынесена поверх шторы и тюли, чтобы текст внутри всегда был чётким */
@@ -620,10 +657,10 @@
       transform: translate3d(0, calc(-50% - 26px), 0);
     }
 
-    /* Кнопка «Медитация» над песочными часами (мягкий полый силуэт, втекающий в тюль) */
-    .meditation-btn {
-      width: 34px;
-      height: 32px;
+    /* Кнопка «Медитация» над песочными часами (скульптурный силуэт с мягким внутренним золотым свечением) */
+    .meditation-sculpt-btn {
+      width: 36px;
+      height: 36px;
       margin: 0 0 12px 0;
       padding: 0;
       border: none;
@@ -633,29 +670,63 @@
       align-items: center;
       justify-content: center;
       -webkit-tap-highlight-color: transparent;
-      transition: transform 0.14s ease, filter 0.24s ease;
+      transition: transform 0.14s ease, filter 0.26s ease;
     }
 
-    .meditation-btn:active {
+    .meditation-sculpt-btn:active {
       transform: scale(0.9);
     }
 
-    .meditate-svg {
-      width: 32px;
-      height: 30px;
+    .med-sculpt-svg {
+      width: 36px;
+      height: 36px;
       display: block;
-      stroke: rgba(215, 232, 255, 0.34);
-      stroke-width: 1.15;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      fill: none;
-      filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.22));
-      transition: stroke 0.24s ease, filter 0.24s ease;
+      filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.24));
+      transition: filter 0.28s ease;
     }
 
-    .meditation-btn.active .meditate-svg {
-      stroke: rgba(252, 240, 185, 0.64);
-      filter: drop-shadow(0 0 10px rgba(245, 208, 96, 0.32));
+    .med-sculpt-body {
+      fill: url(#medSculptGlass);
+      stroke: rgba(215, 232, 255, 0.30);
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: fill 0.28s ease, stroke 0.28s ease;
+    }
+
+    .med-sculpt-detail {
+      fill: none;
+      stroke: rgba(215, 232, 255, 0.24);
+      stroke-width: 1.45;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.28s ease, opacity 0.28s ease;
+    }
+
+    .med-sculpt-fine {
+      fill: none;
+      stroke: rgba(215, 232, 255, 0.17);
+      stroke-width: 1.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.28s ease;
+    }
+
+    .meditation-sculpt-btn.active .med-sculpt-svg {
+      filter: drop-shadow(0 0 10px rgba(248, 214, 102, 0.28));
+    }
+
+    .meditation-sculpt-btn.active .med-sculpt-body {
+      fill: url(#medSculptGold);
+      stroke: rgba(252, 240, 185, 0.56);
+    }
+
+    .meditation-sculpt-btn.active .med-sculpt-detail {
+      stroke: rgba(252, 236, 168, 0.44);
+    }
+
+    .meditation-sculpt-btn.active .med-sculpt-fine {
+      stroke: rgba(252, 232, 152, 0.32);
     }
 
     /* Кнопка таймера «Песочные часы» над кнопкой звука + выдвижная капсула выбора минут слева */
@@ -846,7 +917,7 @@
       position: relative;
       width: 30px;
       height: 30px;
-      margin: 0 0 16px 0;
+      margin: 0 0 26px 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -867,10 +938,10 @@
       top: 50%;
       transform: translateY(-50%);
       z-index: 1;
-      width: 31px;
-      height: 22px;
-      padding: 0 15px 0 3px;
-      border-radius: 12px 0 0 12px;
+      width: 27px;
+      height: 20px;
+      padding: 0 15px 0 1px;
+      border-radius: 10px 0 0 10px;
       border: 1px solid rgba(215, 232, 255, 0.05);
       border-right: none;
       background: linear-gradient(90deg, rgba(210, 230, 255, 0.09) 0%, rgba(185, 210, 242, 0.05) 55%, rgba(185, 210, 242, 0.02) 100%);
@@ -987,7 +1058,7 @@
     }
 
     .tulle-slider-unit {
-      margin: 0 0 16px 0;
+      margin: 0 0 26px 0;
       padding: 4px 0;
       width: 28px;
       border-radius: 9999px;
@@ -1002,7 +1073,7 @@
       gap: 2px;
     }
 
-    /* Объединённая статичная кнопка маски (А… / Скелет согласных) и кнопка переворота стиха с хлястиком замены */
+    /* Статичные чистые кнопки под капсулой блюра: первые буквы (А…) и переворот строф (без хлястиков) */
     .tulle-mask-unit,
     .tulle-reverse-unit {
       position: relative;
@@ -1025,90 +1096,7 @@
       width: 30px;
       height: 30px;
       flex-shrink: 0;
-      touch-action: none;
-    }
-
-    .mask-peek-tab,
-    .reverse-peek-tab {
-      position: absolute;
-      right: 15px;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 1;
-      width: 31px;
-      height: 22px;
-      padding: 0 15px 0 3px;
-      border-radius: 12px 0 0 12px;
-      border: 1px solid rgba(215, 232, 255, 0.05);
-      border-right: none;
-      background: linear-gradient(90deg, rgba(210, 230, 255, 0.09) 0%, rgba(185, 210, 242, 0.05) 55%, rgba(185, 210, 242, 0.02) 100%);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      -webkit-mask-image: radial-gradient(circle at 100% 50%, transparent 14.5px, #000 15.2px);
-      mask-image: radial-gradient(circle at 100% 50%, transparent 14.5px, #000 15.2px);
-      color: rgba(215, 232, 252, 0.30);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      touch-action: none;
-      box-shadow: inset 1px 1px 3px rgba(235, 246, 255, 0.08), inset 0 -1px 4px rgba(0, 0, 0, 0.18);
-      opacity: 0.94;
-      transition: opacity 0.22s ease 0.16s, background 0.16s ease, color 0.16s ease;
-    }
-
-    .mask-peek-tab:active,
-    .reverse-peek-tab:active {
-      background: rgba(225, 240, 255, 0.16);
-      color: #ffffff;
-    }
-
-    .tulle-mask-unit.drawer-open .mask-peek-tab,
-    .tulle-reverse-unit.drawer-open .reverse-peek-tab {
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.1s ease 0s;
-    }
-
-    .tulle-mask-unit.drawer-open .mask-main-btn,
-    .tulle-reverse-unit.drawer-open .reverse-main-btn {
-      border-color: transparent;
-      box-shadow: inset 0 1px 3px rgba(235, 246, 255, 0.10);
-    }
-
-    .mask-drawer,
-    .reverse-drawer {
-      position: absolute;
-      right: 0;
-      top: 0;
-      z-index: 2;
-      height: 30px;
-      width: 30px;
-      padding: 0 33px 0 4px;
-      border-radius: 9999px;
-      border: 1px solid rgba(215, 232, 255, 0.06);
-      background: linear-gradient(160deg, rgba(215, 235, 255, 0.11) 0%, rgba(170, 200, 236, 0.05) 60%, rgba(130, 160, 205, 0.015) 100%);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      box-shadow: inset 0 1px 4px rgba(235, 246, 255, 0.13), inset 0 -2px 6px rgba(0, 0, 0, 0.24), 0 6px 18px rgba(0, 0, 0, 0.20);
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 4px;
-      overflow: hidden;
-      opacity: 0;
-      pointer-events: none;
-      touch-action: none;
-      transform: translateX(4px);
-      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .tulle-mask-unit.drawer-open .mask-drawer,
-    .tulle-reverse-unit.drawer-open .reverse-drawer {
-      width: 88px;
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateX(0);
+      touch-action: manipulation;
     }
 
     .ice-btn {
@@ -1529,9 +1517,10 @@
       position: absolute;
       top: 0;
       right: 0;
+      z-index: 1;
       width: 44px;
-      height: 136px;
-      padding: 52px 0 13px;
+      height: 44px;
+      padding: 50px 0 8px;
       border-radius: 9999px;
       background: var(--ice-bg);
       backdrop-filter: blur(10px);
@@ -1540,34 +1529,137 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
+      justify-content: flex-start;
+      overflow: hidden;
       color: var(--ice-text);
       box-shadow: var(--ice-shadow);
       transform-origin: 22px 22px;
-      transform: rotate(45deg) scaleY(0.32);
+      transform: rotate(45deg);
       opacity: 0;
       pointer-events: none;
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, border-color 0.2s ease;
+      touch-action: none;
+      transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, border-color 0.2s ease;
     }
 
     .swipe-track-diag.visible {
-      transform: rotate(45deg) scaleY(1);
+      height: 148px;
       opacity: 1;
     }
 
-    .swipe-track-diag.flash {
-      animation: diagTrackBlink 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+    .swipe-track-diag.peek-open {
+      height: 148px;
+      opacity: 1;
+      pointer-events: auto;
     }
 
-    @keyframes diagTrackBlink {
-      0% { transform: rotate(45deg) scaleY(0.32); opacity: 0; }
-      42% { transform: rotate(45deg) scaleY(1); opacity: 1; }
-      100% { transform: rotate(45deg) scaleY(0.32); opacity: 0; }
+    .diag-arrow-svg {
+      display: block;
+      flex-shrink: 0;
+      color: rgba(236, 246, 255, 0.86);
+      filter: drop-shadow(0 0 6px rgba(215, 236, 255, 0.35));
+      animation: diagArrowDrift 1.4s ease-in-out infinite;
+      pointer-events: none;
     }
 
-    .swipe-track-diag svg {
+    @keyframes diagArrowDrift {
+      0%, 100% { transform: translateY(-2px); opacity: 0.68; }
+      50% { transform: translateY(3px); opacity: 1; }
+    }
+
+    .diag-cam-btn {
+      margin-top: 11px;
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: none;
+      background: radial-gradient(circle at 35% 30%, rgba(225, 240, 255, 0.14), rgba(160, 192, 230, 0.04));
+      color: var(--ice-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
       transform: rotate(-45deg);
+      transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+    }
+
+    .diag-cam-btn:active {
+      background: rgba(248, 224, 140, 0.24);
+      color: var(--gold-light);
+      transform: rotate(-45deg) scale(0.9);
+    }
+
+    .diag-close-btn {
+      margin-top: 6px;
+      width: 22px;
+      height: 18px;
+      flex-shrink: 0;
+      border: none;
+      border-radius: 9999px;
+      background: transparent;
+      color: rgba(234, 245, 255, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.14s ease, color 0.16s ease;
+    }
+
+    .diag-close-btn:active {
+      transform: scale(0.84);
+      color: #ffffff;
+    }
+
+    /* Диагональный хлястик у кнопки Профиля (точно такого же размера 28×39, как у главных кнопок по кругу + расширенная невидимая зона захвата) */
+    .profile-peek-tab {
+      position: absolute;
+      top: 22px;
+      left: 50%;
+      z-index: 1;
+      width: 28px;
+      height: 39px;
+      padding: 22px 0 3px 0;
+      border-radius: 0 0 14px 14px;
+      border: none;
+      background: linear-gradient(180deg, rgba(185, 210, 242, 0.03) 0%, rgba(185, 210, 242, 0.07) 58%, rgba(210, 230, 255, 0.12) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      -webkit-mask-image: radial-gradient(circle at 50% 0%, transparent 21.5px, #000 22.3px);
+      mask-image: radial-gradient(circle at 50% 0%, transparent 21.5px, #000 22.3px);
+      color: rgba(215, 232, 252, 0.30);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      transform-origin: 50% 0%;
+      transform: translateX(-50%) rotate(45deg);
+      box-shadow: inset 0 -1px 3px rgba(235, 246, 255, 0.08);
+      opacity: 0.94;
+      transition: opacity 0.22s ease 0.16s, background 0.16s ease, color 0.16s ease;
+    }
+
+    /* Умеренная невидимая зона захвата снаружи хлястика (не залезает на кнопку Профиля, чтобы не промахиваться пальцем) */
+    .profile-peek-tab::after {
+      content: '';
+      position: absolute;
+      top: 22px;
+      left: -7px;
+      right: -7px;
+      bottom: -8px;
+    }
+
+    .profile-peek-tab:active {
+      background: rgba(225, 240, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .profile-controls.track-open .profile-peek-tab {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.1s ease 0s;
     }
 
     .profile-btn {
@@ -1646,13 +1738,16 @@
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: rgba(7, 9, 15, 0.88);
+      background: rgba(7, 9, 15, 0.90);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      padding: calc(24px + var(--safe-top)) 20px max(28px, var(--safe-bottom));
+      padding: calc(20px + var(--safe-top)) 16px max(34px, var(--safe-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
+      gap: 14px;
     }
 
     .profile-room.active {
@@ -1661,9 +1756,19 @@
 
     .profile-room-top {
       width: 100%;
-      max-width: 540px;
+      max-width: 440px;
       display: flex;
-      justify-content: flex-end;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .profile-room-title {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gold-light);
+      letter-spacing: 0.01em;
     }
 
     .profile-close-btn {
@@ -1682,16 +1787,17 @@
 
     .profile-room-card {
       width: 100%;
-      max-width: 360px;
-      padding: 28px 22px;
-      border-radius: 28px;
+      max-width: 440px;
+      padding: 20px 18px;
+      border-radius: 24px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 20px;
+      gap: 16px;
       box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75);
+      flex-shrink: 0;
     }
 
     .profile-avatar-large {
@@ -2206,7 +2312,7 @@
       z-index: 2;
       height: 44px;
       width: 44px;
-      padding: 0 48px 0 6px;
+      padding: 0 51px 0 7px;
       border-radius: 9999px;
       background: var(--ice-bg);
       backdrop-filter: blur(12px);
@@ -2216,7 +2322,7 @@
       display: flex;
       align-items: center;
       justify-content: flex-start;
-      gap: 6px;
+      gap: 5px;
       overflow: hidden;
       opacity: 0;
       pointer-events: none;
@@ -2226,15 +2332,20 @@
     }
 
     .right-bottom-controls.drawer-open .magic-drawer-left {
-      width: 132px;
+      width: 130px;
       opacity: 1;
       pointer-events: auto;
       transform: translateX(0);
     }
 
+    .magic-drawer-left .ambient-close-btn {
+      width: 14px;
+      height: 24px;
+    }
+
     .magic-slot-btn {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       flex-shrink: 0;
       border-radius: 50%;
       border: none;
@@ -2256,6 +2367,95 @@
     .magic-slot-btn.disabled {
       opacity: 0.28;
       pointer-events: none;
+    }
+
+    /* Контекстная кнопка-спутник «?» над Волшебной палочкой (появляется во время кастома со стеклянной связкой-песочными часами) */
+    .magic-help-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .magic-help-wrap.visible {
+      opacity: 1;
+    }
+
+    .magic-help-bridge {
+      position: absolute;
+      left: 0;
+      top: -20px;
+      width: 44px;
+      height: 44px;
+      pointer-events: none;
+      overflow: visible;
+      transform-origin: 22px 20px;
+      transform: scaleY(0.55);
+      opacity: 0;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.26));
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+
+    .magic-help-wrap.visible .magic-help-bridge {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+
+    .magic-help-bridge-fill {
+      fill: url(#mhBridgeGlassGrad);
+    }
+
+    .magic-help-bridge-edge {
+      fill: none;
+      stroke: rgba(226, 242, 255, 0.28);
+      stroke-width: 0.85;
+      stroke-linecap: round;
+    }
+
+    .magic-help-orb-slot {
+      position: absolute;
+      left: 9px;
+      top: -33px;
+      width: 26px;
+      height: 26px;
+      pointer-events: none;
+      transform: translateY(14px) scale(0.5);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .magic-help-wrap.visible .magic-help-orb-slot {
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .magic-help-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      padding: 0;
+      background: radial-gradient(circle at 34% 28%, rgba(232, 244, 255, 0.17), rgba(14, 22, 36, 0.48));
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: rgba(252, 238, 178, 0.9);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: inset 0 1px 4px rgba(255, 255, 255, 0.15), 0 4px 12px rgba(0, 0, 0, 0.34);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.14s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .magic-help-btn:active {
+      transform: scale(0.88);
+      background: radial-gradient(circle at 34% 28%, rgba(252, 232, 146, 0.3), rgba(118, 84, 18, 0.54));
+      box-shadow: 0 0 14px rgba(248, 214, 102, 0.5);
     }
 
     #extraBtn {
@@ -2661,12 +2861,12 @@
       white-space: nowrap;
     }
 
-    /* Главное окно-хаб Волшебной палочки (ключи ИИ, обучение, отзывы, донат, настройки) */
+    /* Контекстная справка «?» Волшебной палочки (открывается ПОВЕРХ окна кастома и фантома) */
     .magic-hub-modal {
       position: fixed;
       inset: 0;
-      z-index: 68;
-      background: rgba(6, 9, 16, 0.74);
+      z-index: 84;
+      background: rgba(6, 9, 16, 0.84);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       display: flex;
@@ -3365,19 +3565,62 @@
       </button>
 
       <div class="tulle-hud" id="tullePanel" data-ui="1">
-        <button class="meditation-btn" id="meditationBtn" aria-label="Медитация" title="Медитация">
-          <svg class="meditate-svg" viewBox="0 0 36 32">
-            <!-- Голова -->
-            <ellipse cx="18" cy="5.8" rx="2.5" ry="3.3"/>
-            <!-- Широкие плечи, согнутые руки и кисти в мудре по центру -->
-            <path d="M15.8 9.2 C14.4 10.6 11.4 10.8 9.8 12.2 C8.5 13.4 7.4 16.0 7.2 17.8 C7.0 18.8 7.8 19.6 9.0 20.2 L15.4 22.6 C16.5 23.0 17.3 23.0 18 22.3 C18.7 23.0 19.5 23.0 20.6 22.6 L27.0 20.2 C28.2 19.6 29.0 18.8 28.8 17.8 C28.6 16.0 27.5 13.4 26.2 12.2 C24.6 10.8 21.6 10.6 20.2 9.2"/>
-            <!-- Внутренний просвет между локтями и торсом -->
-            <path d="M13.2 14.4 C13.8 16.8 14.4 18.8 15.2 20.4 L10.4 17.9 L12.4 14.8" stroke-opacity="0.72"/>
-            <path d="M22.8 14.4 C22.2 16.8 21.6 18.8 20.8 20.4 L25.6 17.9 L23.6 14.8" stroke-opacity="0.72"/>
-            <!-- Скрещенные ноги в позе лотоса -->
-            <path d="M8.2 20.4 C5.4 20.6 3.6 22.4 4.2 24.4 C4.9 26.5 10.2 28.0 18 28.4 C25.8 28.0 31.1 26.5 31.8 24.4 C32.4 22.4 30.6 20.6 27.8 20.4"/>
-            <path d="M9.6 27.4 C13.0 26.0 16.0 24.9 18 24.3 C20.0 24.9 23.0 26.0 26.4 27.4" stroke-opacity="0.68"/>
-            <path d="M7.6 28.9 C11.5 29.7 15.0 29.2 18 28.4 C21.0 29.2 24.5 29.7 28.4 28.9" stroke-opacity="0.58"/>
+        <button class="meditation-sculpt-btn" id="meditationBtn" aria-label="Медитация" title="Медитация">
+          <svg class="med-sculpt-svg" viewBox="0 0 100 100" fill="none">
+            <defs>
+              <radialGradient id="medSculptGlass" cx="50%" cy="44%" r="54%">
+                <stop offset="0%" stop-color="rgba(225, 240, 255, 0.14)"/>
+                <stop offset="58%" stop-color="rgba(180, 208, 240, 0.055)"/>
+                <stop offset="100%" stop-color="rgba(150, 182, 222, 0.012)"/>
+              </radialGradient>
+              <radialGradient id="medSculptGold" cx="50%" cy="46%" r="54%">
+                <stop offset="0%" stop-color="rgba(255, 232, 146, 0.30)"/>
+                <stop offset="48%" stop-color="rgba(244, 206, 98, 0.14)"/>
+                <stop offset="85%" stop-color="rgba(225, 180, 68, 0.045)"/>
+                <stop offset="100%" stop-color="rgba(215, 168, 56, 0.015)"/>
+              </radialGradient>
+            </defs>
+
+            <!-- Голова с ушами (отдельный замкнутый контур с мягкой внутренней подсветкой) -->
+            <path class="med-sculpt-body" d="M50 7.5 C45.2 7.5 42.6 10.7 42.8 15.6 L42.4 16.0 C41.6 16.6 41.9 19.6 43.3 20.5 C44.2 23.8 46.8 26.2 50 26.2 C53.2 26.2 55.8 23.8 56.7 20.5 C58.1 19.6 58.4 16.6 57.6 16.0 L57.2 15.6 C57.4 10.7 54.8 7.5 50 7.5 Z"/>
+
+            <!-- Тело, широкие плечи, прямые руки до кулаков на коленях и скрещённые ноги лотоса (evenodd оставляет просветы между руками и талией прозрачными) -->
+            <path class="med-sculpt-body" fill-rule="evenodd" d="M44.8 25.4 C44.4 28.4 41.2 30.2 36.2 32.0 C31.4 33.4 27.6 36.6 26.6 41.6 C25.2 46.6 23.0 52.8 20.2 59.6 C18.5 64.0 17.2 68.4 16.4 71.8 C14.0 71.6 11.4 72.8 10.8 75.2 C10.4 76.8 11.2 78.6 12.8 79.4 C12.0 82.0 12.8 85.4 16.0 87.6 C21.2 91.2 34.4 92.8 50 92.8 C65.6 92.8 78.8 91.2 84.0 87.6 C87.2 85.4 88.0 82.0 87.2 79.4 C88.8 78.6 89.6 76.8 89.2 75.2 C88.6 72.8 86.0 71.6 83.6 71.8 C82.8 68.4 81.5 64.0 79.8 59.6 C77.0 52.8 74.8 46.6 73.4 41.6 C72.4 36.6 68.6 33.4 63.8 32.0 C58.8 30.2 55.6 28.4 55.2 25.4 C53.4 27.2 51.8 28.0 50 28.0 C48.2 28.0 46.6 27.2 44.8 25.4 Z M33.6 46.6 C34.6 51.8 36.4 58.2 37.8 64.4 C38.6 68.4 38.2 71.6 36.8 74.4 C32.2 73.4 26.4 73.6 21.8 75.0 C24.6 69.0 28.6 60.4 31.8 52.4 C32.5 50.6 33.2 48.6 33.6 46.6 Z M66.4 46.6 C66.8 48.6 67.5 50.6 68.2 52.4 C71.4 60.4 75.4 69.0 78.2 75.0 C73.6 73.6 67.8 73.4 63.2 74.4 C61.8 71.6 61.4 68.4 62.2 64.4 C63.6 58.2 65.4 51.8 66.4 46.6 Z"/>
+
+            <!-- Детали лица (переносица, губы/подбородок) -->
+            <path class="med-sculpt-fine" d="M50 16.0 L50 18.8 M48.8 22.0 L51.2 22.0"/>
+
+            <!-- Трапеции и ключицы -->
+            <path class="med-sculpt-detail" d="M44.5 29.2 C46.4 31.6 48.4 33.4 50 35.2 C51.6 33.4 53.6 31.6 55.5 29.2"/>
+            <path class="med-sculpt-fine" d="M37.4 34.4 C41.4 33.4 45.4 33.8 48.4 35.6 M62.6 34.4 C58.6 33.4 54.6 33.8 51.6 35.6"/>
+
+            <!-- Скульптурные грудные мышцы -->
+            <path class="med-sculpt-detail" d="M35.2 44.6 C38.6 48.0 44.8 48.4 49.0 45.0 C49.6 41.6 49.0 37.8 46.8 36.2"/>
+            <path class="med-sculpt-detail" d="M64.8 44.6 C61.4 48.0 55.2 48.4 51.0 45.0 C50.4 41.6 51.0 37.8 53.2 36.2"/>
+
+            <!-- Центральная линия и пресс (6 кубиков + V-косые мышцы к центру) -->
+            <path class="med-sculpt-detail" d="M50 45.8 L50 74.0"/>
+            <path class="med-sculpt-detail" d="M43.2 49.4 C43.4 58.6 43.8 66.8 46.6 78.2"/>
+            <path class="med-sculpt-detail" d="M56.8 49.4 C56.6 58.6 56.2 66.8 53.4 78.2"/>
+            <path class="med-sculpt-fine" d="M44.4 53.6 C47.6 52.8 52.4 52.8 55.6 53.6"/>
+            <path class="med-sculpt-fine" d="M44.4 59.8 C47.8 59.0 52.2 59.0 55.6 59.8"/>
+            <path class="med-sculpt-fine" d="M44.8 66.2 C48.0 65.5 52.0 65.5 55.2 66.2"/>
+            <path class="med-sculpt-fine" d="M39.0 52.6 L41.8 54.4 M39.8 58.4 L42.4 60.2 M61.0 52.6 L58.2 54.4 M60.2 58.4 L57.6 60.2"/>
+
+            <!-- Дельты, бицепсы и предплечья -->
+            <path class="med-sculpt-detail" d="M27.6 43.4 C30.6 42.4 33.0 44.2 33.4 47.4 M72.4 43.4 C69.4 42.4 67.0 44.2 66.6 47.4"/>
+            <path class="med-sculpt-fine" d="M26.2 52.8 C27.8 55.6 27.6 59.0 25.0 62.6 M73.8 52.8 C72.2 55.6 72.4 59.0 75.0 62.6"/>
+
+            <!-- Сжатые кулаки / кисти на коленях -->
+            <path class="med-sculpt-detail" d="M16.4 71.8 C18.2 72.6 19.6 74.6 19.2 77.2 C18.2 78.8 15.6 79.6 12.8 79.4"/>
+            <path class="med-sculpt-detail" d="M83.6 71.8 C81.8 72.6 80.4 74.6 80.8 77.2 C81.8 78.8 84.4 79.6 87.2 79.4"/>
+            <path class="med-sculpt-fine" d="M13.6 74.4 L13.0 77.8 M16.0 74.8 L15.4 78.2 M86.4 74.4 L87.0 77.8 M84.0 74.8 L84.6 78.2"/>
+
+            <!-- Переплетённые бёдра и голени в позе лотоса -->
+            <path class="med-sculpt-detail" d="M19.8 81.2 C29.2 80.4 39.2 83.2 48.2 88.2"/>
+            <path class="med-sculpt-detail" d="M80.2 81.2 C70.8 80.4 60.8 83.2 51.8 88.2"/>
+            <path class="med-sculpt-fine" d="M22.6 77.4 C30.6 76.2 38.8 78.2 46.0 82.8 M77.4 77.4 C69.4 76.2 61.2 78.2 54.0 82.8"/>
+            <path class="med-sculpt-fine" d="M30.2 90.0 C38.8 88.8 45.4 88.2 50 88.8 C54.6 88.2 61.2 88.8 69.8 90.0"/>
           </svg>
         </button>
 
@@ -3418,7 +3661,7 @@
 
         <div class="tulle-sound-unit" id="tulleSoundUnit">
           <button class="ambient-peek-tab" id="ambientPeekTab" aria-label="Выбрать фон">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="15 18 9 12 15 6"/>
             </svg>
           </button>
@@ -3470,41 +3713,11 @@
         </div>
 
         <div class="tulle-mask-unit" id="tulleMaskUnit">
-          <button class="mask-peek-tab" id="maskPeekTab" aria-label="Сменить режим маски">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
-          </button>
-
-          <div class="mask-drawer" id="maskDrawer">
-            <button class="ambient-close-btn" id="maskCloseBtn" aria-label="Свернуть режим маски">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"/>
-              </svg>
-            </button>
-            <button class="ambient-mode-btn" id="maskAltBtn" aria-label="Переключить режим маски"></button>
-          </div>
-
-          <button class="ice-btn mask-main-btn" id="maskMainBtn" aria-label="Маска текста"></button>
+          <button class="ice-btn mask-main-btn" id="maskMainBtn" aria-label="Первые буквы (А…)" title="Первые буквы (А…)"></button>
         </div>
 
         <div class="tulle-reverse-unit" id="tulleReverseUnit">
-          <button class="reverse-peek-tab" id="reversePeekTab" aria-label="Сменить режим переворота">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
-          </button>
-
-          <div class="reverse-drawer" id="reverseDrawer">
-            <button class="ambient-close-btn" id="reverseCloseBtn" aria-label="Свернуть режим переворота">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"/>
-              </svg>
-            </button>
-            <button class="ambient-mode-btn" id="reverseAltBtn" aria-label="Переключить на другой режим переворота"></button>
-          </div>
-
-          <button class="ice-btn reverse-main-btn" id="reverseMainBtn" aria-label="Учить с конца"></button>
+          <button class="ice-btn reverse-main-btn" id="reverseMainBtn" aria-label="Учить с конца (по строфам)" title="Учить с конца (по строфам)"></button>
         </div>
       </div>
 
@@ -3613,14 +3826,36 @@
     </div>
 
     <div class="profile-controls" id="profileControls" data-ui="1">
+      <button class="profile-peek-tab" id="profilePeekTab" aria-label="Показать свайп к камере">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+
       <div class="swipe-track-diag" id="diagTrack">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="6 9 12 15 18 9"></polyline>
+        <!-- Понятная удлинённая стрелка от кнопки Профиля вплотную к иконке камеры -->
+        <svg class="diag-arrow-svg" width="16" height="27" viewBox="0 0 16 27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <defs>
+            <linearGradient id="diagArrowGrad" x1="8" y1="1.5" x2="8" y2="23.5" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="rgba(215, 234, 255, 0.25)"/>
+              <stop offset="65%" stop-color="rgba(236, 246, 255, 0.85)"/>
+              <stop offset="100%" stop-color="rgba(252, 238, 174, 0.96)"/>
+            </linearGradient>
+          </defs>
+          <line x1="8" y1="1.5" x2="8" y2="22.5" stroke="url(#diagArrowGrad)" stroke-width="1.9"/>
+          <polyline points="3.5 18 8 23.5 12.5 18" stroke="rgba(252, 238, 174, 0.96)" stroke-width="2"/>
         </svg>
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="m22 8-6 4 6 4V8Z"/>
-          <rect width="14" height="12" x="2" y="6" rx="2" ry="2"/>
-        </svg>
+        <button class="diag-cam-btn" id="diagCamBtn" aria-label="Запустить камеру">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m22 8-6 4 6 4V8Z"/>
+            <rect width="14" height="12" x="2" y="6" rx="2" ry="2"/>
+          </svg>
+        </button>
+        <button class="diag-close-btn" id="diagCloseBtn" aria-label="Свернуть капсулу камеры">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="17 15 12 10 7 15"/>
+          </svg>
+        </button>
       </div>
 
       <button class="profile-btn" id="profileBtn" aria-label="Profile">
@@ -3639,6 +3874,7 @@
 
     <div class="profile-room" id="profileRoom" data-ui="1">
       <div class="profile-room-top">
+        <div class="profile-room-title">Профиль и Мастерская</div>
         <button class="profile-close-btn" id="profileCloseBtn" aria-label="Close Profile">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="transform: rotate(45deg);">
             <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -3687,7 +3923,72 @@
         </button>
       </div>
 
-      <div style="height: 20px;"></div>
+      <!-- Перенесённая страница Мастерской: ключи ИИ, гид, отзывы, донат и управление кастомами -->
+      <div class="mhub-inner">
+        <div class="mhub-card">
+          <div class="mhub-card-title">
+            <span>Подключение ключа ИИ</span>
+            <span style="font-size:10.5px;font-weight:400;color:rgba(215,232,255,0.55)">BYOK · напрямую без наценок</span>
+          </div>
+          <div class="mhub-desc">Подключи свой ключ нейросети один раз — он хранится только на твоём устройстве и открывает ИИ-кастом, озвучку и будущие функции.</div>
+          <div class="mhub-providers" id="mhubProviders">
+            <button class="mhub-prov-btn" data-prov="polza">Polza.ai (РФ)</button>
+            <button class="mhub-prov-btn" data-prov="vsellm">VseLLM (РФ)</button>
+            <button class="mhub-prov-btn" data-prov="openrouter">OpenRouter</button>
+            <button class="mhub-prov-btn" data-prov="custom">Свой URL</button>
+          </div>
+          <a class="mhub-ref-btn" id="mhubRefLink" href="https://polza.ai/" target="_blank" rel="noopener noreferrer">
+            <span>1. Открыть Polza.ai и получить ключ</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+          <div class="mhub-key-row">
+            <input type="text" class="mhub-key-input" id="mhubKeyInput" placeholder="2. Вставь ключ API (sk-… / pza_…)" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
+            <button class="mhub-paste-btn" id="mhubPasteBtn">Вставить</button>
+          </div>
+          <input type="url" class="mhub-custom-url hidden" id="mhubCustomUrl" placeholder="https://api.example.com/v1/chat/completions" autocomplete="off" spellcheck="false" />
+          <div class="mhub-key-status" id="mhubKeyStatus">
+            <span class="mhub-dot" id="mhubKeyDot"></span>
+            <span id="mhubKeyStatusText">Ключ не подключён (доступен локальный демо-кастом)</span>
+          </div>
+        </div>
+
+        <div class="mhub-card">
+          <div class="mhub-card-title">
+            <span>Гид по жестам «Стихии»</span>
+            <button class="mcp-key-link" id="mhubGuideToggle">Открыть</button>
+          </div>
+          <div class="mhub-desc">Быстрая шпаргалка по всем скрытым возможностям, хлястикам и свайпам.</div>
+          <div class="mhub-guide-body" id="mhubGuideBody">
+            • <b>Штора и Тюль:</b> тяни пальцем влево/вправо по экрану. Панель тюли и палитру шторы можно сразу смахнуть вправо.<br/>
+            • <b>Шкала прогресса сверху:</b> тап — лупа + тепловая карта текста; двойной тап — быстрый скролл; долгое нажатие — сброс прогресса.<br/>
+            • <b>Микрофон и «Эхо»:</b> после остановки записи на 15 сек появляется кнопка-спутник для зеркального прослушивания и повтора твоих движений.<br/>
+            • <b>Учить с конца:</b> кнопка внизу панели тюли плавно переворачивает строфы стиха с сохранением тепловой карты.<br/>
+            • <b>Волшебная палочка:</b> перетащи на любой слой экрана для кастома; влево в хлястике — ↩ отмена и ↪ возврат.<br/>
+            • <b>Камера:</b> потяни кнопку Профиля по диагонали влево-вниз.
+          </div>
+        </div>
+
+        <div class="mhub-grid">
+          <button class="mhub-mini-card" id="mhubFeedbackBtn">
+            <strong>Отзыв разработчику</strong>
+            <span>Предложить идею или сообщить о баге</span>
+          </button>
+          <button class="mhub-mini-card" id="mhubDonateBtn">
+            <strong>Поддержать проект</strong>
+            <span>Подписка и донат на развитие Стихии</span>
+          </button>
+        </div>
+
+        <div class="mhub-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <div class="mhub-card-title" style="margin-bottom:2px;">Активные кастомы</div>
+            <div class="mhub-desc" id="mhubCustomCount">Изменений: 0</div>
+          </div>
+          <button class="mhub-danger-btn" id="mhubResetAllCustoms">Сбросить все</button>
+        </div>
+      </div>
+
+      <div style="height: 24px; flex-shrink: 0;"></div>
     </div>
 
     <div class="font-bar" id="fontBar" data-ui="1">
@@ -3817,7 +4118,7 @@
       <div class="mcp-status" id="mcpStatus"></div>
     </div>
 
-    <!-- Главное окно-хаб Волшебной палочки (тап по палочке) -->
+    <!-- Контекстная справка Волшебной палочки (открывается по кнопке-спутнику «?» во время кастома) -->
     <div class="magic-hub-modal" id="magicHubModal" data-ui="1">
       <div class="mhub-inner">
         <div class="mhub-top">
@@ -3827,9 +4128,9 @@
               <path d="M16.5 9.2 L17.3 11.2 L19.3 12 L17.3 12.8 L16.5 14.8 L15.7 12.8 L13.7 12 L15.7 11.2 Z" fill="currentColor" stroke="none"/>
               <circle cx="13.2" cy="16" r="1.2" fill="currentColor" stroke="none"/>
             </svg>
-            <span>Мастерская Стихии</span>
+            <span>Как пользоваться палочкой</span>
           </div>
-          <button class="mhub-close-btn" id="mhubCloseBtn" aria-label="Закрыть мастерскую">
+          <button class="mhub-close-btn" id="mhubCloseBtn" aria-label="Закрыть справку">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
               <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
             </svg>
@@ -3837,79 +4138,67 @@
         </div>
 
         <div class="mhub-card">
-          <div class="mhub-card-title">Как работает Волшебная палочка</div>
-          <div class="mhub-desc">Меняй стиль, цвета, текстуры и атмосферу любого слоя «Стихии» под себя — от шторы и тюли до кнопок и шрифта.</div>
+          <div class="mhub-card-title">Многослойный кастом «Стихии»</div>
+          <div class="mhub-desc">Волшебная палочка видит все слои под точкой фантома одновременно — ты можешь перекрасить и перенастроить любой элемент интерфейса под свой вкус.</div>
           <div class="mhub-steps">
-            <div class="mhub-step-row"><span class="mhub-step-num">1</span><span><b>Зажми и перетащи</b> палочку на любой элемент экрана (работает даже поверх этого окна!).</span></div>
-            <div class="mhub-step-row"><span class="mhub-step-num">2</span><span>Выбери нужный <b>слой</b> под фантомом, опиши идею или прикрепи фото-референс скрепкой.</span></div>
-            <div class="mhub-step-row"><span class="mhub-step-num">3</span><span>В хлястике слева от палочки всегда под рукой <b>↩ Отмена</b> и <b>↪ Возврат</b> прямо на живом экране.</span></div>
+            <div class="mhub-step-row"><span class="mhub-step-num">1</span><span><b>Выбор слоя:</b> сверху окна кастома нажми чип нужного слоя — <i>Штора, Тюль, Стекло текста, Фон, Кнопка</i> или даже элемент внутри Профиля.</span></div>
+            <div class="mhub-step-row"><span class="mhub-step-num">2</span><span><b>Текст + фото (📎):</b> опиши идею своими словами («изумрудный бархат», «золотое свечение», «крупнее шрифт») или прикрепи картинку-референс / текстуру через скрепку.</span></div>
+            <div class="mhub-step-row"><span class="mhub-step-num">3</span><span><b>Мгновенный откат:</b> в хлястике слева от палочки всегда доступны <b>↩ Отмена</b> и <b>↪ Возврат</b> — сравнивай «было / стало» прямо на живом экране.</span></div>
+            <div class="mhub-step-row"><span class="mhub-step-num">4</span><span><b>Полный сброс:</b> если захочешь вернуть всё к заводскому виду — кнопка «Сбросить все» лежит в <b>Профиле</b>.</span></div>
           </div>
         </div>
 
         <div class="mhub-card">
           <div class="mhub-card-title">
-            <span>Подключение ключа ИИ</span>
-            <span style="font-size:10.5px;font-weight:400;color:rgba(215,232,255,0.55)">BYOK · напрямую без наценок</span>
+            <span>Быстрое подключение ключа ИИ</span>
+            <span style="font-size:10.5px;font-weight:400;color:rgba(215,232,255,0.55)">синхронизировано с Профилем</span>
           </div>
-          <div class="mhub-desc">Подключи свой ключ нейросети один раз — он хранится только на твоём устройстве и открывает ИИ-кастом, озвучку и будущие функции.</div>
-          <div class="mhub-providers" id="mhubProviders">
+          <div class="mhub-desc">Без ключа работает локальный предпросмотр (цвета, свечение, стекло, фото на фон). С ключом ИИ палочка понимает любые сложные дизайн-запросы.</div>
+          <div class="mhub-providers" id="mhelpProviders">
             <button class="mhub-prov-btn" data-prov="polza">Polza.ai (РФ)</button>
             <button class="mhub-prov-btn" data-prov="vsellm">VseLLM (РФ)</button>
             <button class="mhub-prov-btn" data-prov="openrouter">OpenRouter</button>
             <button class="mhub-prov-btn" data-prov="custom">Свой URL</button>
           </div>
-          <a class="mhub-ref-btn" id="mhubRefLink" href="https://polza.ai/" target="_blank" rel="noopener noreferrer">
+          <a class="mhub-ref-btn" id="mhelpRefLink" href="https://polza.ai/" target="_blank" rel="noopener noreferrer">
             <span>1. Открыть Polza.ai и получить ключ</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           </a>
           <div class="mhub-key-row">
-            <input type="text" class="mhub-key-input" id="mhubKeyInput" placeholder="2. Вставь ключ API (sk-… / pza_…)" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
-            <button class="mhub-paste-btn" id="mhubPasteBtn">Вставить</button>
+            <input type="text" class="mhub-key-input" id="mhelpKeyInput" placeholder="2. Вставь ключ API (sk-… / pza_…)" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
+            <button class="mhub-paste-btn" id="mhelpPasteBtn">Вставить</button>
           </div>
-          <input type="url" class="mhub-custom-url hidden" id="mhubCustomUrl" placeholder="https://api.example.com/v1/chat/completions" autocomplete="off" spellcheck="false" />
-          <div class="mhub-key-status" id="mhubKeyStatus">
-            <span class="mhub-dot" id="mhubKeyDot"></span>
-            <span id="mhubKeyStatusText">Ключ не подключён (доступен локальный демо-кастом)</span>
+          <input type="url" class="mhub-custom-url hidden" id="mhelpCustomUrl" placeholder="https://api.example.com/v1/chat/completions" autocomplete="off" spellcheck="false" />
+          <div class="mhub-key-status">
+            <span class="mhub-dot" id="mhelpKeyDot"></span>
+            <span id="mhelpKeyStatusText">Ключ не подключён (доступен локальный демо-кастом)</span>
           </div>
-        </div>
-
-        <div class="mhub-card">
-          <div class="mhub-card-title">
-            <span>Гид по жестам «Стихии»</span>
-            <button class="mcp-key-link" id="mhubGuideToggle">Открыть</button>
-          </div>
-          <div class="mhub-desc">Быстрая шпаргалка по всем скрытым возможностям, хлястикам и свайпам.</div>
-          <div class="mhub-guide-body" id="mhubGuideBody">
-            • <b>Штора и Тюль:</b> тяни пальцем влево/вправо по экрану. Панель тюли и палитру шторы можно сразу смахнуть вправо.<br/>
-            • <b>Шкала прогресса сверху:</b> тап — лупа + тепловая карта текста; двойной тап — быстрый скролл; долгое нажатие — сброс прогресса.<br/>
-            • <b>Микрофон:</b> распознавание на устройстве (TinyASR, 75+ языков, работает офлайн после первой загрузки).<br/>
-            • <b>Учить с конца:</b> кнопка внизу панели тюли переворачивает строфы или строки с сохранением тепловой карты.
-          </div>
-        </div>
-
-        <div class="mhub-grid">
-          <button class="mhub-mini-card" id="mhubFeedbackBtn">
-            <strong>Отзыв разработчику</strong>
-            <span>Предложить идею или сообщить о баге</span>
-          </button>
-          <button class="mhub-mini-card" id="mhubDonateBtn">
-            <strong>Поддержать проект</strong>
-            <span>Подписка и донат на развитие Стихии</span>
-          </button>
-        </div>
-
-        <div class="mhub-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <div>
-            <div class="mhub-card-title" style="margin-bottom:2px;">Активные кастомы</div>
-            <div class="mhub-desc" id="mhubCustomCount">Изменений: 0</div>
-          </div>
-          <button class="mhub-danger-btn" id="mhubResetAllCustoms">Сбросить все</button>
         </div>
       </div>
     </div>
 
     <div class="right-bottom-controls" id="rightBottomControls" data-ui="1">
       <div class="magic-home-ghost" id="magicHomeGhost"></div>
+
+      <!-- Контекстная кнопка-спутник «?» сверху над палочкой (появляется во время кастома со стеклянной связкой) -->
+      <div class="magic-help-wrap" id="magicHelpWrap" data-ui="1">
+        <svg class="magic-help-bridge" viewBox="0 0 44 44" aria-hidden="true">
+          <defs>
+            <linearGradient id="mhBridgeGlassGrad" x1="22" y1="10" x2="22" y2="23" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="rgba(220, 238, 255, 0.24)"/>
+              <stop offset="50%" stop-color="rgba(16, 26, 42, 0.44)"/>
+              <stop offset="100%" stop-color="rgba(198, 224, 250, 0.22)"/>
+            </linearGradient>
+          </defs>
+          <!-- Вертикальная вогнутая перемычка-песочные часы между кругами R2=13 (сверху) и R1=22 (снизу) -->
+          <path class="magic-help-bridge-fill" d="M 14.36 10.52 C 19.0 13.9 19.0 19.1 12.70 22.06 A 22 22 0 0 1 31.30 22.06 C 25.0 19.1 25.0 13.9 29.64 10.52 A 13 13 0 0 1 14.36 10.52 Z"/>
+          <path class="magic-help-bridge-edge" d="M 14.65 10.75 C 19.0 14.0 19.0 19.0 13.05 21.85"/>
+          <path class="magic-help-bridge-edge" d="M 29.35 10.75 C 25.0 14.0 25.0 19.0 30.95 21.85"/>
+        </svg>
+        <div class="magic-help-orb-slot">
+          <button class="magic-help-btn" id="magicHelpBtn" aria-label="Справка по Волшебной палочке" title="Как пользоваться палочкой">?</button>
+        </div>
+      </div>
 
       <button class="magic-peek-tab" id="magicPeekTab" aria-label="Отменить или вернуть кастом">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -4251,7 +4540,7 @@
       }
     }
 
-    const savedMaskMode = localStorage.getItem('stihiya_tulle_mask') || 'none';
+    const savedMaskMode = localStorage.getItem('stihiya_tulle_mask') === 'initials' ? 'initials' : 'none';
     const savedVoice = (localStorage.getItem('stihiya_vsellm_voice') || 'onyx').trim();
     const savedCutoff = localStorage.getItem('stihiya_tulle_cutoff');
     const rawSavedFont = Number(localStorage.getItem('stihiya_font'));
@@ -4272,8 +4561,6 @@
       fabricId: localStorage.getItem('stihiya_fabric') || 'obsidian',
       tulleBlur: initialBlur,
       tulleMaskMode: savedMaskMode,
-      tulleMaskPreferred: (savedMaskMode === 'skeleton' || localStorage.getItem('stihiya_mask_preferred') === 'skeleton') ? 'skeleton' : 'initials',
-      maskDrawerOpen: false,
       maskSavedBlur: null,
       maskBlurTouched: false,
       meditationActive: false,
@@ -4285,8 +4572,7 @@
       timerSelectedMin: Number(localStorage.getItem('stihiya_timer_min')) || 0,
       timerEndAt: 0,
       reverseEnabled: localStorage.getItem('stihiya_reverse_on') === '1',
-      reverseMode: localStorage.getItem('stihiya_reverse_mode') === 'lines' ? 'lines' : 'blocks',
-      reverseDrawerOpen: false,
+      reverseMode: 'blocks',
       tulleRatio: 0.78,
       curtainRatio: 0.24,
       menuOpen: false,
@@ -4336,7 +4622,10 @@
     const studioSlotBtns = Array.from(document.querySelectorAll('.studio-slot-btn'));
     const menuBtn = document.getElementById('menuBtn');
     const profileControls = document.getElementById('profileControls');
+    const profilePeekTab = document.getElementById('profilePeekTab');
     const diagTrack = document.getElementById('diagTrack');
+    const diagCamBtn = document.getElementById('diagCamBtn');
+    const diagCloseBtn = document.getElementById('diagCloseBtn');
     const profileBtn = document.getElementById('profileBtn');
     const liveVideoOrb = document.getElementById('liveVideoOrb');
     const liveVideoPreview = document.getElementById('liveVideoPreview');
@@ -4377,21 +4666,15 @@
     const ambientModeBtns = Array.from(ambientDrawer.querySelectorAll('.ambient-mode-btn'));
     const tulleMaskUnit = document.getElementById('tulleMaskUnit');
     const maskMainBtn = document.getElementById('maskMainBtn');
-    const maskPeekTab = document.getElementById('maskPeekTab');
-    const maskDrawer = document.getElementById('maskDrawer');
-    const maskCloseBtn = document.getElementById('maskCloseBtn');
-    const maskAltBtn = document.getElementById('maskAltBtn');
     const tulleCutoffBtn = document.getElementById('tulleCutoffBtn');
     const blurSlider = document.getElementById('blurSlider');
     const tulleReverseUnit = document.getElementById('tulleReverseUnit');
     const reverseMainBtn = document.getElementById('reverseMainBtn');
-    const reversePeekTab = document.getElementById('reversePeekTab');
-    const reverseDrawer = document.getElementById('reverseDrawer');
-    const reverseCloseBtn = document.getElementById('reverseCloseBtn');
-    const reverseAltBtn = document.getElementById('reverseAltBtn');
     const fabricList = document.getElementById('fabricList');
     const playControls = document.getElementById('playControls');
     const rightBottomControls = document.getElementById('rightBottomControls');
+    const magicHelpWrap = document.getElementById('magicHelpWrap');
+    const magicHelpBtn = document.getElementById('magicHelpBtn');
     const magicPeekTab = document.getElementById('magicPeekTab');
     const magicDrawer = document.getElementById('magicDrawer');
     const magicCloseBtn = document.getElementById('magicCloseBtn');
@@ -4426,6 +4709,13 @@
     const mhubDonateBtn = document.getElementById('mhubDonateBtn');
     const mhubCustomCount = document.getElementById('mhubCustomCount');
     const mhubResetAllCustoms = document.getElementById('mhubResetAllCustoms');
+    const mhelpProviders = document.getElementById('mhelpProviders');
+    const mhelpRefLink = document.getElementById('mhelpRefLink');
+    const mhelpKeyInput = document.getElementById('mhelpKeyInput');
+    const mhelpPasteBtn = document.getElementById('mhelpPasteBtn');
+    const mhelpCustomUrl = document.getElementById('mhelpCustomUrl');
+    const mhelpKeyDot = document.getElementById('mhelpKeyDot');
+    const mhelpKeyStatusText = document.getElementById('mhelpKeyStatusText');
     const magicCustomStyleEl = document.getElementById('magicCustomStyle');
     const extraBtn = document.getElementById('extraBtn');
     const micControls = document.getElementById('micControls');
@@ -6222,14 +6512,32 @@
       stopLiveVideo();
     };
 
+    let profilePeekTimer = null;
+
+    function closeProfileDiagPeek() {
+      clearTimeout(profilePeekTimer);
+      profilePeekTimer = null;
+      diagTrack.classList.remove('peek-open', 'visible');
+      profileControls.classList.remove('track-open');
+    }
+
+    function openProfileDiagPeek() {
+      clearTimeout(profilePeekTimer);
+      diagTrack.classList.add('peek-open');
+      profileControls.classList.add('track-open');
+      profilePeekTimer = setTimeout(() => {
+        closeProfileDiagPeek();
+      }, 4200);
+    }
+
     function openProfileRoom() {
       if (state.profileOpen) return;
       tgHaptic('light');
+      closeProfileDiagPeek();
       state.profileOpen = true;
+      if (typeof syncMagicHubUI === 'function') syncMagicHubUI();
+      if (typeof applyCurrentMagicPatches === 'function') applyCurrentMagicPatches();
       profileRoom.classList.add('active');
-      diagTrack.classList.remove('flash');
-      void diagTrack.offsetWidth;
-      diagTrack.classList.add('flash');
     }
 
     function closeProfileRoom() {
@@ -6248,6 +6556,77 @@
       startLiveVideo();
     };
 
+    profilePeekTab.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      openProfileDiagPeek();
+    };
+
+    // Потягивание за сам диагональный хлястик влево-вниз тоже плавно вытягивает подсказку-капсулу с камерой
+    let peekPullPid = null;
+    let peekPullX = 0;
+    let peekPullY = 0;
+    profilePeekTab.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      peekPullPid = e.pointerId;
+      peekPullX = e.clientX;
+      peekPullY = e.clientY;
+    });
+    profilePeekTab.addEventListener('pointermove', (e) => {
+      if (peekPullPid === null || e.pointerId !== peekPullPid) return;
+      const proj = (-(e.clientX - peekPullX) + (e.clientY - peekPullY)) * 0.7071;
+      if (proj >= 8) {
+        peekPullPid = null;
+        tgHaptic('light');
+        openProfileDiagPeek();
+      }
+    });
+    const resetPeekPull = () => { peekPullPid = null; };
+    profilePeekTab.addEventListener('pointerup', resetPeekPull);
+    profilePeekTab.addEventListener('pointercancel', resetPeekPull);
+
+    diagCamBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('medium');
+      closeProfileDiagPeek();
+      startLiveVideo();
+    };
+
+    diagCloseBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      closeProfileDiagPeek();
+    };
+
+    // Свайп по открытой диагональной капсуле обратно вправо-вверх (к Профилю) -> свернуть
+    let diagSwipePid = null;
+    let diagSwipeX = 0;
+    let diagSwipeY = 0;
+    diagTrack.addEventListener('pointerdown', (e) => {
+      if (!diagTrack.classList.contains('peek-open')) return;
+      diagSwipePid = e.pointerId;
+      diagSwipeX = e.clientX;
+      diagSwipeY = e.clientY;
+    });
+    diagTrack.addEventListener('pointermove', (e) => {
+      if (diagSwipePid === null || e.pointerId !== diagSwipePid) return;
+      const backProj = ((e.clientX - diagSwipeX) - (e.clientY - diagSwipeY)) * 0.7071;
+      if (backProj >= 16) {
+        diagSwipePid = null;
+        tgHaptic('light');
+        closeProfileDiagPeek();
+      }
+    });
+    const resetDiagSwipe = () => { diagSwipePid = null; };
+    diagTrack.addEventListener('pointerup', resetDiagSwipe);
+    diagTrack.addEventListener('pointercancel', resetDiagSwipe);
+
+    document.addEventListener('pointerdown', (e) => {
+      if (diagTrack.classList.contains('peek-open') && !e.target.closest('#profileControls')) {
+        closeProfileDiagPeek();
+      }
+    }, true);
+
     const profileDrag = {
       holding: false,
       pointerId: null,
@@ -6265,8 +6644,6 @@
       profileDrag.startX = e.clientX;
       profileDrag.startY = e.clientY;
       profileDrag.swiping = false;
-      diagTrack.classList.remove('flash');
-      diagTrack.classList.add('visible');
     });
 
     profileBtn.addEventListener('pointermove', (e) => {
@@ -6277,22 +6654,26 @@
       const proj = (-dx + dy) * 0.7071;
 
       if (!profileDrag.swiping) {
-        if (proj < 18) return;
+        if (proj < 14) return;
         profileDrag.swiping = true;
+        clearTimeout(profilePeekTimer);
+        diagTrack.classList.remove('peek-open');
+        diagTrack.classList.add('visible');
+        profileControls.classList.add('track-open');
       }
 
-      const clampedProj = Math.max(0, Math.min(92, proj));
+      const clampedProj = Math.max(0, Math.min(96, proj));
       const tx = -clampedProj * 0.7071;
       const ty = clampedProj * 0.7071;
       profileBtn.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
 
-      if (clampedProj >= 62) {
+      if (clampedProj >= 56) {
         profileDrag.holding = false;
         profileDrag.pointerId = null;
         profileDrag.swiping = false;
         try { profileBtn.releasePointerCapture(e.pointerId); } catch (_) {}
         profileBtn.style.transform = 'translate3d(0,0,0)';
-        diagTrack.classList.remove('visible');
+        closeProfileDiagPeek();
         startLiveVideo();
       }
     });
@@ -6306,14 +6687,10 @@
       profileDrag.pointerId = null;
       profileDrag.swiping = false;
       profileBtn.style.transform = 'translate3d(0,0,0)';
-      diagTrack.classList.remove('visible');
+      closeProfileDiagPeek();
 
       if (wasTap) {
-        // Короткая вспышка диагонального хлястика камеры (напоминание о жесте) + мгновенное открытие Профиля
-        diagTrack.classList.remove('flash');
-        void diagTrack.offsetWidth;
-        diagTrack.classList.add('flash');
-        setTimeout(() => openProfileRoom(), 130);
+        openProfileRoom();
       }
     }
 
@@ -6352,14 +6729,6 @@
           state.timerMenuOpen = false;
           tulleTimerUnit.classList.remove('menu-open');
         }
-        if (state.reverseDrawerOpen) {
-          state.reverseDrawerOpen = false;
-          tulleReverseUnit.classList.remove('drawer-open');
-        }
-        if (state.maskDrawerOpen) {
-          state.maskDrawerOpen = false;
-          tulleMaskUnit.classList.remove('drawer-open');
-        }
         clearTimeout(tulleHideTimer);
         return false;
       }
@@ -6383,14 +6752,6 @@
         state.timerMenuOpen = false;
         tulleTimerUnit.classList.remove('menu-open');
       }
-      if (state.maskDrawerOpen) {
-        state.maskDrawerOpen = false;
-        tulleMaskUnit.classList.remove('drawer-open');
-      }
-      if (state.reverseDrawerOpen) {
-        state.reverseDrawerOpen = false;
-        tulleReverseUnit.classList.remove('drawer-open');
-      }
     }
 
     function hideCurtainHUD() {
@@ -6402,7 +6763,7 @@
       if (!positionTulleHUD()) return;
       tullePanel.classList.add('visible');
       clearTimeout(tulleHideTimer);
-      const delay = (state.ambientDrawerOpen || state.timerMenuOpen || state.maskDrawerOpen || state.reverseDrawerOpen) ? 7000 : 4000;
+      const delay = (state.ambientDrawerOpen || state.timerMenuOpen) ? 7000 : 4000;
       tulleHideTimer = setTimeout(() => {
         hideTulleHUD();
       }, delay);
@@ -6696,9 +7057,25 @@
       totalOrigWordCount = built.totalOrigWords;
       const lines = built.lines;
       let wIdx = 0;
+      let curStanzaEl = null;
 
       lines.forEach((lineObj, lineIdx) => {
         const line = lineObj.text;
+        if (line.trim().length === 0) {
+          curStanzaEl = null;
+          const gap = document.createElement('div');
+          gap.className = 'poem-stanza-gap';
+          poemDisplay.appendChild(gap);
+          return;
+        }
+        if (!curStanzaEl) {
+          curStanzaEl = document.createElement('div');
+          curStanzaEl.className = 'poem-stanza';
+          poemDisplay.appendChild(curStanzaEl);
+        } else {
+          curStanzaEl.appendChild(document.createTextNode('\n'));
+        }
+
         const parts = line.split(/(\s+)/);
         let firstInLine = true;
         let localWordOffset = 0;
@@ -6718,7 +7095,7 @@
               e.stopPropagation();
               jumpToWord(idx);
             });
-            poemDisplay.appendChild(span);
+            curStanzaEl.appendChild(span);
             wordEls.push(span);
             normWords.push(norm);
             wordLines.push(lineIdx);
@@ -6726,11 +7103,8 @@
             localWordOffset++;
             wIdx++;
           } else {
-            poemDisplay.appendChild(document.createTextNode(part));
+            curStanzaEl.appendChild(document.createTextNode(part));
           }
-        }
-        if (lineIdx < lines.length - 1) {
-          poemDisplay.appendChild(document.createTextNode('\n'));
         }
       });
 
@@ -7245,60 +7619,23 @@
       }
     };
 
-    /* ==================== МАСКА ТЕКСТА (А… / СКЕЛЕТ СОГЛАСНЫХ) + УМНЫЙ ВОЗВРАТ БЛЮРА ==================== */
-    const MASK_ICONS = {
-      initials: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 17L8 7l4 10"/>
-        <line x1="5.2" y1="14" x2="10.8" y2="14"/>
-        <circle cx="15.5" cy="16" r="1.1" fill="currentColor" stroke="none"/>
-        <circle cx="19.5" cy="16" r="1.1" fill="currentColor" stroke="none"/>
-      </svg>`,
-      skeleton: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/>
-        <circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/>
-        <path d="M8 20v-2a2 2 0 0 1-2-2v-3a6 6 0 0 1 12 0v3a2 2 0 0 1-2 2v2"/>
-        <line x1="10" y1="18" x2="10" y2="20"/>
-        <line x1="14" y1="18" x2="14" y2="20"/>
-      </svg>`
-    };
+    /* ==================== МАСКА ТЕКСТА (ПЕРВЫЕ БУКВЫ А…) + УМНЫЙ ВОЗВРАТ БЛЮРА ==================== */
+    const MASK_INITIALS_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 17L8 7l4 10"/>
+      <line x1="5.2" y1="14" x2="10.8" y2="14"/>
+      <circle cx="15.5" cy="16" r="1.1" fill="currentColor" stroke="none"/>
+      <circle cx="19.5" cy="16" r="1.1" fill="currentColor" stroke="none"/>
+    </svg>`;
 
     function syncMaskUI() {
-      const mainMode = state.tulleMaskPreferred === 'skeleton' ? 'skeleton' : 'initials';
-      const altMode = mainMode === 'initials' ? 'skeleton' : 'initials';
-      maskMainBtn.innerHTML = MASK_ICONS[mainMode];
-      maskAltBtn.innerHTML = MASK_ICONS[altMode];
-      maskMainBtn.title = mainMode === 'initials' ? 'Первые буквы (А…)' : 'Скелет согласных';
-      maskAltBtn.title = altMode === 'initials' ? 'Переключить на первые буквы (А…)' : 'Переключить на скелет согласных';
-      maskMainBtn.classList.toggle('active', state.tulleMaskMode !== 'none');
-      tulleMaskUnit.classList.toggle('drawer-open', state.maskDrawerOpen);
+      maskMainBtn.innerHTML = MASK_INITIALS_ICON;
+      maskMainBtn.classList.toggle('active', state.tulleMaskMode === 'initials');
     }
 
-    function setMaskDrawerOpen(open) {
-      state.maskDrawerOpen = Boolean(open);
-      if (state.maskDrawerOpen) {
-        if (state.ambientDrawerOpen) {
-          state.ambientDrawerOpen = false;
-          syncAmbientUI();
-        }
-        if (state.timerMenuOpen) {
-          state.timerMenuOpen = false;
-          syncTimerUI();
-        }
-        if (state.reverseDrawerOpen) {
-          state.reverseDrawerOpen = false;
-          syncReverseUI();
-        }
-      }
-      syncMaskUI();
-      triggerTulleHUD();
-    }
-
-    function activateMaskWithSmartBlur(mode) {
+    function activateMaskWithSmartBlur() {
       const wasOff = state.tulleMaskMode === 'none';
-      state.tulleMaskPreferred = mode;
-      localStorage.setItem('stihiya_mask_preferred', mode);
-      state.tulleMaskMode = mode;
-      localStorage.setItem('stihiya_tulle_mask', mode);
+      state.tulleMaskMode = 'initials';
+      localStorage.setItem('stihiya_tulle_mask', 'initials');
       if (!maskNodes.length) measureCharPositions();
       if (wasOff) {
         state.maskSavedBlur = state.tulleBlur;
@@ -7331,27 +7668,8 @@
       if (state.tulleMaskMode !== 'none') {
         deactivateMaskWithSmartBlur();
       } else {
-        activateMaskWithSmartBlur(state.tulleMaskPreferred);
+        activateMaskWithSmartBlur();
       }
-    };
-
-    maskPeekTab.onclick = (e) => {
-      e.stopPropagation();
-      tgHaptic('light');
-      setMaskDrawerOpen(true);
-    };
-
-    maskCloseBtn.onclick = (e) => {
-      e.stopPropagation();
-      tgHaptic('light');
-      setMaskDrawerOpen(false);
-    };
-
-    maskAltBtn.onclick = (e) => {
-      e.stopPropagation();
-      tgHaptic('selection');
-      const nextMode = state.tulleMaskPreferred === 'initials' ? 'skeleton' : 'initials';
-      activateMaskWithSmartBlur(nextMode);
     };
 
     meditationBtn.onclick = (e) => {
@@ -7697,14 +8015,6 @@
           state.timerMenuOpen = false;
           tulleTimerUnit.classList.remove('menu-open');
         }
-        if (state.reverseDrawerOpen) {
-          state.reverseDrawerOpen = false;
-          tulleReverseUnit.classList.remove('drawer-open');
-        }
-        if (state.maskDrawerOpen) {
-          state.maskDrawerOpen = false;
-          tulleMaskUnit.classList.remove('drawer-open');
-        }
       }
       syncAmbientUI();
       triggerTulleHUD();
@@ -7723,14 +8033,6 @@
         if (state.timerMenuOpen) {
           state.timerMenuOpen = false;
           tulleTimerUnit.classList.remove('menu-open');
-        }
-        if (state.reverseDrawerOpen) {
-          state.reverseDrawerOpen = false;
-          tulleReverseUnit.classList.remove('drawer-open');
-        }
-        if (state.maskDrawerOpen) {
-          state.maskDrawerOpen = false;
-          tulleMaskUnit.classList.remove('drawer-open');
         }
         AmbientSoundEngine.play(state.ambientTrack);
       }
@@ -7875,14 +8177,6 @@
           state.ambientDrawerOpen = false;
           syncAmbientUI();
         }
-        if (state.reverseDrawerOpen) {
-          state.reverseDrawerOpen = false;
-          syncReverseUI();
-        }
-        if (state.maskDrawerOpen) {
-          state.maskDrawerOpen = false;
-          syncMaskUI();
-        }
       }
       syncTimerUI();
       triggerTulleHUD();
@@ -7906,41 +8200,85 @@
 
     syncTimerUI();
 
-    /* ==================== УЧИТЬ С КОНЦА (ПЕРЕВОРОТ СТРОФ / СТРОК + ХЛЯСТИК ЗАМЕНЫ) ==================== */
-    const REVERSE_ICONS = {
-      blocks: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="4" width="9" height="6" rx="1.6"/>
-        <rect x="3" y="14" width="9" height="6" rx="1.6"/>
-        <path d="M18 5v14"/>
-        <polyline points="15.5 7.5 18 5 20.5 7.5"/>
-        <polyline points="15.5 16.5 18 19 20.5 16.5"/>
-      </svg>`,
-      lines: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="3" y1="6" x2="12" y2="6"/>
-        <line x1="3" y1="10" x2="10" y2="10"/>
-        <line x1="3" y1="14" x2="12" y2="14"/>
-        <line x1="3" y1="18" x2="9" y2="18"/>
-        <path d="M18 5v14"/>
-        <polyline points="15.5 7.5 18 5 20.5 7.5"/>
-        <polyline points="15.5 16.5 18 19 20.5 16.5"/>
-      </svg>`
-    };
+    /* ==================== УЧИТЬ С КОНЦА (ПЕРЕВОРОТ ПО СТРОФАМ / БЛОКАМ) ==================== */
+    const REVERSE_BLOCKS_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="9" height="6" rx="1.6"/>
+      <rect x="3" y="14" width="9" height="6" rx="1.6"/>
+      <path d="M18 5v14"/>
+      <polyline points="15.5 7.5 18 5 20.5 7.5"/>
+      <polyline points="15.5 16.5 18 19 20.5 16.5"/>
+    </svg>`;
 
     function syncReverseUI() {
-      const mainMode = state.reverseMode === 'lines' ? 'lines' : 'blocks';
-      const altMode = mainMode === 'blocks' ? 'lines' : 'blocks';
-      reverseMainBtn.innerHTML = REVERSE_ICONS[mainMode];
-      reverseAltBtn.innerHTML = REVERSE_ICONS[altMode];
-      reverseMainBtn.title = mainMode === 'blocks' ? 'Учить с конца (по строфам)' : 'Учить с конца (по строкам)';
-      reverseAltBtn.title = altMode === 'blocks' ? 'Переключить на строфы' : 'Переключить на строки';
+      reverseMainBtn.innerHTML = REVERSE_BLOCKS_ICON;
       reverseMainBtn.classList.toggle('active', state.reverseEnabled);
-      tulleReverseUnit.classList.toggle('drawer-open', state.reverseDrawerOpen);
     }
 
-    function applyReversePoemOrder() {
+    let reverseFlightGhost = null;
+    let reverseFlightTimer = null;
+    let reverseFlightAnimatedEls = [];
+
+    function cleanupReverseFlight() {
+      if (reverseFlightTimer) {
+        clearTimeout(reverseFlightTimer);
+        reverseFlightTimer = null;
+      }
+      if (reverseFlightGhost) {
+        reverseFlightGhost.remove();
+        reverseFlightGhost = null;
+      }
+      if (reverseFlightAnimatedEls.length) {
+        reverseFlightAnimatedEls.forEach((el) => {
+          el.style.transition = '';
+          el.style.transform = '';
+          el.style.opacity = '';
+          el.style.willChange = '';
+        });
+        reverseFlightAnimatedEls = [];
+      }
+    }
+
+    function applyReversePoemOrder(animate = true) {
+      cleanupReverseFlight();
       stopVoice();
       stopEcho();
       hideHeatmapLens();
+
+      const shouldAnim = Boolean(animate && !state.menuOpen);
+      const stageRect = shouldAnim ? stageEl.getBoundingClientRect() : null;
+      const scrollRect = shouldAnim ? scrollContainer.getBoundingClientRect() : null;
+      let ghostLayer = null;
+      const ghostItems = [];
+
+      // 1. Клонируем ТОЛЬКО 2–4 видимые на экране строфы для встречного GPU-перелёта (ноль нагрузки на остальной стих)
+      if (shouldAnim && stageRect && scrollRect) {
+        const prevStanzas = Array.from(poemDisplay.querySelectorAll('.poem-stanza'));
+        const visiblePrev = prevStanzas.filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.bottom > scrollRect.top - 10 && r.top < scrollRect.bottom + 10;
+        }).slice(0, 5);
+
+        if (visiblePrev.length > 0) {
+          ghostLayer = document.createElement('div');
+          ghostLayer.className = 'poem-flight-ghost';
+          visiblePrev.forEach((el) => {
+            const r = el.getBoundingClientRect();
+            const clone = el.cloneNode(true);
+            clone.className = 'poem-text poem-flight-ghost-item';
+            clone.style.fontSize = `${state.fontSize}px`;
+            clone.style.left = `${(r.left - stageRect.left).toFixed(1)}px`;
+            clone.style.top = `${(r.top - stageRect.top).toFixed(1)}px`;
+            clone.style.width = `${r.width.toFixed(1)}px`;
+            clone.style.opacity = '1';
+            clone.style.transform = 'translate3d(0, 0, 0) scale(1)';
+            ghostLayer.appendChild(clone);
+            ghostItems.push(clone);
+          });
+          stageEl.insertBefore(ghostLayer, tulleLayer);
+          reverseFlightGhost = ghostLayer;
+        }
+      }
+
       state.anchorStart = 0;
       state.spokenCount = 0;
       state.missedIndices.clear();
@@ -7948,26 +8286,59 @@
       scrollContainer.scrollTop = 0;
       renderPoem();
       syncReverseUI();
-    }
 
-    function setReverseDrawerOpen(open) {
-      state.reverseDrawerOpen = Boolean(open);
-      if (state.reverseDrawerOpen) {
-        if (state.ambientDrawerOpen) {
-          state.ambientDrawerOpen = false;
-          syncAmbientUI();
-        }
-        if (state.timerMenuOpen) {
-          state.timerMenuOpen = false;
-          syncTimerUI();
-        }
-        if (state.maskDrawerOpen) {
-          state.maskDrawerOpen = false;
-          syncMaskUI();
-        }
+      // 2. Мягкое отзеркаливание верхней шкалы прогресса вместе со строфами
+      if (shouldAnim && heatmapCanvas) {
+        heatmapCanvas.classList.remove('heatmap-flip');
+        void heatmapCanvas.offsetWidth;
+        heatmapCanvas.classList.add('heatmap-flip');
       }
-      syncReverseUI();
-      triggerTulleHUD();
+
+      if (!shouldAnim) return;
+
+      // 3. Собираем только первые 4 видимые новые строфы и задаём стартовые позиции встречного полёта
+      const newStanzas = Array.from(poemDisplay.querySelectorAll('.poem-stanza'));
+      const newScrollRect = scrollContainer.getBoundingClientRect();
+      const visibleNew = newStanzas.filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.bottom > newScrollRect.top - 10 && r.top < newScrollRect.bottom + 80;
+      }).slice(0, 4);
+
+      const toReversed = state.reverseEnabled;
+      // Включаем «с конца»: нижние строфы взлетают СНИЗУ вверх (+125px -> 0), пока верхние улетают ВНИЗ вглубь
+      // Выключаем (возврат): текущие строфы уходят ВНИЗ, а исходный верх мягко спускается СВЕРХУ (-115px -> 0)
+      const incomingStartY = toReversed ? 125 : -115;
+
+      visibleNew.forEach((el) => {
+        el.style.willChange = 'transform, opacity';
+        el.style.opacity = '0';
+        el.style.transform = `translate3d(0, ${incomingStartY}px, 0) scale(1.035)`;
+        reverseFlightAnimatedEls.push(el);
+      });
+
+      // Запускаем оба встречных потока синхронно на следующем кадре (чистый GPU transform + opacity)
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          ghostItems.forEach((el, idx) => {
+            const delay = idx * 42;
+            el.style.transition = `transform 0.38s cubic-bezier(0.4, 0, 0.2, 1) ${delay}ms, opacity 0.30s ease ${delay}ms`;
+            el.style.transform = 'translate3d(0, 130px, 0) scale(0.92)';
+            el.style.opacity = '0';
+          });
+          visibleNew.forEach((el, idx) => {
+            const delay = 45 + idx * 58;
+            el.style.transition = `transform 0.46s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, opacity 0.38s ease ${delay}ms`;
+            el.style.transform = 'translate3d(0, 0, 0) scale(1)';
+            el.style.opacity = '1';
+          });
+        });
+      });
+
+      reverseFlightTimer = setTimeout(() => {
+        cleanupReverseFlight();
+        measureCharPositions();
+        updateTulleMask(true);
+      }, 640);
     }
 
     reverseMainBtn.onclick = (e) => {
@@ -7975,30 +8346,6 @@
       tgHaptic('selection');
       state.reverseEnabled = !state.reverseEnabled;
       localStorage.setItem('stihiya_reverse_on', state.reverseEnabled ? '1' : '0');
-      applyReversePoemOrder();
-      triggerTulleHUD();
-    };
-
-    reversePeekTab.onclick = (e) => {
-      e.stopPropagation();
-      tgHaptic('light');
-      setReverseDrawerOpen(true);
-    };
-
-    reverseCloseBtn.onclick = (e) => {
-      e.stopPropagation();
-      tgHaptic('light');
-      setReverseDrawerOpen(false);
-    };
-
-    reverseAltBtn.onclick = (e) => {
-      e.stopPropagation();
-      tgHaptic('selection');
-      // Меняем местами главную кнопку и кнопку в хлястике, сразу применяя новый режим
-      state.reverseMode = state.reverseMode === 'blocks' ? 'lines' : 'blocks';
-      state.reverseEnabled = true;
-      localStorage.setItem('stihiya_reverse_mode', state.reverseMode);
-      localStorage.setItem('stihiya_reverse_on', '1');
       applyReversePoemOrder();
       triggerTulleHUD();
     };
@@ -10882,45 +11229,7 @@
       }
     });
 
-    // 4b. Объединённая кнопка маски (А… / Скелет согласных): влево за хлястик или толчок кнопки влево -> открыть, вправо -> свернуть
-    attachDirectionalSwipe(maskPeekTab, {
-      dir: 'left',
-      threshold: 14,
-      onSwipe: () => setMaskDrawerOpen(true)
-    });
-    attachDirectionalSwipe(maskMainBtn, {
-      dir: 'left',
-      threshold: 16,
-      guard: () => !state.maskDrawerOpen,
-      onSwipe: () => setMaskDrawerOpen(true)
-    });
-    attachDirectionalSwipe(maskDrawer, {
-      dir: 'right',
-      threshold: 20,
-      guard: () => state.maskDrawerOpen,
-      onSwipe: () => setMaskDrawerOpen(false)
-    });
-
-    // 5. Кнопка переворота стиха (учить с конца): влево за хлястик или толчок кнопки влево -> открыть смену режима, вправо по капсуле -> свернуть
-    attachDirectionalSwipe(reversePeekTab, {
-      dir: 'left',
-      threshold: 14,
-      onSwipe: () => setReverseDrawerOpen(true)
-    });
-    attachDirectionalSwipe(reverseMainBtn, {
-      dir: 'left',
-      threshold: 16,
-      guard: () => !state.reverseDrawerOpen,
-      onSwipe: () => setReverseDrawerOpen(true)
-    });
-    attachDirectionalSwipe(reverseDrawer, {
-      dir: 'right',
-      threshold: 20,
-      guard: () => state.reverseDrawerOpen,
-      onSwipe: () => setReverseDrawerOpen(false)
-    });
-
-    // 6. Весь блок управления на тюли (медитация + часы + звук + блюр + маска + переворот): смахнуть вправо -> сразу спрятать, не дожидаясь 4 сек
+    // 5. Весь блок управления на тюли (медитация + часы + звук + блюр + А… + переворот): смахнуть вправо -> сразу спрятать, не дожидаясь 4 сек
     attachDirectionalSwipe(tullePanel, {
       dir: 'right',
       threshold: 28,
@@ -10929,8 +11238,6 @@
         if (!tullePanel.classList.contains('visible')) return false;
         if (e.target.closest('#ambientDrawer') && state.ambientDrawerOpen) return false;
         if (e.target.closest('#timerMenu') && state.timerMenuOpen) return false;
-        if (e.target.closest('#maskDrawer') && state.maskDrawerOpen) return false;
-        if (e.target.closest('#reverseDrawer') && state.reverseDrawerOpen) return false;
         return true;
       },
       onSwipe: () => hideTulleHUD()
@@ -11336,7 +11643,8 @@
       magicPhantomPin.style.pointerEvents = prevPinPE;
 
       const rules = [
-        { sel: '#magicHubModal', label: 'Окно Мастерской', highlightable: false },
+        { sel: '#magicHubModal', label: 'Окно справки палочки', highlightable: false },
+        { sel: '#profileRoom', label: 'Экран Профиля', highlightable: false },
         { sel: '#heatmapBarWrap', label: 'Шкала прогресса', highlightable: true },
         { sel: '#menuBtn', label: 'Творческая студия', highlightable: true },
         { sel: '#profileBtn', label: 'Профиль', highlightable: true },
@@ -11360,6 +11668,7 @@
           const hit = el.matches && el.matches(r.sel) ? el : (el.closest ? el.closest(r.sel) : null);
           if (hit) {
             if (r.sel === '#magicHubModal' && !state.magicHubOpen) continue;
+        if (r.sel === '#profileRoom' && !state.profileOpen) continue;
             if (r.sel === '#curtainLayer' && state.curtainRatio <= 0.05) continue;
             if (r.sel === '#tulleLayer' && state.tulleRatio <= 0.06) continue;
             seenSel.add(r.sel);
@@ -11384,6 +11693,8 @@
       clearMagicHoverOutline();
       magicPhantomPin.classList.remove('visible');
       magicCustomPopup.classList.remove('visible');
+      magicHelpWrap.classList.remove('visible');
+      if (state.magicHubOpen) closeMagicHub();
       clearInterval(wandState.hintInterval);
       wandState.hintInterval = null;
       wandState.attachments = [];
@@ -11516,6 +11827,9 @@
         rightBottomControls.classList.remove('wand-dragging', 'snap-ready');
         wandState.x = 0;
         wandState.y = 0;
+        if (wandState.phantomOpen) {
+          magicHelpWrap.classList.add('visible');
+        }
       }, 560);
     }
 
@@ -11640,36 +11954,42 @@
         } else {
           mcpStatus.innerHTML = '<span>✨ Применён локальный предпросмотр</span><button class="mcp-key-link" id="mcpOpenKeyBtn">Ключ ИИ</button>';
           const btn = document.getElementById('mcpOpenKeyBtn');
-          if (btn) btn.onclick = (e) => { e.stopPropagation(); closeMagicCustomPopup(); openMagicHub(); };
+          if (btn) btn.onclick = (e) => { e.stopPropagation(); openMagicHub(); };
         }
       } finally {
         mcpSendBtn.classList.remove('loading');
       }
     }
 
-    /* Главное окно-хаб Волшебной палочки (Ключи ИИ + Инструкции + Отзывы + Донат) */
+    /* Синхронизация ключей ИИ в Профиле и в контекстной справке «?» Волшебной палочки */
     function syncMagicHubUI() {
       const prov = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.polza;
-      Array.from(mhubProviders.querySelectorAll('.mhub-prov-btn')).forEach((b) => {
-        b.classList.toggle('active', b.dataset.prov === state.aiProvider);
-      });
-      mhubRefLink.href = prov.refUrl;
-      mhubRefLink.querySelector('span').textContent = prov.btnLabel;
-      mhubRefLink.style.display = state.aiProvider === 'custom' ? 'none' : 'flex';
-      mhubCustomUrl.classList.toggle('hidden', state.aiProvider !== 'custom');
-      mhubKeyInput.value = state.aiKey;
-      mhubCustomUrl.value = state.aiCustomUrl;
-
       const hasKey = state.aiKey.length >= 12;
-      mhubKeyDot.classList.toggle('ok', hasKey);
-      mhubKeyStatusText.textContent = hasKey
+      const statusMsg = hasKey
         ? `Подключён ${prov.name} · ключ сохранён локально`
         : 'Ключ не подключён (доступен локальный демо-кастом)';
+
+      [
+        { provs: mhubProviders, ref: mhubRefLink, keyIn: mhubKeyInput, urlIn: mhubCustomUrl, dot: mhubKeyDot, st: mhubKeyStatusText },
+        { provs: mhelpProviders, ref: mhelpRefLink, keyIn: mhelpKeyInput, urlIn: mhelpCustomUrl, dot: mhelpKeyDot, st: mhelpKeyStatusText }
+      ].forEach((ui) => {
+        if (!ui.provs) return;
+        Array.from(ui.provs.querySelectorAll('.mhub-prov-btn')).forEach((b) => {
+          b.classList.toggle('active', b.dataset.prov === state.aiProvider);
+        });
+        ui.ref.href = prov.refUrl;
+        ui.ref.querySelector('span').textContent = prov.btnLabel;
+        ui.ref.style.display = state.aiProvider === 'custom' ? 'none' : 'flex';
+        ui.urlIn.classList.toggle('hidden', state.aiProvider !== 'custom');
+        if (document.activeElement !== ui.keyIn) ui.keyIn.value = state.aiKey;
+        if (document.activeElement !== ui.urlIn) ui.urlIn.value = state.aiCustomUrl;
+        ui.dot.classList.toggle('ok', hasKey);
+        ui.st.textContent = statusMsg;
+      });
     }
 
     function openMagicHub() {
       closeMagicDrawer();
-      closeMagicCustomPopup();
       state.magicHubOpen = true;
       syncMagicHubUI();
       applyCurrentMagicPatches();
@@ -11696,31 +12016,43 @@
       syncMagicHubUI();
     }
 
-    mhubCloseBtn.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); closeMagicHub(); };
-    mhubProviders.querySelectorAll('.mhub-prov-btn').forEach((btn) => {
-      btn.onclick = (e) => {
-        e.stopPropagation();
-        tgHaptic('selection');
-        state.aiProvider = btn.dataset.prov || 'polza';
-        localStorage.setItem('stihiya_ai_provider', state.aiProvider);
+    function bindAiKeyGroup(provsEl, keyInputEl, customUrlEl, pasteBtnEl) {
+      provsEl.querySelectorAll('.mhub-prov-btn').forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          tgHaptic('selection');
+          state.aiProvider = btn.dataset.prov || 'polza';
+          localStorage.setItem('stihiya_ai_provider', state.aiProvider);
+          syncMagicHubUI();
+        };
+      });
+      keyInputEl.addEventListener('input', () => persistMagicAiKey(keyInputEl.value));
+      customUrlEl.addEventListener('input', () => {
+        state.aiCustomUrl = customUrlEl.value.trim();
+        localStorage.setItem('stihiya_ai_custom_url', state.aiCustomUrl);
         syncMagicHubUI();
+      });
+      pasteBtnEl.onclick = async (e) => {
+        e.stopPropagation();
+        tgHaptic('light');
+        try {
+          const clip = await navigator.clipboard.readText();
+          if (clip) persistMagicAiKey(clip);
+        } catch (_) {
+          keyInputEl.focus();
+        }
       };
-    });
-    mhubKeyInput.addEventListener('input', () => persistMagicAiKey(mhubKeyInput.value));
-    mhubCustomUrl.addEventListener('input', () => {
-      state.aiCustomUrl = mhubCustomUrl.value.trim();
-      localStorage.setItem('stihiya_ai_custom_url', state.aiCustomUrl);
-    });
-    mhubPasteBtn.onclick = async (e) => {
+    }
+
+    mhubCloseBtn.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); closeMagicHub(); };
+    magicHelpBtn.onclick = (e) => {
       e.stopPropagation();
       tgHaptic('light');
-      try {
-        const clip = await navigator.clipboard.readText();
-        if (clip) persistMagicAiKey(clip);
-      } catch (_) {
-        mhubKeyInput.focus();
-      }
+      if (state.magicHubOpen) closeMagicHub();
+      else openMagicHub();
     };
+    bindAiKeyGroup(mhubProviders, mhubKeyInput, mhubCustomUrl, mhubPasteBtn);
+    bindAiKeyGroup(mhelpProviders, mhelpKeyInput, mhelpCustomUrl, mhelpPasteBtn);
     mhubGuideToggle.onclick = (e) => {
       e.stopPropagation();
       const open = mhubGuideBody.classList.toggle('open');
@@ -11943,13 +12275,7 @@
       clearMagicHoverOutline();
       extraBtn.classList.remove('dragging');
       rightBottomControls.classList.remove('wand-dragging', 'snap-ready');
-
-      // Короткий тап (без удержания до залпа и без перетаскивания) -> открываем главное окно-хаб Мастерской
-      if (!isCancel && !wasHold) {
-        tgHaptic('light');
-        if (state.magicHubOpen) closeMagicHub();
-        else openMagicHub();
-      }
+      // Короткий тап внутрь палочки больше не открывает окно: только свайп/хлястик влево или перетаскивание для кастома
     };
 
     extraBtn.addEventListener('pointerup', (e) => endMagicDrag(e, false));
