@@ -609,7 +609,7 @@
       opacity: 0;
       pointer-events: none;
       touch-action: none;
-      transform: translate3d(44px, calc(-50% + 13px), 0);
+      transform: translate3d(44px, calc(-50% - 26px), 0);
       transition: opacity 0.34s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform, opacity, left;
     }
@@ -617,7 +617,45 @@
     .tulle-hud.visible {
       opacity: 1;
       pointer-events: auto;
-      transform: translate3d(0, calc(-50% + 13px), 0);
+      transform: translate3d(0, calc(-50% - 26px), 0);
+    }
+
+    /* Кнопка «Медитация» над песочными часами (мягкий полый силуэт, втекающий в тюль) */
+    .meditation-btn {
+      width: 34px;
+      height: 32px;
+      margin: 0 0 12px 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.14s ease, filter 0.24s ease;
+    }
+
+    .meditation-btn:active {
+      transform: scale(0.9);
+    }
+
+    .meditate-svg {
+      width: 32px;
+      height: 30px;
+      display: block;
+      stroke: rgba(215, 232, 255, 0.34);
+      stroke-width: 1.15;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.22));
+      transition: stroke 0.24s ease, filter 0.24s ease;
+    }
+
+    .meditation-btn.active .meditate-svg {
+      stroke: rgba(252, 240, 185, 0.64);
+      filter: drop-shadow(0 0 10px rgba(245, 208, 96, 0.32));
     }
 
     /* Кнопка таймера «Песочные часы» над кнопкой звука + выдвижная капсула выбора минут слева */
@@ -625,7 +663,7 @@
       position: relative;
       width: 32px;
       height: 44px;
-      margin: 0 0 14px 0;
+      margin: 0 0 12px 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -808,7 +846,7 @@
       position: relative;
       width: 30px;
       height: 30px;
-      margin: 0 0 18px 0;
+      margin: 0 0 16px 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -949,7 +987,7 @@
     }
 
     .tulle-slider-unit {
-      margin: 0 0 22px 0;
+      margin: 0 0 16px 0;
       padding: 4px 0;
       width: 28px;
       border-radius: 9999px;
@@ -964,31 +1002,23 @@
       gap: 2px;
     }
 
-    .tulle-mask-group {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .tulle-mask-group.hidden-mask {
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(-6px) scale(0.88);
-    }
-
-    /* Кнопка переворота стиха (учить с конца) под «скелетом согласных» + хлястик смены режима */
+    /* Объединённая статичная кнопка маски (А… / Скелет согласных) и кнопка переворота стиха с хлястиком замены */
+    .tulle-mask-unit,
     .tulle-reverse-unit {
       position: relative;
       width: 30px;
       height: 30px;
-      margin: 10px 0 0 0;
+      margin: 0;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
+    .tulle-reverse-unit {
+      margin-top: 12px;
+    }
+
+    .mask-main-btn,
     .reverse-main-btn {
       position: relative;
       z-index: 3;
@@ -998,6 +1028,7 @@
       touch-action: none;
     }
 
+    .mask-peek-tab,
     .reverse-peek-tab {
       position: absolute;
       right: 15px;
@@ -1026,22 +1057,26 @@
       transition: opacity 0.22s ease 0.16s, background 0.16s ease, color 0.16s ease;
     }
 
+    .mask-peek-tab:active,
     .reverse-peek-tab:active {
       background: rgba(225, 240, 255, 0.16);
       color: #ffffff;
     }
 
+    .tulle-mask-unit.drawer-open .mask-peek-tab,
     .tulle-reverse-unit.drawer-open .reverse-peek-tab {
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.1s ease 0s;
     }
 
+    .tulle-mask-unit.drawer-open .mask-main-btn,
     .tulle-reverse-unit.drawer-open .reverse-main-btn {
       border-color: transparent;
       box-shadow: inset 0 1px 3px rgba(235, 246, 255, 0.10);
     }
 
+    .mask-drawer,
     .reverse-drawer {
       position: absolute;
       right: 0;
@@ -1068,6 +1103,7 @@
       transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    .tulle-mask-unit.drawer-open .mask-drawer,
     .tulle-reverse-unit.drawer-open .reverse-drawer {
       width: 88px;
       opacity: 1;
@@ -2056,15 +2092,273 @@
       touch-action: none;
     }
 
-    /* Bottom-right symmetrical Action button */
+    /* Bottom-right Magic Wand & Customization button + left peek tab + free screen drag */
     .right-bottom-controls {
       position: fixed;
       right: 16px;
       bottom: max(28px, var(--safe-bottom));
-      z-index: 42;
+      z-index: 62;
+      width: 44px;
+      height: 44px;
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    .magic-home-ghost {
+      position: absolute;
+      inset: 4px;
+      border-radius: 50%;
+      border: 1px dashed rgba(252, 246, 186, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .right-bottom-controls.wand-dragging .magic-home-ghost {
+      opacity: 1;
+    }
+
+    .right-bottom-controls.snap-ready .magic-home-ghost {
+      border-color: rgba(252, 246, 186, 0.72);
+      transform: scale(1.12);
+    }
+
+    .magic-peek-tab {
+      position: absolute;
+      right: 22px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 1;
+      width: 39px;
+      height: 28px;
+      padding: 0 22px 0 3px;
+      border-radius: 14px 0 0 14px;
+      border: none;
+      background: linear-gradient(90deg, rgba(210, 230, 255, 0.12) 0%, rgba(185, 210, 242, 0.07) 58%, rgba(185, 210, 242, 0.03) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      -webkit-mask-image: radial-gradient(circle at 100% 50%, transparent 21.5px, #000 22.3px);
+      mask-image: radial-gradient(circle at 100% 50%, transparent 21.5px, #000 22.3px);
+      color: rgba(215, 232, 252, 0.30);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: inset 1px 0 3px rgba(235, 246, 255, 0.08);
+      opacity: 0.94;
+      transition: opacity 0.22s ease 0.16s, background 0.16s ease, color 0.16s ease;
+    }
+
+    .magic-peek-tab:active {
+      background: rgba(225, 240, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .right-bottom-controls.drawer-open .magic-peek-tab,
+    .right-bottom-controls.wand-floating .magic-peek-tab,
+    .right-bottom-controls.wand-dragging .magic-peek-tab {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.1s ease 0s;
+    }
+
+    .magic-drawer-left {
+      position: absolute;
+      right: 0;
+      top: 0;
+      z-index: 2;
+      height: 44px;
+      width: 44px;
+      padding: 0 48px 0 6px;
+      border-radius: 9999px;
+      background: var(--ice-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: none;
+      box-shadow: var(--ice-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      touch-action: none;
+      transform: translateX(4px);
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .right-bottom-controls.drawer-open .magic-drawer-left {
+      width: 110px;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .magic-slot-btn {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: none;
+      background: radial-gradient(circle at 36% 30%, rgba(220, 238, 255, 0.13) 0%, rgba(175, 202, 236, 0.04) 70%, transparent 100%);
+      color: rgba(218, 234, 252, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      box-shadow: inset 0 1px 2px rgba(235, 246, 255, 0.12), inset 0 -1px 3px rgba(0, 0, 0, 0.22);
+      transition: transform 0.14s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .magic-slot-btn:active {
+      transform: scale(0.88);
+    }
+
+    .magic-slot-btn.active {
+      background: radial-gradient(circle at 36% 30%, rgba(250, 226, 142, 0.26) 0%, rgba(240, 200, 95, 0.09) 72%, transparent 100%);
+      color: var(--gold-light);
+      box-shadow: 0 0 10px rgba(245, 208, 96, 0.36), inset 0 1px 2px rgba(255, 248, 210, 0.18);
+    }
+
+    #extraBtn {
+      position: relative;
+      z-index: 4;
+      touch-action: none;
+      will-change: transform;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #extraBtn.dragging {
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      background: rgba(248, 224, 140, 0.2);
+      color: var(--gold-light);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52), 0 0 18px rgba(252, 232, 138, 0.45);
+    }
+
+    #extraBtn.pinned {
+      background: rgba(248, 224, 140, 0.18);
+      color: var(--gold-light);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(252, 232, 138, 0.36);
+    }
+
+    /* Направляющие стрелочки вокруг волшебной палочки (появляются при нажатии / удержании) */
+    .magic-arrows {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .magic-dir-arrow {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(252, 244, 196, 0.78);
+      opacity: 0;
+      filter: drop-shadow(0 0 6px rgba(245, 208, 96, 0.45));
+      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .magic-dir-arrow.up {
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px) scale(0.75);
+    }
+
+    .magic-dir-arrow.up-left {
+      top: -11px;
+      left: -11px;
+      transform: translate(5px, 5px) scale(0.75);
+    }
+
+    .magic-dir-arrow.left {
+      left: -16px;
+      top: 50%;
+      transform: translateY(-50%) translateX(6px) scale(0.75);
+    }
+
+    .magic-dir-arrow.right {
+      right: -16px;
+      top: 50%;
+      transform: translateY(-50%) translateX(-6px) scale(0.75);
+    }
+
+    .magic-dir-arrow.down {
+      bottom: -16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px) scale(0.75);
+    }
+
+    #extraBtn.show-arrows .magic-dir-arrow.up {
+      opacity: 0.9;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    #extraBtn.show-arrows .magic-dir-arrow.up-left {
+      opacity: 0.85;
+      transform: translate(0, 0) scale(1);
+    }
+
+    #extraBtn.show-arrows .magic-dir-arrow.left {
+      opacity: 0.9;
+      transform: translateY(-50%) translateX(0) scale(1);
+    }
+
+    #extraBtn.show-arrows.pinned .magic-dir-arrow.up-left,
+    #extraBtn.show-arrows.dragging .magic-dir-arrow.up-left {
+      opacity: 0;
+    }
+
+    #extraBtn.show-arrows.pinned .magic-dir-arrow.right,
+    #extraBtn.show-arrows.dragging .magic-dir-arrow.right {
+      opacity: 0.85;
+      transform: translateY(-50%) translateX(0) scale(1);
+    }
+
+    #extraBtn.show-arrows.pinned .magic-dir-arrow.down,
+    #extraBtn.show-arrows.dragging .magic-dir-arrow.down {
+      opacity: 0.85;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    /* Плашка названия элемента под волшебной палочкой + мягкая подсветка выбранного элемента */
+    .magic-target-pill {
+      position: absolute;
+      bottom: 54px;
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(252, 246, 186, 0.28);
+      color: var(--gold-light);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 10.5px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.18s ease, transform 0.2s ease;
+    }
+
+    .magic-target-pill.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .magic-hover-outline {
+      outline: 1.5px solid rgba(252, 236, 152, 0.65) !important;
+      outline-offset: 2px;
+      box-shadow: 0 0 18px rgba(245, 208, 96, 0.34) !important;
     }
 
     /* Bottom-center Mic with upward swipe-to-lock */
@@ -2263,6 +2557,22 @@
       </button>
 
       <div class="tulle-hud" id="tullePanel" data-ui="1">
+        <button class="meditation-btn" id="meditationBtn" aria-label="Медитация" title="Медитация">
+          <svg class="meditate-svg" viewBox="0 0 36 32">
+            <!-- Голова -->
+            <ellipse cx="18" cy="5.8" rx="2.5" ry="3.3"/>
+            <!-- Широкие плечи, согнутые руки и кисти в мудре по центру -->
+            <path d="M15.8 9.2 C14.4 10.6 11.4 10.8 9.8 12.2 C8.5 13.4 7.4 16.0 7.2 17.8 C7.0 18.8 7.8 19.6 9.0 20.2 L15.4 22.6 C16.5 23.0 17.3 23.0 18 22.3 C18.7 23.0 19.5 23.0 20.6 22.6 L27.0 20.2 C28.2 19.6 29.0 18.8 28.8 17.8 C28.6 16.0 27.5 13.4 26.2 12.2 C24.6 10.8 21.6 10.6 20.2 9.2"/>
+            <!-- Внутренний просвет между локтями и торсом -->
+            <path d="M13.2 14.4 C13.8 16.8 14.4 18.8 15.2 20.4 L10.4 17.9 L12.4 14.8" stroke-opacity="0.72"/>
+            <path d="M22.8 14.4 C22.2 16.8 21.6 18.8 20.8 20.4 L25.6 17.9 L23.6 14.8" stroke-opacity="0.72"/>
+            <!-- Скрещенные ноги в позе лотоса -->
+            <path d="M8.2 20.4 C5.4 20.6 3.6 22.4 4.2 24.4 C4.9 26.5 10.2 28.0 18 28.4 C25.8 28.0 31.1 26.5 31.8 24.4 C32.4 22.4 30.6 20.6 27.8 20.4"/>
+            <path d="M9.6 27.4 C13.0 26.0 16.0 24.9 18 24.3 C20.0 24.9 23.0 26.0 26.4 27.4" stroke-opacity="0.68"/>
+            <path d="M7.6 28.9 C11.5 29.7 15.0 29.2 18 28.4 C21.0 29.2 24.5 29.7 28.4 28.9" stroke-opacity="0.58"/>
+          </svg>
+        </button>
+
         <div class="tulle-timer-unit" id="tulleTimerUnit">
           <div class="timer-menu" id="timerMenu">
             <button class="timer-opt-btn" data-min="1">1 мин</button>
@@ -2351,24 +2661,23 @@
           <button class="slider-end-btn" id="blurMinus">−</button>
         </div>
 
-        <div class="tulle-mask-group" id="tulleMaskGroup">
-          <button class="ice-btn" id="initialsBtn" aria-label="Initials">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 17L8 7l4 10"/>
-              <line x1="5.2" y1="14" x2="10.8" y2="14"/>
-              <circle cx="15.5" cy="16" r="1.1" fill="currentColor" stroke="none"/>
-              <circle cx="19.5" cy="16" r="1.1" fill="currentColor" stroke="none"/>
+        <div class="tulle-mask-unit" id="tulleMaskUnit">
+          <button class="mask-peek-tab" id="maskPeekTab" aria-label="Сменить режим маски">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
             </svg>
           </button>
-          <button class="ice-btn" id="skeletonBtn" aria-label="Consonants">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/>
-              <circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/>
-              <path d="M8 20v-2a2 2 0 0 1-2-2v-3a6 6 0 0 1 12 0v3a2 2 0 0 1-2 2v2"/>
-              <line x1="10" y1="18" x2="10" y2="20"/>
-              <line x1="14" y1="18" x2="14" y2="20"/>
-            </svg>
-          </button>
+
+          <div class="mask-drawer" id="maskDrawer">
+            <button class="ambient-close-btn" id="maskCloseBtn" aria-label="Свернуть режим маски">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+            <button class="ambient-mode-btn" id="maskAltBtn" aria-label="Переключить режим маски"></button>
+          </div>
+
+          <button class="ice-btn mask-main-btn" id="maskMainBtn" aria-label="Маска текста"></button>
         </div>
 
         <div class="tulle-reverse-unit" id="tulleReverseUnit">
@@ -2636,7 +2945,61 @@
     </div>
 
     <div class="right-bottom-controls" id="rightBottomControls" data-ui="1">
-      <button class="round-icon-btn" id="extraBtn" aria-label="Action"></button>
+      <div class="magic-home-ghost" id="magicHomeGhost"></div>
+
+      <button class="magic-peek-tab" id="magicPeekTab" aria-label="Меню волшебной палочки">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+
+      <div class="magic-drawer-left" id="magicDrawer">
+        <button class="ambient-close-btn" id="magicCloseBtn" aria-label="Свернуть меню палочки">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+        <button class="magic-slot-btn" id="magicSlotBtn" aria-label="Заглушка кастома" title="Быстрый кастом">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
+          </svg>
+        </button>
+      </div>
+
+      <button class="round-icon-btn" id="extraBtn" aria-label="Волшебная палочка — кастом">
+        <div class="magic-target-pill" id="magicTargetPill"></div>
+        <div class="magic-arrows" aria-hidden="true">
+          <span class="magic-dir-arrow up">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          </span>
+          <span class="magic-dir-arrow up-left">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 7 7 7 7 15"/></svg>
+          </span>
+          <span class="magic-dir-arrow left">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </span>
+          <span class="magic-dir-arrow right">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+          <span class="magic-dir-arrow down">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </div>
+        <!-- Волшебная палочка с высыпающимися вниз искрами разного размера -->
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 17.5 L14.5 6.5"/>
+          <path d="M12.2 9.1 L14.5 6.5" stroke-width="2.4"/>
+          <!-- Большая искра -->
+          <path d="M16.5 9.2 L17.3 11.2 L19.3 12 L17.3 12.8 L16.5 14.8 L15.7 12.8 L13.7 12 L15.7 11.2 Z" fill="currentColor" stroke="none"/>
+          <!-- Средняя искра ниже -->
+          <path d="M13.2 14.2 L13.7 15.5 L15 16 L13.7 16.5 L13.2 17.8 L12.7 16.5 L11.4 16 L12.7 15.5 Z" fill="currentColor" stroke="none" opacity="0.88"/>
+          <!-- Мелкие сыплющиеся вниз искры -->
+          <circle cx="18.2" cy="16.2" r="1.15" fill="currentColor" stroke="none" opacity="0.8"/>
+          <circle cx="15.8" cy="19.6" r="0.95" fill="currentColor" stroke="none" opacity="0.65"/>
+          <circle cx="11.2" cy="19.8" r="0.7" fill="currentColor" stroke="none" opacity="0.5"/>
+          <circle cx="17.2" cy="5.6" r="0.85" fill="currentColor" stroke="none" opacity="0.75"/>
+        </svg>
+      </button>
     </div>
 
     <div class="mic-controls" id="micControls" data-ui="1">
@@ -2899,6 +3262,11 @@
       fabricId: localStorage.getItem('stihiya_fabric') || 'obsidian',
       tulleBlur: initialBlur,
       tulleMaskMode: savedMaskMode,
+      tulleMaskPreferred: (savedMaskMode === 'skeleton' || localStorage.getItem('stihiya_mask_preferred') === 'skeleton') ? 'skeleton' : 'initials',
+      maskDrawerOpen: false,
+      maskSavedBlur: null,
+      maskBlurTouched: false,
+      meditationActive: false,
       ambientTrack: localStorage.getItem('stihiya_ambient_track') || 'white',
       ambientPlaying: false,
       ambientDrawerOpen: false,
@@ -2916,6 +3284,8 @@
       liveVideoActive: false,
       voiceDockOpen: false,
       studioDrawerOpen: false,
+      magicDrawerOpen: false,
+      magicSlotActive: false,
       anchorStart: 0,
       spokenCount: 0,
       missedIndices: new Set(),
@@ -2977,6 +3347,7 @@
     const bgFileInput = document.getElementById('bgFileInput');
     const rightControls = document.getElementById('rightControls');
     const tullePanel = document.getElementById('tullePanel');
+    const meditationBtn = document.getElementById('meditationBtn');
     const tulleTimerUnit = document.getElementById('tulleTimerUnit');
     const hourglassBtn = document.getElementById('hourglassBtn');
     const hourglassMinEl = document.getElementById('hourglassMin');
@@ -2989,12 +3360,15 @@
     const ambientPeekTab = document.getElementById('ambientPeekTab');
     const ambientDrawer = document.getElementById('ambientDrawer');
     const ambientCloseBtn = document.getElementById('ambientCloseBtn');
-    const ambientModeBtns = Array.from(document.querySelectorAll('.ambient-mode-btn'));
-    const tulleMaskGroup = document.getElementById('tulleMaskGroup');
+    const ambientModeBtns = Array.from(ambientDrawer.querySelectorAll('.ambient-mode-btn'));
+    const tulleMaskUnit = document.getElementById('tulleMaskUnit');
+    const maskMainBtn = document.getElementById('maskMainBtn');
+    const maskPeekTab = document.getElementById('maskPeekTab');
+    const maskDrawer = document.getElementById('maskDrawer');
+    const maskCloseBtn = document.getElementById('maskCloseBtn');
+    const maskAltBtn = document.getElementById('maskAltBtn');
     const tulleCutoffBtn = document.getElementById('tulleCutoffBtn');
     const blurSlider = document.getElementById('blurSlider');
-    const skeletonBtn = document.getElementById('skeletonBtn');
-    const initialsBtn = document.getElementById('initialsBtn');
     const tulleReverseUnit = document.getElementById('tulleReverseUnit');
     const reverseMainBtn = document.getElementById('reverseMainBtn');
     const reversePeekTab = document.getElementById('reversePeekTab');
@@ -3004,6 +3378,11 @@
     const fabricList = document.getElementById('fabricList');
     const playControls = document.getElementById('playControls');
     const rightBottomControls = document.getElementById('rightBottomControls');
+    const magicPeekTab = document.getElementById('magicPeekTab');
+    const magicDrawer = document.getElementById('magicDrawer');
+    const magicCloseBtn = document.getElementById('magicCloseBtn');
+    const magicSlotBtn = document.getElementById('magicSlotBtn');
+    const magicTargetPill = document.getElementById('magicTargetPill');
     const extraBtn = document.getElementById('extraBtn');
     const micControls = document.getElementById('micControls');
     const micStatusPill = document.getElementById('micStatusPill');
@@ -4281,6 +4660,9 @@
       if (state.studioDrawerOpen && !e.target.closest('#studioDrawer') && !e.target.closest('#menuBtn') && !e.target.closest('#studioPeekTab')) {
         closeStudioDrawer();
       }
+      if (state.magicDrawerOpen && !e.target.closest('#magicDrawer') && !e.target.closest('#extraBtn') && !e.target.closest('#magicPeekTab')) {
+        closeMagicDrawer();
+      }
     }, true);
 
     /* Композитный рендер с повышенной чёткостью, кэшем фона и защитой слабых устройств */
@@ -4918,6 +5300,10 @@
           state.reverseDrawerOpen = false;
           tulleReverseUnit.classList.remove('drawer-open');
         }
+        if (state.maskDrawerOpen) {
+          state.maskDrawerOpen = false;
+          tulleMaskUnit.classList.remove('drawer-open');
+        }
         clearTimeout(tulleHideTimer);
         return false;
       }
@@ -4941,6 +5327,10 @@
         state.timerMenuOpen = false;
         tulleTimerUnit.classList.remove('menu-open');
       }
+      if (state.maskDrawerOpen) {
+        state.maskDrawerOpen = false;
+        tulleMaskUnit.classList.remove('drawer-open');
+      }
       if (state.reverseDrawerOpen) {
         state.reverseDrawerOpen = false;
         tulleReverseUnit.classList.remove('drawer-open');
@@ -4956,7 +5346,7 @@
       if (!positionTulleHUD()) return;
       tullePanel.classList.add('visible');
       clearTimeout(tulleHideTimer);
-      const delay = (state.ambientDrawerOpen || state.timerMenuOpen || state.reverseDrawerOpen) ? 7000 : 4000;
+      const delay = (state.ambientDrawerOpen || state.timerMenuOpen || state.maskDrawerOpen || state.reverseDrawerOpen) ? 7000 : 4000;
       tulleHideTimer = setTimeout(() => {
         hideTulleHUD();
       }, delay);
@@ -5392,12 +5782,7 @@
       blurSlider.value = state.tulleBlur;
 
       tulleCutoffBtn.classList.toggle('active', state.tulleVoiceCutoff);
-      skeletonBtn.classList.toggle('active', state.tulleMaskMode === 'skeleton');
-      initialsBtn.classList.toggle('active', state.tulleMaskMode === 'initials');
-
-      /* Кнопки маски (первые буквы / скелет согласных) видны только когда блюр = 0 или одна из них уже активна */
-      const showMaskBtns = state.tulleBlur === 0 || state.tulleMaskMode !== 'none';
-      tulleMaskGroup.classList.toggle('hidden-mask', !showMaskBtns);
+      if (typeof syncMaskUI === 'function') syncMaskUI();
 
       dgKeyInput.value = state.dgKey;
       llmKeyInput.value = state.llmKey;
@@ -5726,8 +6111,11 @@
     document.getElementById('fontPlus').onclick = () => setFont(state.fontSize + 1);
     fontSlider.oninput = (e) => setFont(Number(e.target.value));
 
-    function setBlur(val) {
+    function setBlur(val, isAuto = false) {
       const clamped = Math.max(0, Math.min(10, Math.round(val * 2) / 2));
+      if (!isAuto && state.tulleMaskMode !== 'none' && clamped !== state.tulleBlur) {
+        state.maskBlurTouched = true;
+      }
       state.tulleBlur = clamped;
       localStorage.setItem('stihiya_blur_v2', state.tulleBlur);
       applyStyles();
@@ -5784,17 +6172,124 @@
       }
     };
 
-    function toggleTulleMaskMode(mode) {
-      tgHaptic('selection');
-      state.tulleMaskMode = state.tulleMaskMode === mode ? 'none' : mode;
-      localStorage.setItem('stihiya_tulle_mask', state.tulleMaskMode);
-      if (state.tulleMaskMode !== 'none' && !maskNodes.length) measureCharPositions();
-      applyStyles();
+    /* ==================== МАСКА ТЕКСТА (А… / СКЕЛЕТ СОГЛАСНЫХ) + УМНЫЙ ВОЗВРАТ БЛЮРА ==================== */
+    const MASK_ICONS = {
+      initials: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 17L8 7l4 10"/>
+        <line x1="5.2" y1="14" x2="10.8" y2="14"/>
+        <circle cx="15.5" cy="16" r="1.1" fill="currentColor" stroke="none"/>
+        <circle cx="19.5" cy="16" r="1.1" fill="currentColor" stroke="none"/>
+      </svg>`,
+      skeleton: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+        <circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+        <path d="M8 20v-2a2 2 0 0 1-2-2v-3a6 6 0 0 1 12 0v3a2 2 0 0 1-2 2v2"/>
+        <line x1="10" y1="18" x2="10" y2="20"/>
+        <line x1="14" y1="18" x2="14" y2="20"/>
+      </svg>`
+    };
+
+    function syncMaskUI() {
+      const mainMode = state.tulleMaskPreferred === 'skeleton' ? 'skeleton' : 'initials';
+      const altMode = mainMode === 'initials' ? 'skeleton' : 'initials';
+      maskMainBtn.innerHTML = MASK_ICONS[mainMode];
+      maskAltBtn.innerHTML = MASK_ICONS[altMode];
+      maskMainBtn.title = mainMode === 'initials' ? 'Первые буквы (А…)' : 'Скелет согласных';
+      maskAltBtn.title = altMode === 'initials' ? 'Переключить на первые буквы (А…)' : 'Переключить на скелет согласных';
+      maskMainBtn.classList.toggle('active', state.tulleMaskMode !== 'none');
+      tulleMaskUnit.classList.toggle('drawer-open', state.maskDrawerOpen);
+    }
+
+    function setMaskDrawerOpen(open) {
+      state.maskDrawerOpen = Boolean(open);
+      if (state.maskDrawerOpen) {
+        if (state.ambientDrawerOpen) {
+          state.ambientDrawerOpen = false;
+          syncAmbientUI();
+        }
+        if (state.timerMenuOpen) {
+          state.timerMenuOpen = false;
+          syncTimerUI();
+        }
+        if (state.reverseDrawerOpen) {
+          state.reverseDrawerOpen = false;
+          syncReverseUI();
+        }
+      }
+      syncMaskUI();
       triggerTulleHUD();
     }
 
-    skeletonBtn.onclick = (e) => { e.stopPropagation(); toggleTulleMaskMode('skeleton'); };
-    initialsBtn.onclick = (e) => { e.stopPropagation(); toggleTulleMaskMode('initials'); };
+    function activateMaskWithSmartBlur(mode) {
+      const wasOff = state.tulleMaskMode === 'none';
+      state.tulleMaskPreferred = mode;
+      localStorage.setItem('stihiya_mask_preferred', mode);
+      state.tulleMaskMode = mode;
+      localStorage.setItem('stihiya_tulle_mask', mode);
+      if (!maskNodes.length) measureCharPositions();
+      if (wasOff) {
+        state.maskSavedBlur = state.tulleBlur;
+        state.maskBlurTouched = false;
+        setBlur(0, true);
+      } else {
+        applyStyles();
+        triggerTulleHUD();
+      }
+    }
+
+    function deactivateMaskWithSmartBlur() {
+      state.tulleMaskMode = 'none';
+      localStorage.setItem('stihiya_tulle_mask', 'none');
+      const shouldRestore = !state.maskBlurTouched && state.maskSavedBlur !== null;
+      const restoreVal = state.maskSavedBlur;
+      state.maskSavedBlur = null;
+      state.maskBlurTouched = false;
+      if (shouldRestore) {
+        setBlur(restoreVal, true);
+      } else {
+        applyStyles();
+        triggerTulleHUD();
+      }
+    }
+
+    maskMainBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('selection');
+      if (state.tulleMaskMode !== 'none') {
+        deactivateMaskWithSmartBlur();
+      } else {
+        activateMaskWithSmartBlur(state.tulleMaskPreferred);
+      }
+    };
+
+    maskPeekTab.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      setMaskDrawerOpen(true);
+    };
+
+    maskCloseBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      setMaskDrawerOpen(false);
+    };
+
+    maskAltBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('selection');
+      const nextMode = state.tulleMaskPreferred === 'initials' ? 'skeleton' : 'initials';
+      activateMaskWithSmartBlur(nextMode);
+    };
+
+    meditationBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('selection');
+      state.meditationActive = !state.meditationActive;
+      meditationBtn.classList.toggle('active', state.meditationActive);
+      triggerTulleHUD();
+    };
+
+    syncMaskUI();
 
     /* ==================== ЗВУКОВОЕ СОПРОВОЖДЕНИЕ НА ТЮЛИ (WEB AUDIO, ОФЛАЙН) ==================== */
     const AmbientSoundEngine = (() => {
@@ -6133,6 +6628,10 @@
           state.reverseDrawerOpen = false;
           tulleReverseUnit.classList.remove('drawer-open');
         }
+        if (state.maskDrawerOpen) {
+          state.maskDrawerOpen = false;
+          tulleMaskUnit.classList.remove('drawer-open');
+        }
       }
       syncAmbientUI();
       triggerTulleHUD();
@@ -6155,6 +6654,10 @@
         if (state.reverseDrawerOpen) {
           state.reverseDrawerOpen = false;
           tulleReverseUnit.classList.remove('drawer-open');
+        }
+        if (state.maskDrawerOpen) {
+          state.maskDrawerOpen = false;
+          tulleMaskUnit.classList.remove('drawer-open');
         }
         AmbientSoundEngine.play(state.ambientTrack);
       }
@@ -6303,6 +6806,10 @@
           state.reverseDrawerOpen = false;
           syncReverseUI();
         }
+        if (state.maskDrawerOpen) {
+          state.maskDrawerOpen = false;
+          syncMaskUI();
+        }
       }
       syncTimerUI();
       triggerTulleHUD();
@@ -6380,6 +6887,10 @@
         if (state.timerMenuOpen) {
           state.timerMenuOpen = false;
           syncTimerUI();
+        }
+        if (state.maskDrawerOpen) {
+          state.maskDrawerOpen = false;
+          syncMaskUI();
         }
       }
       syncReverseUI();
@@ -8617,6 +9128,25 @@
       }
     });
 
+    // 4b. Объединённая кнопка маски (А… / Скелет согласных): влево за хлястик или толчок кнопки влево -> открыть, вправо -> свернуть
+    attachDirectionalSwipe(maskPeekTab, {
+      dir: 'left',
+      threshold: 14,
+      onSwipe: () => setMaskDrawerOpen(true)
+    });
+    attachDirectionalSwipe(maskMainBtn, {
+      dir: 'left',
+      threshold: 16,
+      guard: () => !state.maskDrawerOpen,
+      onSwipe: () => setMaskDrawerOpen(true)
+    });
+    attachDirectionalSwipe(maskDrawer, {
+      dir: 'right',
+      threshold: 20,
+      guard: () => state.maskDrawerOpen,
+      onSwipe: () => setMaskDrawerOpen(false)
+    });
+
     // 5. Кнопка переворота стиха (учить с конца): влево за хлястик или толчок кнопки влево -> открыть смену режима, вправо по капсуле -> свернуть
     attachDirectionalSwipe(reversePeekTab, {
       dir: 'left',
@@ -8636,7 +9166,7 @@
       onSwipe: () => setReverseDrawerOpen(false)
     });
 
-    // 6. Весь блок управления на тюли (блюр + часы + звук + маски + переворот): смахнуть вправо -> сразу спрятать, не дожидаясь 4 сек
+    // 6. Весь блок управления на тюли (медитация + часы + звук + блюр + маска + переворот): смахнуть вправо -> сразу спрятать, не дожидаясь 4 сек
     attachDirectionalSwipe(tullePanel, {
       dir: 'right',
       threshold: 28,
@@ -8645,6 +9175,7 @@
         if (!tullePanel.classList.contains('visible')) return false;
         if (e.target.closest('#ambientDrawer') && state.ambientDrawerOpen) return false;
         if (e.target.closest('#timerMenu') && state.timerMenuOpen) return false;
+        if (e.target.closest('#maskDrawer') && state.maskDrawerOpen) return false;
         if (e.target.closest('#reverseDrawer') && state.reverseDrawerOpen) return false;
         return true;
       },
@@ -8659,6 +9190,300 @@
       guard: () => fabricList.classList.contains('visible'),
       onSwipe: () => hideCurtainHUD()
     });
+
+    /* ==================== ВОЛШЕБНАЯ ПАЛОЧКА (КАСТОМ + ХЛЯСТИК + СВОБОДНОЕ ПЕРЕТАСКИВАНИЕ) ==================== */
+    function openMagicDrawer() {
+      if (wandState.floating) return;
+      state.magicDrawerOpen = true;
+      rightBottomControls.classList.add('drawer-open');
+    }
+
+    function closeMagicDrawer() {
+      state.magicDrawerOpen = false;
+      rightBottomControls.classList.remove('drawer-open');
+    }
+
+    function triggerMagicPlaceholder() {
+      tgHaptic('selection');
+      state.magicSlotActive = !state.magicSlotActive;
+      magicSlotBtn.classList.toggle('active', state.magicSlotActive);
+      showMagicPill(state.magicSlotActive ? 'Кастом: вкл' : 'Кастом: выкл', 1600);
+    }
+
+    const wandState = {
+      active: false,
+      pid: null,
+      floating: false,
+      freeDragging: false,
+      leftPullCandidate: false,
+      x: 0,
+      y: 0,
+      startClientX: 0,
+      startClientY: 0,
+      startX: 0,
+      startY: 0,
+      homeRect: null,
+      hoveredEl: null,
+      pinnedLabel: '',
+      lastTapAt: 0,
+      arrowsTimer: null,
+      pillTimer: null
+    };
+
+    function showMagicPill(text, autoHideMs = 0) {
+      if (!magicTargetPill) return;
+      clearTimeout(wandState.pillTimer);
+      if (text) {
+        magicTargetPill.textContent = text;
+        magicTargetPill.classList.add('visible');
+        if (autoHideMs > 0) {
+          wandState.pillTimer = setTimeout(() => {
+            magicTargetPill.classList.remove('visible');
+          }, autoHideMs);
+        }
+      } else {
+        magicTargetPill.classList.remove('visible');
+      }
+    }
+
+    function flashMagicArrows(durationMs = 1800) {
+      clearTimeout(wandState.arrowsTimer);
+      extraBtn.classList.add('show-arrows');
+      if (durationMs > 0) {
+        wandState.arrowsTimer = setTimeout(() => {
+          if (!wandState.active) extraBtn.classList.remove('show-arrows');
+        }, durationMs);
+      }
+    }
+
+    function clearMagicHoverOutline() {
+      if (wandState.hoveredEl) {
+        wandState.hoveredEl.classList.remove('magic-hover-outline');
+        wandState.hoveredEl = null;
+      }
+    }
+
+    function detectMagicTarget(cx, cy) {
+      const prevPE = extraBtn.style.pointerEvents;
+      extraBtn.style.pointerEvents = 'none';
+      const stack = document.elementsFromPoint(cx, cy) || [];
+      extraBtn.style.pointerEvents = prevPE;
+
+      const rules = [
+        { sel: '#heatmapBarWrap', label: 'Шкала прогресса' },
+        { sel: '#menuBtn', label: 'Творческая студия' },
+        { sel: '#profileBtn', label: 'Профиль' },
+        { sel: '#echoBtn', label: 'Кнопка Play' },
+        { sel: '#micBtn', label: 'Микрофон' },
+        { sel: '#tullePanel', label: 'Панель тюли' },
+        { sel: '#curtainLayer', label: 'Штора' },
+        { sel: '#tulleLayer', label: 'Тюль' },
+        { sel: '#poemDisplay', label: 'Текст стиха' },
+        { sel: '#app', label: 'Фон сцены' }
+      ];
+
+      for (const el of stack) {
+        if (!el || el === rightBottomControls || el.closest('#rightBottomControls')) continue;
+        for (const r of rules) {
+          const hit = el.matches && el.matches(r.sel) ? el : (el.closest ? el.closest(r.sel) : null);
+          if (hit) {
+            if (r.sel === '#curtainLayer' && state.curtainRatio <= 0.05) continue;
+            if (r.sel === '#tulleLayer' && state.tulleRatio <= 0.06) continue;
+            return { el: hit, label: r.label, highlightable: r.sel !== '#app' && r.sel !== '#poemDisplay' };
+          }
+        }
+      }
+      return { el: appEl, label: 'Фон сцены', highlightable: false };
+    }
+
+    function returnMagicWandHome() {
+      clearMagicHoverOutline();
+      wandState.floating = false;
+      wandState.freeDragging = false;
+      wandState.x = 0;
+      wandState.y = 0;
+      wandState.pinnedLabel = '';
+      extraBtn.style.transform = 'translate3d(0, 0, 0)';
+      extraBtn.classList.remove('dragging', 'pinned', 'show-arrows');
+      rightBottomControls.classList.remove('wand-floating', 'wand-dragging', 'snap-ready');
+      showMagicPill('');
+      tgHaptic('light');
+    }
+
+    magicPeekTab.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      openMagicDrawer();
+    };
+
+    magicCloseBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      closeMagicDrawer();
+    };
+
+    magicSlotBtn.onclick = (e) => {
+      e.stopPropagation();
+      triggerMagicPlaceholder();
+    };
+
+    attachDirectionalSwipe(magicPeekTab, {
+      dir: 'left',
+      threshold: 14,
+      onSwipe: () => openMagicDrawer()
+    });
+    attachDirectionalSwipe(magicDrawer, {
+      dir: 'right',
+      threshold: 20,
+      guard: () => state.magicDrawerOpen,
+      onSwipe: () => closeMagicDrawer()
+    });
+
+    extraBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      try { extraBtn.setPointerCapture(e.pointerId); } catch (_) {}
+
+      wandState.active = true;
+      wandState.pid = e.pointerId;
+      wandState.freeDragging = false;
+      wandState.leftPullCandidate = false;
+      wandState.startClientX = e.clientX;
+      wandState.startClientY = e.clientY;
+      wandState.startX = wandState.x;
+      wandState.startY = wandState.y;
+      wandState.homeRect = rightBottomControls.getBoundingClientRect();
+
+      flashMagicArrows(0);
+    });
+
+    extraBtn.addEventListener('pointermove', (e) => {
+      if (!wandState.active || e.pointerId !== wandState.pid) return;
+      e.stopPropagation();
+      const dx = e.clientX - wandState.startClientX;
+      const dy = e.clientY - wandState.startClientY;
+      const dist = Math.hypot(dx, dy);
+
+      if (!wandState.freeDragging) {
+        if (!wandState.floating) {
+          // Короткий горизонтальный толчок влево в сторону хлястика -> подготовка к запуску заглушки
+          if (dx <= -16 && Math.abs(dy) <= 15 && dist < 46) {
+            wandState.leftPullCandidate = true;
+            const nudge = Math.max(-16, dx * 0.42);
+            extraBtn.style.transform = `translate3d(${nudge.toFixed(1)}px, 0, 0)`;
+            return;
+          }
+          // Потянули вверх, по диагонали или дальше по экрану -> отрываем палочку для свободного перемещения!
+          if (dist >= 46 || Math.abs(dy) > 15 || dx > 12) {
+            wandState.leftPullCandidate = false;
+            wandState.freeDragging = true;
+            closeMagicDrawer();
+            rightBottomControls.classList.add('wand-dragging');
+            extraBtn.classList.add('dragging');
+            tgHaptic('light');
+          } else {
+            return;
+          }
+        } else if (dist >= 6) {
+          wandState.freeDragging = true;
+          rightBottomControls.classList.add('wand-dragging');
+          extraBtn.classList.add('dragging');
+        } else {
+          return;
+        }
+      }
+
+      const hr = wandState.homeRect || rightBottomControls.getBoundingClientRect();
+      const vw = window.innerWidth || 390;
+      const vh = window.innerHeight || 800;
+      const minX = 8 - hr.left;
+      const maxX = vw - 8 - hr.right;
+      const minY = 18 - hr.top;
+      const maxY = vh - 8 - hr.bottom;
+
+      const nx = Math.max(minX, Math.min(maxX, wandState.startX + dx));
+      const ny = Math.max(minY, Math.min(maxY, wandState.startY + dy));
+      wandState.x = nx;
+      wandState.y = ny;
+      extraBtn.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0)`;
+
+      const nearHome = Math.hypot(nx, ny) < 42;
+      rightBottomControls.classList.toggle('snap-ready', nearHome);
+
+      if (nearHome) {
+        clearMagicHoverOutline();
+        showMagicPill('Вернуть на место');
+      } else {
+        const cx = hr.left + hr.width * 0.5 + nx;
+        const cy = hr.top + hr.height * 0.5 + ny;
+        const target = detectMagicTarget(cx, cy);
+        if (wandState.hoveredEl !== (target.highlightable ? target.el : null)) {
+          clearMagicHoverOutline();
+          if (target.highlightable && target.el) {
+            target.el.classList.add('magic-hover-outline');
+            wandState.hoveredEl = target.el;
+          }
+        }
+        wandState.pinnedLabel = target.label;
+        showMagicPill(target.label);
+      }
+    });
+
+    const endMagicDrag = (e) => {
+      if (!wandState.active || e.pointerId !== wandState.pid) return;
+      e.stopPropagation();
+      try { extraBtn.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      const wasFreeDrag = wandState.freeDragging;
+      const wasLeftPull = wandState.leftPullCandidate;
+      wandState.active = false;
+      wandState.pid = null;
+      wandState.freeDragging = false;
+      wandState.leftPullCandidate = false;
+
+      rightBottomControls.classList.remove('wand-dragging', 'snap-ready');
+      extraBtn.classList.remove('dragging');
+      clearMagicHoverOutline();
+
+      if (wasFreeDrag) {
+        if (Math.hypot(wandState.x, wandState.y) < 42) {
+          returnMagicWandHome();
+        } else {
+          wandState.floating = true;
+          rightBottomControls.classList.add('wand-floating');
+          extraBtn.classList.add('pinned');
+          tgHaptic('medium');
+          flashMagicArrows(950);
+          showMagicPill(`Кастом: ${wandState.pinnedLabel || 'Экран'}`, 2200);
+        }
+        return;
+      }
+
+      if (wasLeftPull && !wandState.floating) {
+        extraBtn.style.transform = 'translate3d(0, 0, 0)';
+        extraBtn.classList.remove('show-arrows');
+        openMagicDrawer();
+        triggerMagicPlaceholder();
+        return;
+      }
+
+      // Обычное быстрое или долгое нажатие на месте: показываем стрелочки во все стороны
+      const now = performance.now();
+      if (wandState.floating && now - wandState.lastTapAt <= 340) {
+        wandState.lastTapAt = 0;
+        returnMagicWandHome();
+        return;
+      }
+      wandState.lastTapAt = now;
+      tgHaptic('light');
+      flashMagicArrows(1800);
+      if (wandState.floating && wandState.pinnedLabel) {
+        showMagicPill(`Кастом: ${wandState.pinnedLabel}`, 1800);
+      }
+    };
+
+    extraBtn.addEventListener('pointerup', endMagicDrag);
+    extraBtn.addEventListener('pointercancel', endMagicDrag);
 
     resetBtn.onclick = () => {
       tgHaptic('light');
