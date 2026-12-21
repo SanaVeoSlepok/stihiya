@@ -8,6 +8,9 @@
   <meta name="apple-mobile-web-app-title" content="Стихия" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#090b10" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
   <title>Стихия</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
@@ -12363,17 +12366,19 @@
     triggerTulleHUD();
     triggerCurtainHUD();
 
-    // Подключаем sw.js (если залит рядом на GitHub Pages), чтобы включить 4 потока WebAssembly для TinyASR
-    if (!self.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in navigator) {
+    // Подключаем sw.js (нужен и для установки PWA без полоски браузера, и для 4 потоков WebAssembly TinyASR)
+    if (window.isSecureContext && 'serviceWorker' in navigator) {
       fetch('./sw.js', { method: 'HEAD' }).then((r) => {
         if (!r.ok) return;
         return navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
-          let reloaded = false;
-          try {
-            reloaded = sessionStorage.getItem('stihiya_coi_reloaded') === '1';
-            sessionStorage.setItem('stihiya_coi_reloaded', '1');
-          } catch (_) {}
-          if (!reloaded) location.reload();
+          if (!self.crossOriginIsolated) {
+            let reloaded = false;
+            try {
+              reloaded = sessionStorage.getItem('stihiya_coi_reloaded') === '1';
+              sessionStorage.setItem('stihiya_coi_reloaded', '1');
+            } catch (_) {}
+            if (!reloaded) location.reload();
+          }
         });
       }).catch(() => {});
     }
