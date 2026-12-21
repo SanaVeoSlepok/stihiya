@@ -6844,7 +6844,7 @@
       tulleCutoffBtn.classList.toggle('visible', show);
     }
 
-    /* ==================== ТУМАННЫЙ ЛУЧ С МИКРОИСКРАМИ (PLAY → КНОПКА ОТСЕЧКИ НА КРОМКЕ ТЮЛИ) ==================== */
+    /* ==================== ПЛАВНЫЙ МНОГОСЛОЙНЫЙ ТУМАННЫЙ ЛУЧ (PLAY → КНОПКА ОТСЕЧКИ НА КРОМКЕ ТЮЛИ) ==================== */
     const CutoffBeam = (() => {
       let phase = 'idle'; // 'idle' | 'extending' | 'alive' | 'absorbing' | 'fading'
       let phaseStart = 0;
@@ -6852,8 +6852,6 @@
       let autoAbsorbAfterExtend = false;
       let sliceFired = false;
       let raf = null;
-      let motes = [];
-      let burstSparks = [];
 
       function resize() {
         if (!cutoffBeamCanvas) return;
@@ -6863,39 +6861,6 @@
         if (cutoffBeamCanvas.width !== Math.round(w * dpr) || cutoffBeamCanvas.height !== Math.round(h * dpr)) {
           cutoffBeamCanvas.width = Math.round(w * dpr);
           cutoffBeamCanvas.height = Math.round(h * dpr);
-        }
-      }
-
-      function seedMotes(count = 24) {
-        motes = [];
-        for (let i = 0; i < count; i++) {
-          motes.push({
-            u: Math.random(), // 0 = Play, 1 = кромка тюли
-            speed: 0.0022 + Math.random() * 0.0044,
-            amp: 1.0 + Math.random() * 2.8,
-            freq: 0.002 + Math.random() * 0.0032,
-            phase: Math.random() * Math.PI * 2,
-            r: 0.55 + Math.random() * 1.15,
-            gold: Math.random() < 0.42,
-            twinkle: Math.random() * Math.PI * 2
-          });
-        }
-      }
-
-      function spawnImpactBurst(x, y, count = 11) {
-        for (let i = 0; i < count; i++) {
-          const ang = Math.random() * Math.PI * 2;
-          const spd = 0.6 + Math.random() * 2.1;
-          burstSparks.push({
-            x,
-            y,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd,
-            r: 0.7 + Math.random() * 1.35,
-            life: 1,
-            decay: 0.036 + Math.random() * 0.025,
-            gold: Math.random() < 0.45
-          });
         }
       }
 
@@ -6928,7 +6893,6 @@
             if (!buttonRevealed && raw >= 0.78) {
               buttonRevealed = true;
               positionCutoffBtn();
-              if (visibleGeom) spawnImpactBurst(xCut, y, 7);
             }
             if (raw >= 1) {
               if (autoAbsorbAfterExtend) {
@@ -6951,7 +6915,6 @@
             masterAlpha = 1 - raw * 0.25;
             if (!sliceFired && raw >= 0.88) {
               sliceFired = true;
-              if (visibleGeom) spawnImpactBurst(xCut, y, 13);
               triggerKatanaSpark();
             }
             if (raw >= 1) {
@@ -6975,7 +6938,7 @@
               const breath = 0.86 + 0.14 * Math.sin(now * 0.0024);
               const a = masterAlpha * breath;
 
-              // Слой 1: мягкая волнистая туманная лента (2 встречные полупрозрачные фазы — живой туман, не статика)
+              // Многослойный плавно текущий туманный луч (3 встречные полупрозрачные фазы — живой туман без шариков)
               const drawMistRibbon = (widthPx, alphaScale, ampPx, freq1, spd1, warm) => {
                 const grad = ctx.createLinearGradient(drawX0, y, drawX1, y);
                 const c = warm ? '252, 238, 186' : '212, 234, 255';
@@ -7006,7 +6969,7 @@
               drawMistRibbon(3.4, 0.13, 1.15, 11.0, 0.0031, false);
               drawMistRibbon(1.25, 0.24, 0.55, 14.0, -0.0042, true);
 
-              // Светящийся кончик летящего луча во время вылета / втягивания
+              // Мягкий светящийся кончик летящего луча во время вылета / втягивания
               if (phase === 'extending' || phase === 'absorbing') {
                 const tipX = phase === 'extending' ? drawX1 : drawX0;
                 const tipGrad = ctx.createRadialGradient(tipX, y, 0, tipX, y, 9);
@@ -7018,52 +6981,10 @@
                 ctx.fillStyle = tipGrad;
                 ctx.fill();
               }
-
-              // Слой 2: микроскопическая живая туманная пыль и микроискры, плывущие от Play к кромке тюли
-              for (let i = 0; i < motes.length; i++) {
-                const m = motes[i];
-                m.u += m.speed * (phase === 'absorbing' ? 4.2 : 1);
-                if (m.u > 1) m.u -= 1;
-                if (m.u < tailU || m.u > headU) continue;
-                const localF = (m.u - tailU) / Math.max(0.001, headU - tailU);
-                const mx = xPlay - span * m.u;
-                const env = Math.sin(localF * Math.PI);
-                const my = y + Math.sin(now * m.freq + m.phase) * m.amp * (0.35 + 0.65 * env);
-                const tw = 0.45 + 0.55 * Math.sin(now * 0.006 + m.twinkle);
-                const ma = masterAlpha * env * tw * (m.gold ? 0.68 : 0.52);
-                if (ma <= 0.02) continue;
-
-                ctx.beginPath();
-                ctx.arc(mx, my, m.r, 0, Math.PI * 2);
-                ctx.fillStyle = m.gold
-                  ? `rgba(255, 242, 186, ${ma.toFixed(3)})`
-                  : `rgba(224, 242, 255, ${ma.toFixed(3)})`;
-                ctx.fill();
-              }
             }
           }
 
-          // Микроискры на входе луча в кнопку отсечки
-          for (let i = burstSparks.length - 1; i >= 0; i--) {
-            const s = burstSparks[i];
-            s.x += s.vx;
-            s.y += s.vy;
-            s.vx *= 0.92;
-            s.vy *= 0.92;
-            s.life -= s.decay;
-            if (s.life <= 0) {
-              burstSparks.splice(i, 1);
-              continue;
-            }
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2);
-            ctx.fillStyle = s.gold
-              ? `rgba(255, 240, 176, ${(s.life * 0.85).toFixed(3)})`
-              : `rgba(222, 242, 255, ${(s.life * 0.78).toFixed(3)})`;
-            ctx.fill();
-          }
-
-          if (phase !== 'idle' || burstSparks.length > 0) {
+          if (phase !== 'idle') {
             raf = requestAnimationFrame(step);
           } else {
             raf = null;
@@ -7077,7 +6998,6 @@
         buttonRevealed = false;
         autoAbsorbAfterExtend = Boolean(state.tulleVoiceCutoff);
         sliceFired = false;
-        seedMotes(24);
         phase = 'extending';
         phaseStart = performance.now();
         positionCutoffBtn();
@@ -7090,7 +7010,6 @@
         buttonRevealed = true;
         autoAbsorbAfterExtend = false;
         sliceFired = false;
-        seedMotes(24);
         phase = 'extending';
         phaseStart = performance.now();
         positionCutoffBtn();
@@ -7101,19 +7020,10 @@
         const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
         if (!isPlayActive) return;
         buttonRevealed = true;
-        if (phase === 'alive' || phase === 'extending') {
-          phase = 'absorbing';
-          phaseStart = performance.now();
-          sliceFired = false;
-          ensureLoop();
-        } else {
-          // Если луч уже был погашен — короткий пролёт и сразу молния по кромке
-          seedMotes(18);
-          phase = 'absorbing';
-          phaseStart = performance.now();
-          sliceFired = false;
-          ensureLoop();
-        }
+        phase = 'absorbing';
+        phaseStart = performance.now();
+        sliceFired = false;
+        ensureLoop();
       }
 
       function onPlayStop() {
