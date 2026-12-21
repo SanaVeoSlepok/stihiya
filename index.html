@@ -696,20 +696,21 @@
       pointer-events: none;
     }
 
-    /* Раздельные минималистичные ледяные элементы управления тюлем (всегда на тюли, перед шторой) */
+    /* Раздельные минималистичные ледяные элементы управления тюлем (2 ряда: левый для кастомных/перенесённых кнопок, правый основной) */
     .tulle-hud {
       position: fixed;
       top: 50%;
       left: 0;
       z-index: 26;
-      width: 34px;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
+      gap: 8px;
       opacity: 0;
       pointer-events: none;
       touch-action: none;
-      transform: translate3d(44px, -50%, 0);
+      transform-origin: right center;
+      transform: translate3d(44px, -50%, 0) scale(var(--tulle-scale, 1));
       transition: opacity 0.34s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform, opacity, left;
     }
@@ -717,7 +718,163 @@
     .tulle-hud.visible {
       opacity: 1;
       pointer-events: auto;
-      transform: translate3d(0, -50%, 0);
+      transform: translate3d(0, -50%, 0) scale(var(--tulle-scale, 1));
+    }
+
+    .tulle-col-main,
+    .tulle-col-left {
+      width: 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .tulle-col-left {
+      gap: 10px;
+    }
+
+    .tulle-col-left:empty {
+      display: none;
+    }
+
+    .tulle-col-left .meditation-sculpt-btn,
+    .tulle-col-left .tulle-timer-unit,
+    .tulle-col-left .tulle-sound-unit,
+    .tulle-col-left .tulle-mask-unit,
+    .tulle-col-left .tulle-reverse-unit {
+      margin: 0 !important;
+    }
+
+    .tulle-plus-btn {
+      touch-action: none;
+      transition: transform 0.16s ease, background 0.18s ease, box-shadow 0.2s ease, color 0.18s ease;
+    }
+
+    .tulle-plus-btn.fusion-armed {
+      background: radial-gradient(circle at 36% 30%, rgba(252, 232, 146, 0.28) 0%, rgba(240, 200, 95, 0.09) 72%, transparent 100%);
+      color: var(--gold-light);
+      box-shadow: 0 0 14px rgba(248, 214, 102, 0.42), inset 0 1px 3px rgba(255, 250, 220, 0.24);
+    }
+
+    .tulle-plus-btn.fusion-dragging {
+      position: relative;
+      z-index: 80;
+      transition: background 0.14s ease, box-shadow 0.14s ease, color 0.14s ease;
+      background: rgba(248, 224, 140, 0.26);
+      color: var(--gold-light);
+      box-shadow: 0 0 22px rgba(252, 232, 138, 0.65);
+    }
+
+    .tulle-custom-btn {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .tulle-custom-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 14px;
+      height: 14px;
+      padding: 0 3px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #f8d463, #d9a72e);
+      color: #140f03;
+      font-size: 8.5px;
+      font-weight: 700;
+      line-height: 14px;
+      text-align: center;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Эффект тёплой лампы чтения (если юзер создал кнопку «лампа / свет») */
+    #app.warm-lamp-on::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 35%, rgba(255, 214, 132, 0.13) 0%, rgba(212, 152, 62, 0.06) 55%, rgba(18, 12, 4, 0.16) 100%);
+      mix-blend-mode: screen;
+    }
+
+    /* Призрачный клон рождающейся кнопки, выпрыгивающий из «+» во второй ряд */
+    .tulle-birth-flyer {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 82;
+      width: 30px;
+      height: 30px;
+      pointer-events: none;
+      will-change: transform, opacity;
+      box-shadow: 0 0 22px rgba(252, 232, 138, 0.72), inset 0 1px 4px rgba(255, 250, 224, 0.35);
+    }
+
+    /* Подсветка цели слияния на Волшебной палочке или «+» при наведении */
+    .fusion-target-glow {
+      box-shadow: 0 0 26px rgba(252, 232, 138, 0.82), inset 0 0 12px rgba(255, 246, 200, 0.38) !important;
+      transform: scale(1.12);
+    }
+
+    /* Модалка создания новой кнопки на тюли (при совмещении «+» и Волшебной палочки) */
+    .create-btn-popup {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: calc(92px + var(--safe-bottom));
+      max-width: 380px;
+      margin: 0 auto;
+      z-index: 78;
+      padding: 13px 14px;
+      border-radius: 22px;
+      background: rgba(12, 17, 28, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(252, 246, 186, 0.26);
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: rgba(242, 248, 255, 0.92);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px) scale(0.94);
+      transition: opacity 0.26s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .create-btn-popup.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .cb-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+
+    .cb-preset-chip {
+      padding: 4px 9px;
+      border-radius: 9999px;
+      border: 1px solid rgba(220, 238, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(222, 238, 255, 0.82);
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cb-preset-chip:active {
+      background: rgba(248, 224, 140, 0.22);
+      border-color: rgba(252, 246, 186, 0.6);
+      color: var(--gold-light);
     }
 
     /* Кнопка «Медитация» над песочными часами (скульптурный силуэт с мягким внутренним золотым свечением) */
@@ -3607,6 +3764,35 @@
     .reset-btn { display: none; }
     .reset-btn.visible { display: flex; }
     .hidden { display: none !important; }
+
+    /* Адаптация под компактные экраны по высоте (iPhone SE 1/2, браузер с полосками, горизонтальный режим) — большие экраны не затрагиваются */
+    @media (max-height: 670px) {
+      .meditation-sculpt-btn { margin-bottom: 7px; }
+      .tulle-timer-unit { margin-bottom: 7px; }
+      .tulle-sound-unit { margin-bottom: 14px; }
+      .tulle-slider-unit { margin-bottom: 14px; }
+      .blur-slider-wrap { height: 76px; }
+      .blur-slider { width: 76px; }
+      .tulle-reverse-unit,
+      .tulle-plus-unit { margin-top: 7px; }
+    }
+
+    /* Адаптация под узкие экраны (320px, например iPhone SE 1-го поколения): хлястики и нижние кнопки не задевают микрофон */
+    @media (max-width: 350px) {
+      .studio-controls,
+      .play-controls { left: 10px; }
+      .profile-controls,
+      .right-bottom-controls { right: 10px; }
+      .heatmap-bar-wrap { left: 60px; right: 60px; }
+      .mic-btn { width: 50px; height: 50px; }
+      .session-echo-wrap { transform: scale(0.92); transform-origin: 25px 25px; }
+      .right-bottom-controls.drawer-open .magic-drawer-left {
+        width: 120px;
+        padding: 0 47px 0 6px;
+        gap: 4px;
+      }
+      .magic-slot-btn { width: 22px; height: 22px; }
+    }
   </style>
   <style id="magicCustomStyle"></style>
 </head>
@@ -3643,6 +3829,8 @@
       </button>
 
       <div class="tulle-hud" id="tullePanel" data-ui="1">
+        <div class="tulle-col-left" id="tulleColLeft"></div>
+        <div class="tulle-col-main" id="tulleColMain">
         <button class="meditation-sculpt-btn" id="meditationBtn" aria-label="Медитация" title="Медитация">
           <svg class="med-sculpt-svg" viewBox="0 0 100 100" fill="none">
             <defs>
@@ -3799,12 +3987,13 @@
         </div>
 
         <div class="tulle-plus-unit" id="tullePlusUnit">
-          <button class="ice-btn tulle-plus-btn" id="tullePlusBtn" aria-label="Дополнительная функция" title="Скоро">
+          <button class="ice-btn tulle-plus-btn" id="tullePlusBtn" aria-label="Создать новую кнопку" title="Создать новую кнопку (совмести с палочкой)">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
               <line x1="12" y1="5" x2="12" y2="19"/>
               <line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
           </button>
+        </div>
         </div>
       </div>
 
@@ -4203,6 +4392,31 @@
         </button>
       </div>
       <div class="mcp-status" id="mcpStatus"></div>
+    </div>
+
+    <!-- Окно рождения новой кнопки на тюли (при совмещении «+» и Волшебной палочки) -->
+    <div class="create-btn-popup" id="createBtnPopup" data-ui="1">
+      <div class="mcp-head">
+        <div class="mcp-title">✨ Новая кнопка на тюли</div>
+        <button class="mcp-close" id="cbCloseBtn" aria-label="Закрыть">×</button>
+      </div>
+      <div class="mcp-hint">Опиши, какую кнопку хочешь добавить — она родится из «+» и взлетит во второй ряд на тюли.</div>
+      <div class="cb-presets" id="cbPresets">
+        <button class="cb-preset-chip" data-idea="Счётчик повторов">Счётчик повторов</button>
+        <button class="cb-preset-chip" data-idea="Тёплая лампа чтения">Тёплая лампа</button>
+        <button class="cb-preset-chip" data-idea="Метроном ритма">Метроном</button>
+        <button class="cb-preset-chip" data-idea="Быстрая заметка">Заметка</button>
+      </div>
+      <div class="mcp-input-row">
+        <textarea class="mcp-textarea" id="cbTextarea" rows="2" placeholder="Какую кнопку создать? (например: счётчик, метроном, лампа…)"></textarea>
+        <button class="mcp-send-btn" id="cbCreateBtn" aria-label="Создать кнопку">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17.5 L14.5 6.5"/>
+            <path d="M16.5 9.2 L17.3 11.2 L19.3 12 L17.3 12.8 L16.5 14.8 L15.7 12.8 L13.7 12 L15.7 11.2 Z" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+      </div>
+      <div class="mcp-status" id="cbStatus"></div>
     </div>
 
     <!-- Контекстная справка Волшебной палочки (открывается по кнопке-спутнику «?» во время кастома) -->
@@ -4737,6 +4951,8 @@
     const bgFileInput = document.getElementById('bgFileInput');
     const rightControls = document.getElementById('rightControls');
     const tullePanel = document.getElementById('tullePanel');
+    const tulleColLeft = document.getElementById('tulleColLeft');
+    const tulleColMain = document.getElementById('tulleColMain');
     const meditationBtn = document.getElementById('meditationBtn');
     const tulleTimerUnit = document.getElementById('tulleTimerUnit');
     const hourglassBtn = document.getElementById('hourglassBtn');
@@ -4758,7 +4974,14 @@
     const blurSlider = document.getElementById('blurSlider');
     const tulleReverseUnit = document.getElementById('tulleReverseUnit');
     const reverseMainBtn = document.getElementById('reverseMainBtn');
+    const tullePlusUnit = document.getElementById('tullePlusUnit');
     const tullePlusBtn = document.getElementById('tullePlusBtn');
+    const createBtnPopup = document.getElementById('createBtnPopup');
+    const cbCloseBtn = document.getElementById('cbCloseBtn');
+    const cbPresets = document.getElementById('cbPresets');
+    const cbTextarea = document.getElementById('cbTextarea');
+    const cbCreateBtn = document.getElementById('cbCreateBtn');
+    const cbStatus = document.getElementById('cbStatus');
     const fabricList = document.getElementById('fabricList');
     const playControls = document.getElementById('playControls');
     const rightBottomControls = document.getElementById('rightBottomControls');
@@ -6833,6 +7056,75 @@
       let sliceFired = false;
       let raf = null;
 
+      // Второй независимый туманный луч: «+» на тюли ↔ Волшебная палочка
+      let plusPhase = 'idle'; // 'idle' | 'extending' | 'alive' | 'absorbing' | 'fading'
+      let plusStart = 0;
+
+      function drawSilkyMist(ctx, now, x0, y0, x1, y1, tailU, headU, masterAlpha, phaseName) {
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const drawX0 = x0 + dx * tailU;
+        const drawY0 = y0 + dy * tailU;
+        const drawX1 = x0 + dx * headU;
+        const drawY1 = y0 + dy * headU;
+        const sdx = drawX1 - drawX0;
+        const sdy = drawY1 - drawY0;
+        const segLen = Math.hypot(sdx, sdy);
+        if (segLen <= 3) return;
+
+        const ux = sdx / segLen;
+        const uy = sdy / segLen;
+        const nx = -uy;
+        const ny = ux;
+        const segSteps = Math.max(12, Math.min(40, Math.round(segLen / 8)));
+        const breath = 0.86 + 0.14 * Math.sin(now * 0.0024);
+        const a = masterAlpha * breath;
+
+        const drawMistRibbon = (widthPx, alphaScale, ampPx, freq1, spd1, warm) => {
+          const grad = ctx.createLinearGradient(drawX0, drawY0, drawX1, drawY1);
+          const c = warm ? '252, 238, 186' : '212, 234, 255';
+          grad.addColorStop(0, `rgba(${c}, 0)`);
+          grad.addColorStop(0.14, `rgba(${c}, ${(alphaScale * a).toFixed(3)})`);
+          grad.addColorStop(0.55, `rgba(${c}, ${(alphaScale * 1.15 * a).toFixed(3)})`);
+          grad.addColorStop(0.88, `rgba(${c}, ${(alphaScale * a).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${c}, ${(phaseName === 'extending' ? alphaScale * 1.3 * a : 0).toFixed(3)})`);
+
+          ctx.save();
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = widthPx;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          for (let i = 0; i <= segSteps; i++) {
+            const f = i / segSteps;
+            const env = Math.sin(f * Math.PI);
+            const wave = Math.sin(f * freq1 + now * spd1) * ampPx * env;
+            const px = drawX0 + sdx * f + nx * wave;
+            const py = drawY0 + sdy * f + ny * wave;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        drawMistRibbon(7.5, 0.065, 1.8, 7.5, -0.0022, false);
+        drawMistRibbon(3.4, 0.13, 1.15, 11.0, 0.0031, false);
+        drawMistRibbon(1.25, 0.24, 0.55, 14.0, -0.0042, true);
+
+        if (phaseName === 'extending' || phaseName === 'absorbing') {
+          const tipX = phaseName === 'extending' ? drawX1 : drawX0;
+          const tipY = phaseName === 'extending' ? drawY1 : drawY0;
+          const tipGrad = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 9);
+          tipGrad.addColorStop(0, `rgba(255, 248, 218, ${(0.55 * masterAlpha).toFixed(3)})`);
+          tipGrad.addColorStop(0.5, `rgba(205, 232, 255, ${(0.22 * masterAlpha).toFixed(3)})`);
+          tipGrad.addColorStop(1, 'rgba(205, 232, 255, 0)');
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, 9, 0, Math.PI * 2);
+          ctx.fillStyle = tipGrad;
+          ctx.fill();
+        }
+      }
+
       function resize() {
         if (!cutoffBeamCanvas) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -6912,72 +7204,48 @@
           }
 
           if (phase !== 'idle' && visibleGeom && masterAlpha > 0.01) {
-            const drawX0 = x0 + dx * tailU;
-            const drawY0 = y0 + dy * tailU;
-            const drawX1 = x0 + dx * headU;
-            const drawY1 = y0 + dy * headU;
-            const sdx = drawX1 - drawX0;
-            const sdy = drawY1 - drawY0;
-            const segLen = Math.hypot(sdx, sdy);
+            drawSilkyMist(ctx, now, x0, y0, x1, y1, tailU, headU, masterAlpha, phase);
+          }
 
-            if (segLen > 3) {
-              const ux = sdx / segLen;
-              const uy = sdy / segLen;
-              const nx = -uy;
-              const ny = ux;
-              const segSteps = Math.max(12, Math.min(40, Math.round(segLen / 8)));
-              const breath = 0.86 + 0.14 * Math.sin(now * 0.0024);
-              const a = masterAlpha * breath;
+          // Луч №2: «+» на тюли ↔ Волшебная палочка (приглашение к совмещению для рождения новой кнопки)
+          if (plusPhase !== 'idle') {
+            let pHead = 1;
+            let pTail = 0;
+            let pAlpha = 1;
+            if (plusPhase === 'extending') {
+              const raw = Math.min(1, (now - plusStart) / 420);
+              pHead = 1 - Math.pow(1 - raw, 3);
+              if (raw >= 1) plusPhase = 'alive';
+            } else if (plusPhase === 'absorbing') {
+              const raw = Math.min(1, (now - plusStart) / 240);
+              pTail = Math.pow(raw, 2.1);
+              pAlpha = 1 - raw * 0.25;
+              if (raw >= 1) plusPhase = 'idle';
+            } else if (plusPhase === 'fading') {
+              const raw = Math.min(1, (now - plusStart) / 220);
+              pAlpha = 1 - raw;
+              if (raw >= 1) plusPhase = 'idle';
+            }
 
-              // Многослойный плавно текущий туманный луч вдоль прямой Play → кнопка отсечки под любым углом
-              const drawMistRibbon = (widthPx, alphaScale, ampPx, freq1, spd1, warm) => {
-                const grad = ctx.createLinearGradient(drawX0, drawY0, drawX1, drawY1);
-                const c = warm ? '252, 238, 186' : '212, 234, 255';
-                grad.addColorStop(0, `rgba(${c}, 0)`);
-                grad.addColorStop(0.14, `rgba(${c}, ${(alphaScale * a).toFixed(3)})`);
-                grad.addColorStop(0.55, `rgba(${c}, ${(alphaScale * 1.15 * a).toFixed(3)})`);
-                grad.addColorStop(0.88, `rgba(${c}, ${(alphaScale * a).toFixed(3)})`);
-                grad.addColorStop(1, `rgba(${c}, ${(phase === 'extending' ? alphaScale * 1.3 * a : 0).toFixed(3)})`);
-
-                ctx.save();
-                ctx.strokeStyle = grad;
-                ctx.lineWidth = widthPx;
-                ctx.lineCap = 'round';
-                ctx.beginPath();
-                for (let i = 0; i <= segSteps; i++) {
-                  const f = i / segSteps;
-                  const env = Math.sin(f * Math.PI);
-                  const wave = Math.sin(f * freq1 + now * spd1) * ampPx * env;
-                  const px = drawX0 + sdx * f + nx * wave;
-                  const py = drawY0 + sdy * f + ny * wave;
-                  if (i === 0) ctx.moveTo(px, py);
-                  else ctx.lineTo(px, py);
+            if (plusPhase !== 'idle' && pAlpha > 0.01 && !state.menuOpen && tullePanel.classList.contains('visible')) {
+              const pr = tullePlusBtn.getBoundingClientRect();
+              const wr = extraBtn.getBoundingClientRect();
+              if (pr.width > 0 && wr.width > 0) {
+                const px0 = pr.left + pr.width * 0.5;
+                const py0 = pr.top + pr.height * 0.5;
+                const px1 = wr.left + wr.width * 0.5;
+                const py1 = wr.top + wr.height * 0.5;
+                if (Math.hypot(px1 - px0, py1 - py0) > 20) {
+                  drawSilkyMist(ctx, now, px0, py0, px1, py1, pTail, pHead, pAlpha, plusPhase);
                 }
-                ctx.stroke();
-                ctx.restore();
-              };
-
-              drawMistRibbon(7.5, 0.065, 1.8, 7.5, -0.0022, false);
-              drawMistRibbon(3.4, 0.13, 1.15, 11.0, 0.0031, false);
-              drawMistRibbon(1.25, 0.24, 0.55, 14.0, -0.0042, true);
-
-              // Мягкий светящийся кончик летящего луча во время вылета / втягивания
-              if (phase === 'extending' || phase === 'absorbing') {
-                const tipX = phase === 'extending' ? drawX1 : drawX0;
-                const tipY = phase === 'extending' ? drawY1 : drawY0;
-                const tipGrad = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 9);
-                tipGrad.addColorStop(0, `rgba(255, 248, 218, ${(0.55 * masterAlpha).toFixed(3)})`);
-                tipGrad.addColorStop(0.5, `rgba(205, 232, 255, ${(0.22 * masterAlpha).toFixed(3)})`);
-                tipGrad.addColorStop(1, 'rgba(205, 232, 255, 0)');
-                ctx.beginPath();
-                ctx.arc(tipX, tipY, 9, 0, Math.PI * 2);
-                ctx.fillStyle = tipGrad;
-                ctx.fill();
               }
+            } else if (plusPhase === 'alive' && (state.menuOpen || !tullePanel.classList.contains('visible'))) {
+              plusPhase = 'fading';
+              plusStart = now;
             }
           }
 
-          if (phase !== 'idle') {
+          if (phase !== 'idle' || plusPhase !== 'idle') {
             raf = requestAnimationFrame(step);
           } else {
             raf = null;
@@ -7030,15 +7298,77 @@
         positionCutoffBtn();
       }
 
+      function startPlusBeam() {
+        plusPhase = 'extending';
+        plusStart = performance.now();
+        ensureLoop();
+      }
+
+      function absorbPlusBeam() {
+        if (plusPhase !== 'idle') {
+          plusPhase = 'absorbing';
+          plusStart = performance.now();
+          ensureLoop();
+        }
+      }
+
+      function stopPlusBeam() {
+        if (plusPhase !== 'idle') {
+          plusPhase = 'fading';
+          plusStart = performance.now();
+          ensureLoop();
+        }
+      }
+
       return {
         onPlayStart,
         extendToCutoff,
         absorbAndSlice,
         onPlayStop,
+        startPlusBeam,
+        absorbPlusBeam,
+        stopPlusBeam,
         resize,
         isButtonRevealed: () => buttonRevealed
       };
     })();
+
+    /* Адаптивная раскладка кнопок тюли в 1 или 2 ряда (для «тамагочи»-экранов + рождённых кастомных кнопок) */
+    let tulleTwoRowLevel = 0; // 0 = 1 ряд, 1 = перенос 3 кнопок во 2-й ряд, 2 = перенос 5 кнопок (в 1-м ряду только блюр + «+»)
+    const tulleSliderUnitEl = tulleColMain.querySelector('.tulle-slider-unit');
+
+    function syncTulleColumns(corridorH, visibleTulleWidth) {
+      const canTwoCol = visibleTulleWidth >= 82;
+      const desiredLevel = !canTwoCol ? 0 : (corridorH < 248 ? 2 : (corridorH < 328 ? 1 : 0));
+      if (desiredLevel === tulleTwoRowLevel) return;
+      tulleTwoRowLevel = desiredLevel;
+
+      // Сначала возвращаем все системные кнопки в их точный порядок внутри основного (правого) ряда
+      const orderedMain = [
+        meditationBtn,
+        tulleTimerUnit,
+        tulleSoundUnit,
+        tulleSliderUnitEl,
+        tulleMaskUnit,
+        tulleReverseUnit,
+        tullePlusUnit
+      ];
+      orderedMain.forEach((el) => {
+        if (el) tulleColMain.appendChild(el);
+      });
+
+      // На экранах-тамагочи: в основном ряду ВСЕГДА остаются капсула блюра и «+», остальные мягко уходят во 2-й ряд слева (под кастомными кнопками)
+      if (desiredLevel >= 1) {
+        [meditationBtn, tulleMaskUnit, tulleReverseUnit].forEach((el) => {
+          if (el) tulleColLeft.appendChild(el);
+        });
+      }
+      if (desiredLevel >= 2) {
+        [tulleTimerUnit, tulleSoundUnit].forEach((el) => {
+          if (el) tulleColLeft.appendChild(el);
+        });
+      }
+    }
 
     /* Позиционирование кнопок тюли строго на тюли перед шторой + автоскрытие через 4 сек */
     function positionTulleHUD() {
@@ -7049,6 +7379,7 @@
 
       if (state.menuOpen || state.tulleRatio < 0.33 || visibleTulleWidth < 44) {
         tullePanel.classList.remove('visible');
+        if (typeof PlusFusion !== 'undefined') PlusFusion.disarm();
         if (state.ambientDrawerOpen) {
           state.ambientDrawerOpen = false;
           tulleSoundUnit.classList.remove('drawer-open');
@@ -7061,17 +7392,35 @@
         return false;
       }
 
-      const panelW = 34;
+      // Авто-переход в 2 ряда на экранах-тамагочи + масштабирование и центрирование строго между Профилем и Палочкой
+      const h = window.innerHeight || 800;
+      const pRect = profileControls.getBoundingClientRect();
+      const bRect = rightBottomControls.getBoundingClientRect();
+      const safeTop = (pRect && pRect.height > 0 ? pRect.bottom : 68) + 16;
+      const safeBottom = (bRect && bRect.height > 0 ? bRect.top : (h - 72)) - 14;
+      const corridorH = Math.max(150, safeBottom - safeTop);
+
+      syncTulleColumns(corridorH, visibleTulleWidth);
+
+      const hasLeftCol = tulleColLeft.children.length > 0;
+      const panelW = hasLeftCol ? 76 : 34;
       const margin = 10;
       const idealLeft = Math.min(w - panelW - margin, cx - panelW - margin);
       const clampedLeft = Math.max(tx + 6, idealLeft);
       tullePanel.style.left = `${Math.round(clampedLeft)}px`;
+
+      const naturalH = tullePanel.offsetHeight || 442;
+      const scale = Math.min(1, Math.max(0.56, corridorH / naturalH));
+      const centerY = (safeTop + safeBottom) * 0.5;
+      tullePanel.style.top = `${Math.round(centerY)}px`;
+      tullePanel.style.setProperty('--tulle-scale', scale.toFixed(3));
       return true;
     }
 
     function hideTulleHUD() {
       tullePanel.classList.remove('visible');
       clearTimeout(tulleHideTimer);
+      if (typeof PlusFusion !== 'undefined') PlusFusion.disarm();
       if (state.ambientDrawerOpen) {
         state.ambientDrawerOpen = false;
         tulleSoundUnit.classList.remove('drawer-open');
@@ -7091,7 +7440,8 @@
       if (!positionTulleHUD()) return;
       tullePanel.classList.add('visible');
       clearTimeout(tulleHideTimer);
-      const delay = (state.ambientDrawerOpen || state.timerMenuOpen) ? 7000 : 4000;
+      const plusArmed = (typeof PlusFusion !== 'undefined') && PlusFusion.isArmed();
+      const delay = (state.ambientDrawerOpen || state.timerMenuOpen || plusArmed) ? 9000 : 4000;
       tulleHideTimer = setTimeout(() => {
         hideTulleHUD();
       }, delay);
@@ -7825,6 +8175,10 @@
       closeMagicDrawer();
       closeMagicCustomPopup();
       closeMagicHub();
+      if (typeof PlusFusion !== 'undefined') {
+        PlusFusion.disarm();
+        PlusFusion.closeCreatePopup();
+      }
       hideHeatmapLens();
       if (!state.menuOpen) {
         savedScroll = scrollContainer.scrollTop;
@@ -8643,13 +8997,6 @@
       renderPoem();
       syncReverseUI();
 
-    tullePlusBtn.onclick = (e) => {
-      e.stopPropagation();
-      tgHaptic('selection');
-      tullePlusBtn.classList.toggle('active');
-      triggerTulleHUD();
-    };
-
       // 2. Мягкое отзеркаливание верхней шкалы прогресса вместе со строфами
       if (shouldAnim && heatmapCanvas) {
         heatmapCanvas.classList.remove('heatmap-flip');
@@ -8715,12 +9062,409 @@
 
     syncReverseUI();
 
-    tullePlusBtn.onclick = (e) => {
-      e.stopPropagation();
-      tgHaptic('selection');
-      tullePlusBtn.classList.toggle('active');
-      triggerTulleHUD();
-    };
+    /* ==================== СЛИЯНИЕ «+» ↔ ВОЛШЕБНАЯ ПАЛОЧКА И РОЖДЕНИЕ НОВЫХ КНОПОК ВО ВТОРОМ РЯДУ ==================== */
+    const PlusFusion = (() => {
+      const STORAGE_KEY = 'stihiya_custom_tulle_btns_v1';
+      let armed = false;
+      let popupOpen = false;
+      let customButtons = [];
+      let metroTimer = null;
+      let metroCtx = null;
+
+      const ICON_LIBRARY = {
+        counter: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
+        lamp: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>',
+        metronome: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20L9 4h6l4 16H5z"/><line x1="12" y1="16" x2="17" y2="7"/><circle cx="15.5" cy="9.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
+        note: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+        heart: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
+        focus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+        spark: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6z"/></svg>'
+      };
+
+      function saveButtons() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(customButtons));
+        } catch (_) {}
+      }
+
+      function loadButtons() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+          if (Array.isArray(parsed)) customButtons = parsed.slice(0, 6);
+        } catch (_) {
+          customButtons = [];
+        }
+      }
+
+      function playMetroTick() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!metroCtx) metroCtx = new AC();
+          if (metroCtx.state === 'suspended') metroCtx.resume();
+          const now = metroCtx.currentTime;
+          const osc = metroCtx.createOscillator();
+          const g = metroCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.035);
+          g.gain.setValueAtTime(0.08, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+          osc.connect(g);
+          g.connect(metroCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } catch (_) {}
+      }
+
+      function toggleMetronome(active) {
+        if (metroTimer) { clearInterval(metroTimer); metroTimer = null; }
+        if (active) {
+          playMetroTick();
+          metroTimer = setInterval(playMetroTick, 910); // ~66 BPM для ритма стиха
+        }
+      }
+
+      function classifyIdeaOffline(promptText) {
+        const p = (promptText || '').toLowerCase();
+        if (/сч[её]т|повтор|раз|count/.test(p)) return { kind: 'counter', label: promptText.trim().slice(0, 26) || 'Счётчик повторов', icon: ICON_LIBRARY.counter };
+        if (/ламп|свет|ноч|т[её]пл|lamp|light/.test(p)) return { kind: 'lamp', label: promptText.trim().slice(0, 26) || 'Тёплая лампа', icon: ICON_LIBRARY.lamp };
+        if (/метроном|ритм|темп|такт|bpm/.test(p)) return { kind: 'metronome', label: promptText.trim().slice(0, 26) || 'Метроном', icon: ICON_LIBRARY.metronome };
+        if (/замет|блокнот|подсказ|рифм|note/.test(p)) return { kind: 'note', label: promptText.trim().slice(0, 26) || 'Заметка', icon: ICON_LIBRARY.note };
+        if (/сердц|любим|избран|heart/.test(p)) return { kind: 'heart', label: promptText.trim().slice(0, 26) || 'Избранное', icon: ICON_LIBRARY.heart };
+        if (/фокус|глаз|концентр|focus/.test(p)) return { kind: 'focus', label: promptText.trim().slice(0, 26) || 'Фокус', icon: ICON_LIBRARY.focus };
+        return { kind: 'spark', label: promptText.trim().slice(0, 26) || 'Своя кнопка', icon: ICON_LIBRARY.spark };
+      }
+
+      function buildCustomButtonEl(item) {
+        const btn = document.createElement('button');
+        btn.className = 'ice-btn tulle-custom-btn';
+        btn.dataset.customId = item.id;
+        btn.title = `${item.label} (удерживай, чтобы удалить)`;
+        btn.setAttribute('aria-label', item.label);
+        btn.innerHTML = item.icon || ICON_LIBRARY.spark;
+
+        if (item.kind === 'counter') {
+          const badge = document.createElement('span');
+          badge.className = 'tulle-custom-badge';
+          badge.textContent = String(item.count || 0);
+          badge.style.display = (item.count || 0) > 0 ? 'block' : 'none';
+          btn.appendChild(badge);
+        }
+        if (item.active) btn.classList.add('active');
+
+        // Долгое нажатие (700 мс) — удалить созданную кнопку с дымком
+        let holdTimer = null;
+        let deleted = false;
+        btn.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          deleted = false;
+          holdTimer = setTimeout(() => {
+            deleted = true;
+            tgHaptic('medium');
+            const r = btn.getBoundingClientRect();
+            if (typeof spawnSessionEchoSmoke === 'function') {
+              spawnSessionEchoSmoke(r.left + r.width * 0.5, r.top + r.height * 0.5);
+            }
+            if (item.kind === 'lamp') appEl.classList.remove('warm-lamp-on');
+            if (item.kind === 'metronome') toggleMetronome(false);
+            customButtons = customButtons.filter((x) => x.id !== item.id);
+            saveButtons();
+            btn.remove();
+            positionTulleHUD();
+            if (typeof showMagicPill === 'function') showMagicPill(`Удалено: ${item.label}`, 1600);
+          }, 700);
+        });
+        const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+        btn.addEventListener('pointerup', cancelHold);
+        btn.addEventListener('pointercancel', cancelHold);
+        btn.addEventListener('pointerleave', cancelHold);
+
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          if (deleted) return;
+          tgHaptic('selection');
+          triggerTulleHUD();
+          if (item.kind === 'counter') {
+            item.count = (item.count || 0) + 1;
+            const badge = btn.querySelector('.tulle-custom-badge');
+            if (badge) {
+              badge.textContent = String(item.count);
+              badge.style.display = 'block';
+            }
+            btn.classList.add('active');
+            saveButtons();
+            if (typeof showMagicPill === 'function') showMagicPill(`${item.label}: ${item.count}`, 1300);
+          } else if (item.kind === 'lamp') {
+            item.active = !item.active;
+            btn.classList.toggle('active', item.active);
+            appEl.classList.toggle('warm-lamp-on', item.active);
+            saveButtons();
+          } else if (item.kind === 'metronome') {
+            item.active = !item.active;
+            btn.classList.toggle('active', item.active);
+            toggleMetronome(item.active);
+            saveButtons();
+            if (typeof showMagicPill === 'function') showMagicPill(item.active ? 'Метроном вкл (66 BPM)' : 'Метроном выкл', 1300);
+          } else if (item.kind === 'note') {
+            const cur = item.noteText || '';
+            const next = window.prompt(`${item.label}:`, cur);
+            if (next !== null) {
+              item.noteText = next.trim();
+              item.active = Boolean(item.noteText);
+              btn.classList.toggle('active', item.active);
+              saveButtons();
+            }
+          } else {
+            item.active = !item.active;
+            btn.classList.toggle('active', item.active);
+            saveButtons();
+            if (typeof showMagicPill === 'function') showMagicPill(`${item.label}: ${item.active ? 'вкл' : 'выкл'}`, 1300);
+          }
+        };
+
+        return btn;
+      }
+
+      function renderStoredButtons() {
+        tulleColLeft.querySelectorAll('.tulle-custom-btn').forEach((n) => n.remove());
+        // Вставляем кастомные кнопки в начало второго ряда (сверху над возможными системными на экранах-тамагочи)
+        const firstNonCustom = tulleColLeft.firstChild;
+        customButtons.forEach((item) => {
+          const el = buildCustomButtonEl(item);
+          if (firstNonCustom) tulleColLeft.insertBefore(el, firstNonCustom);
+          else tulleColLeft.appendChild(el);
+          if (item.kind === 'lamp' && item.active) appEl.classList.add('warm-lamp-on');
+        });
+      }
+
+      function animateButtonBirth(item, realEl) {
+        realEl.style.opacity = '0';
+        triggerTulleHUD();
+        positionTulleHUD();
+
+        requestAnimationFrame(() => {
+          const plusRect = tullePlusBtn.getBoundingClientRect();
+          const destRect = realEl.getBoundingClientRect();
+          const sx = plusRect.left + plusRect.width * 0.5 - 15;
+          const sy = plusRect.top + plusRect.height * 0.5 - 15;
+          const dx = destRect.left + destRect.width * 0.5 - 15;
+          const dy = destRect.top + destRect.height * 0.5 - 15;
+
+          const flyer = document.createElement('div');
+          flyer.className = 'ice-btn tulle-custom-btn active tulle-birth-flyer';
+          flyer.innerHTML = item.icon || ICON_LIBRARY.spark;
+          document.body.appendChild(flyer);
+
+          // Контрольная точка дуги: выпрыгивает из «+» чуть ВЛЕВО во второй ряд и улетает ВВЕРХ на своё место!
+          const cx = Math.min(sx, dx) - 34;
+          const cy = (sy + dy) * 0.52;
+          const startAt = performance.now();
+          const dur = 580;
+
+          if (typeof spawnMagicSparks === 'function') {
+            spawnMagicSparks(sx + 15, sy + 15, 10, 2.2);
+          }
+
+          const step = (now) => {
+            const raw = Math.min(1, (now - startAt) / dur);
+            // Мягкая пружинная кривая полёта
+            const t = 1 - Math.pow(1 - raw, 3);
+            const omt = 1 - t;
+            const x = omt * omt * sx + 2 * omt * t * cx + t * t * dx;
+            const y = omt * omt * sy + 2 * omt * t * cy + t * t * dy;
+            const sc = raw < 0.35 ? (0.45 + (raw / 0.35) * 0.72) : (1.17 - ((raw - 0.35) / 0.65) * 0.17);
+            flyer.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+
+            if (raw > 0.12 && raw < 0.85 && Math.random() < 0.32 && typeof spawnMagicSparks === 'function') {
+              spawnMagicSparks(x + 15, y + 15, 1, 0.9);
+            }
+
+            if (raw < 1) {
+              requestAnimationFrame(step);
+            } else {
+              flyer.remove();
+              realEl.style.opacity = '1';
+              realEl.animate(
+                [{ transform: 'scale(1.22)' }, { transform: 'scale(1)' }],
+                { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+              );
+              if (typeof spawnMagicSparks === 'function') {
+                spawnMagicSparks(dx + 15, dy + 15, 9, 1.9);
+              }
+            }
+          };
+          requestAnimationFrame(step);
+        });
+      }
+
+      function arm() {
+        armed = true;
+        tullePlusBtn.classList.add('fusion-armed');
+        CutoffBeam.startPlusBeam();
+        triggerTulleHUD();
+      }
+
+      function disarm() {
+        if (!armed) return;
+        armed = false;
+        tullePlusBtn.classList.remove('fusion-armed', 'fusion-target-glow');
+        extraBtn.classList.remove('fusion-target-glow');
+        CutoffBeam.stopPlusBeam();
+      }
+
+      function openCreatePopup() {
+        armed = false;
+        tullePlusBtn.classList.remove('fusion-armed', 'fusion-target-glow');
+        extraBtn.classList.remove('fusion-target-glow');
+        CutoffBeam.absorbPlusBeam();
+        if (typeof closeMagicCustomPopup === 'function') closeMagicCustomPopup();
+        if (typeof closeMagicDrawer === 'function') closeMagicDrawer();
+        popupOpen = true;
+        cbTextarea.value = '';
+        cbStatus.textContent = '';
+        createBtnPopup.classList.add('visible');
+        triggerTulleHUD();
+        setTimeout(() => { try { cbTextarea.focus(); } catch (_) {} }, 160);
+      }
+
+      function closeCreatePopup() {
+        popupOpen = false;
+        createBtnPopup.classList.remove('visible');
+      }
+
+      async function createFromPrompt() {
+        const text = (cbTextarea.value || '').trim();
+        if (!text) {
+          cbStatus.textContent = 'Напиши идею или выбери пресет выше ✨';
+          return;
+        }
+        cbCreateBtn.classList.add('loading');
+        tgHaptic('medium');
+        try {
+          const spec = classifyIdeaOffline(text);
+          const item = {
+            id: 'cb_' + Date.now().toString(36),
+            kind: spec.kind,
+            label: spec.label,
+            icon: spec.icon,
+            active: false,
+            count: 0,
+            noteText: ''
+          };
+          customButtons.unshift(item);
+          if (customButtons.length > 6) customButtons.pop();
+          saveButtons();
+          closeCreatePopup();
+
+          // Вставляем новой первой кнопкой сверху во 2-м ряду (левый ряд на тюли)
+          const btnEl = buildCustomButtonEl(item);
+          tulleColLeft.insertBefore(btnEl, tulleColLeft.firstChild);
+          animateButtonBirth(item, btnEl);
+        } finally {
+          cbCreateBtn.classList.remove('loading');
+        }
+      }
+
+      // Жест перетаскивания «+» к Волшебной палочке (или просто тап по «+» -> туманный луч-подсказка)
+      const plusDrag = { active: false, pid: null, sx: 0, sy: 0, dragging: false };
+      tullePlusBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        try { tullePlusBtn.setPointerCapture(e.pointerId); } catch (_) {}
+        plusDrag.active = true;
+        plusDrag.pid = e.pointerId;
+        plusDrag.sx = e.clientX;
+        plusDrag.sy = e.clientY;
+        plusDrag.dragging = false;
+      });
+
+      tullePlusBtn.addEventListener('pointermove', (e) => {
+        if (!plusDrag.active || e.pointerId !== plusDrag.pid) return;
+        e.stopPropagation();
+        const dx = e.clientX - plusDrag.sx;
+        const dy = e.clientY - plusDrag.sy;
+        if (!plusDrag.dragging) {
+          if (Math.hypot(dx, dy) < 10) return;
+          plusDrag.dragging = true;
+          tullePlusBtn.classList.add('fusion-dragging');
+          if (!armed) arm();
+        }
+        const tScale = parseFloat(tullePanel.style.getPropertyValue('--tulle-scale')) || 1;
+        tullePlusBtn.style.transform = `translate3d(${(dx / tScale).toFixed(1)}px, ${(dy / tScale).toFixed(1)}px, 0)`;
+
+        const pr = tullePlusBtn.getBoundingClientRect();
+        const wr = extraBtn.getBoundingClientRect();
+        const dWand = Math.hypot((pr.left + pr.width * 0.5) - (wr.left + wr.width * 0.5), (pr.top + pr.height * 0.5) - (wr.top + wr.height * 0.5));
+        extraBtn.classList.toggle('fusion-target-glow', dWand < 64);
+      });
+
+      const endPlusDrag = (e, isCancel = false) => {
+        if (!plusDrag.active || e.pointerId !== plusDrag.pid) return;
+        e.stopPropagation();
+        try { tullePlusBtn.releasePointerCapture(e.pointerId); } catch (_) {}
+        const wasDragging = plusDrag.dragging;
+        plusDrag.active = false;
+        plusDrag.pid = null;
+        plusDrag.dragging = false;
+
+        let fused = false;
+        if (wasDragging && !isCancel) {
+          const pr = tullePlusBtn.getBoundingClientRect();
+          const wr = extraBtn.getBoundingClientRect();
+          const dWand = Math.hypot((pr.left + pr.width * 0.5) - (wr.left + wr.width * 0.5), (pr.top + pr.height * 0.5) - (wr.top + wr.height * 0.5));
+          if (dWand < 68) {
+            fused = true;
+            tgHaptic('medium');
+            if (typeof spawnMagicSparks === 'function') {
+              spawnMagicSparks(wr.left + wr.width * 0.5, wr.top + wr.height * 0.5, 16, 3.1);
+            }
+          }
+        }
+
+        tullePlusBtn.classList.remove('fusion-dragging');
+        tullePlusBtn.style.transform = '';
+        extraBtn.classList.remove('fusion-target-glow');
+
+        if (fused) {
+          openCreatePopup();
+        } else if (!wasDragging && !isCancel) {
+          tgHaptic('selection');
+          if (armed) disarm();
+          else arm();
+        }
+      };
+      tullePlusBtn.addEventListener('pointerup', (e) => endPlusDrag(e, false));
+      tullePlusBtn.addEventListener('pointercancel', (e) => endPlusDrag(e, true));
+
+      cbCloseBtn.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); closeCreatePopup(); };
+      cbCreateBtn.onclick = (e) => { e.stopPropagation(); createFromPrompt(); };
+      cbTextarea.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          createFromPrompt();
+        }
+      });
+      cbPresets.querySelectorAll('.cb-preset-chip').forEach((chip) => {
+        chip.onclick = (e) => {
+          e.stopPropagation();
+          tgHaptic('selection');
+          cbTextarea.value = chip.dataset.idea || chip.textContent;
+          cbTextarea.focus();
+        };
+      });
+
+      loadButtons();
+      renderStoredButtons();
+
+      return {
+        arm,
+        disarm,
+        openCreatePopup,
+        closeCreatePopup,
+        isArmed: () => armed,
+        isPopupOpen: () => popupOpen
+      };
+    })();
 
     const gesture = {
       active: false,
@@ -11065,6 +11809,10 @@
       closeMagicDrawer();
       closeMagicCustomPopup();
       closeMagicHub();
+      if (typeof PlusFusion !== 'undefined') {
+        PlusFusion.disarm();
+        PlusFusion.closeCreatePopup();
+      }
       hideHeatmapLens();
       recentBuffer = [];
       missStreak = 0;
@@ -11607,6 +12355,7 @@
       axisRatio: 1.45,
       guard: (e) => {
         if (!tullePanel.classList.contains('visible')) return false;
+        if (e.target.closest('#tullePlusBtn')) return false;
         if (e.target.closest('#ambientDrawer') && state.ambientDrawerOpen) return false;
         if (e.target.closest('#timerMenu') && state.timerMenuOpen) return false;
         if (e.target.closest('#voiceDock') && state.voiceDockOpen) return false;
@@ -12578,10 +13327,22 @@
 
       if (nearHome) {
         clearMagicHoverOutline();
+        tullePlusBtn.classList.remove('fusion-target-glow');
         showMagicPill('Отмена');
       } else {
         const cx = hr.left + hr.width * 0.5 + nx;
         const cy = hr.top + hr.height * 0.5 + ny;
+
+        // Проверка наведения Волшебной палочки на кнопку «+» на тюли (обратное слияние: палочка → «+»)
+        const plusRect = tullePanel.classList.contains('visible') ? tullePlusBtn.getBoundingClientRect() : null;
+        const overPlus = Boolean(plusRect && plusRect.width > 0 && Math.hypot(cx - (plusRect.left + plusRect.width * 0.5), cy - (plusRect.top + plusRect.height * 0.5)) < 48);
+        tullePlusBtn.classList.toggle('fusion-target-glow', overPlus);
+        if (overPlus) {
+          clearMagicHoverOutline();
+          showMagicPill('✨ Совместить с «+» → новая кнопка');
+          return;
+        }
+
         const layers = detectMagicLayersAt(cx, cy);
         const top = layers[0];
         if (wandState.hoveredEl !== (top.highlightable ? top.el : null)) {
@@ -12630,6 +13391,18 @@
 
         const dropCx = hr.left + hr.width * 0.5 + dropOffsetX;
         const dropCy = hr.top + hr.height * 0.5 + dropOffsetY;
+
+        // Если палочку перенесли прямо на «+» на тюли -> слияние и создание новой кнопки!
+        tullePlusBtn.classList.remove('fusion-target-glow');
+        const plusRect = tullePanel.classList.contains('visible') ? tullePlusBtn.getBoundingClientRect() : null;
+        if (plusRect && plusRect.width > 0 && Math.hypot(dropCx - (plusRect.left + plusRect.width * 0.5), dropCy - (plusRect.top + plusRect.height * 0.5)) < 54) {
+          spawnMagicSparks(plusRect.left + plusRect.width * 0.5, plusRect.top + plusRect.height * 0.5, 16, 3.1);
+          tgHaptic('medium');
+          animateBallLightningReturn(dropOffsetX, dropOffsetY, hr);
+          if (typeof PlusFusion !== 'undefined') PlusFusion.openCreatePopup();
+          return;
+        }
+
         const layers = detectMagicLayersAt(dropCx, dropCy);
 
         // 1. Вспышка искр в точке установки фантома
@@ -12720,14 +13493,16 @@
     micBtn.addEventListener('pointerup', endMicHold);
     micBtn.addEventListener('pointercancel', endMicHold);
 
-    window.addEventListener('resize', () => {
+    const onViewportResize = () => {
       measureCharPositions();
       applyCurtains(false);
       resizeHeatmapCanvases();
       resizeMagicFxCanvas();
       CutoffBeam.resize();
       positionCutoffBtn();
-    });
+    };
+    window.addEventListener('resize', onViewportResize);
+    window.addEventListener('orientationchange', () => setTimeout(onViewportResize, 120));
 
     initTelegramMiniApp();
     renderPoem();
