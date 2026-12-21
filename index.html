@@ -667,12 +667,12 @@
       pointer-events: none;
     }
 
-    /* Кнопка отсечки голоса (микро-микрофон) по тюли: строго на одном уровне по вертикали с кнопкой Play */
+    /* Кнопка отсечки голоса (микро-микрофон) по тюли: всегда чуть выше основного микрофона, не наезжает ни на какие кнопки */
     .tulle-cutoff-float {
       position: fixed;
       top: 50%;
       left: 0;
-      z-index: 26;
+      z-index: 41;
       opacity: 0;
       pointer-events: none;
       transform: scale(0.72);
@@ -686,13 +686,13 @@
       transform: scale(1);
     }
 
-    /* Тонкий живой туманный луч с микроискрами между кнопкой Play и кнопкой отсечки на кромке тюли */
+    /* Тонкий живой туманный луч между кнопкой Play (снизу слева) и кнопкой отсечки на кромке тюли */
     .cutoff-beam-canvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
-      z-index: 24;
+      z-index: 38;
       pointer-events: none;
     }
 
@@ -1136,11 +1136,10 @@
       gap: 2px;
     }
 
-    /* Статичные чистые кнопки под капсулой блюра: А…, переворот строф, «+» и Play с левым хлястиком голосов */
+    /* Статичные чистые кнопки под капсулой блюра: А…, переворот строф и «+» */
     .tulle-mask-unit,
     .tulle-reverse-unit,
-    .tulle-plus-unit,
-    .play-btn-wrap {
+    .tulle-plus-unit {
       position: relative;
       width: 30px;
       height: 30px;
@@ -1151,118 +1150,19 @@
     }
 
     .tulle-reverse-unit,
-    .tulle-plus-unit,
-    .play-btn-wrap {
+    .tulle-plus-unit {
       margin-top: 10px;
     }
 
     .mask-main-btn,
     .reverse-main-btn,
-    .tulle-plus-btn,
-    .tulle-play-btn {
+    .tulle-plus-btn {
       position: relative;
       z-index: 3;
       width: 30px;
       height: 30px;
       flex-shrink: 0;
       touch-action: manipulation;
-    }
-
-    .tulle-play-btn {
-      touch-action: none;
-    }
-
-    .tulle-play-btn.waiting {
-      box-shadow: 0 0 14px rgba(245, 196, 56, 0.72), inset 0 1px 3px rgba(255, 248, 210, 0.2);
-      animation: waitPulse 1.4s infinite ease-in-out;
-    }
-
-    .tulle-play-btn.loading #echoIcon {
-      animation: spinPulse 1s infinite linear;
-    }
-
-    /* Хлястик и выдвижная капсула голосов у кнопки Play на тюли — 1-в-1 как у кнопки музыки */
-    .voice-peek-tab {
-      position: absolute;
-      right: 15px;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 1;
-      width: 27px;
-      height: 20px;
-      padding: 0 15px 0 1px;
-      border-radius: 10px 0 0 10px;
-      border: 1px solid rgba(215, 232, 255, 0.05);
-      border-right: none;
-      background: linear-gradient(90deg, rgba(210, 230, 255, 0.09) 0%, rgba(185, 210, 242, 0.05) 55%, rgba(185, 210, 242, 0.02) 100%);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      -webkit-mask-image: radial-gradient(circle at 100% 50%, transparent 14.5px, #000 15.2px);
-      mask-image: radial-gradient(circle at 100% 50%, transparent 14.5px, #000 15.2px);
-      color: rgba(215, 232, 252, 0.30);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      touch-action: none;
-      box-shadow: inset 1px 1px 3px rgba(235, 246, 255, 0.08), inset 0 -1px 4px rgba(0, 0, 0, 0.18);
-      opacity: 0.94;
-      transition: opacity 0.22s ease 0.16s, background 0.16s ease, color 0.16s ease;
-    }
-
-    .voice-peek-tab:active {
-      background: rgba(225, 240, 255, 0.16);
-      color: #ffffff;
-    }
-
-    .play-btn-wrap.dock-open .voice-peek-tab {
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.1s ease 0s;
-    }
-
-    .play-btn-wrap.dock-open .tulle-play-btn {
-      border-color: transparent;
-      box-shadow: inset 0 1px 3px rgba(235, 246, 255, 0.10);
-    }
-
-    .voice-dock-left {
-      position: absolute;
-      right: 0;
-      top: 0;
-      z-index: 2;
-      height: 30px;
-      width: 30px;
-      padding: 0 36px 0 5px;
-      border-radius: 9999px;
-      border: 1px solid rgba(215, 232, 255, 0.06);
-      background: linear-gradient(160deg, rgba(215, 235, 255, 0.11) 0%, rgba(170, 200, 236, 0.05) 60%, rgba(130, 160, 205, 0.015) 100%);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      box-shadow: inset 0 1px 4px rgba(235, 246, 255, 0.13), inset 0 -2px 6px rgba(0, 0, 0, 0.24), 0 6px 18px rgba(0, 0, 0, 0.20);
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 6px;
-      overflow: hidden;
-      opacity: 0;
-      pointer-events: none;
-      touch-action: none;
-      transform: translateX(4px);
-      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .voice-dock-left.open {
-      width: 156px;
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateX(0);
-    }
-
-    .voice-dock-left .voice-gem {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
     }
 
     .ice-btn {
@@ -1499,12 +1399,12 @@
       100% { transform: scale(1.36); opacity: 0; }
     }
 
-    /* Единый холодный стеклянный стиль кнопки Творческой студии (44x44, снизу слева) + выдвижная капсула вверх */
+    /* Единый холодный стеклянный стиль кнопки Творческой студии (44x44, сверху слева) + выдвижная капсула вниз */
     .studio-controls {
       position: fixed;
-      bottom: max(28px, var(--safe-bottom));
+      top: calc(24px + var(--safe-top));
       left: 16px;
-      z-index: 54;
+      z-index: 50;
       width: 44px;
       height: 44px;
     }
@@ -1556,27 +1456,27 @@
 
     .studio-peek-tab {
       position: absolute;
-      bottom: 22px;
+      top: 22px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 1;
       width: 28px;
       height: 39px;
-      padding: 3px 0 22px 0;
-      border-radius: 14px 14px 0 0;
+      padding: 22px 0 3px 0;
+      border-radius: 0 0 14px 14px;
       border: none;
-      background: linear-gradient(0deg, rgba(185, 210, 242, 0.03) 0%, rgba(185, 210, 242, 0.07) 58%, rgba(210, 230, 255, 0.12) 100%);
+      background: linear-gradient(180deg, rgba(185, 210, 242, 0.03) 0%, rgba(185, 210, 242, 0.07) 58%, rgba(210, 230, 255, 0.12) 100%);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      -webkit-mask-image: radial-gradient(circle at 50% 100%, transparent 21.5px, #000 22.3px);
-      mask-image: radial-gradient(circle at 50% 100%, transparent 21.5px, #000 22.3px);
+      -webkit-mask-image: radial-gradient(circle at 50% 0%, transparent 21.5px, #000 22.3px);
+      mask-image: radial-gradient(circle at 50% 0%, transparent 21.5px, #000 22.3px);
       color: rgba(215, 232, 252, 0.30);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       touch-action: none;
-      box-shadow: inset 0 1px 3px rgba(235, 246, 255, 0.08);
+      box-shadow: inset 0 -1px 3px rgba(235, 246, 255, 0.08);
       opacity: 0.94;
       transition: opacity 0.22s ease 0.16s, background 0.16s ease, color 0.16s ease;
     }
@@ -1593,14 +1493,14 @@
       transition: opacity 0.1s ease 0s;
     }
 
-    .studio-drawer-up {
+    .studio-drawer-down {
       position: absolute;
-      bottom: 0;
+      top: 0;
       left: 50%;
       z-index: 2;
       width: 44px;
       height: 44px;
-      padding: 8px 0 54px;
+      padding: 54px 0 8px;
       border-radius: 9999px;
       background: var(--ice-bg);
       backdrop-filter: blur(12px);
@@ -1620,7 +1520,7 @@
       transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
     }
 
-    .studio-controls.drawer-open .studio-drawer-up {
+    .studio-controls.drawer-open .studio-drawer-down {
       height: 196px;
       opacity: 1;
       pointer-events: auto;
@@ -2248,7 +2148,7 @@
       left: 0;
       right: 0;
       z-index: 50;
-      padding: 12px 16px max(16px, var(--safe-bottom)) 70px;
+      padding: 12px 16px max(16px, var(--safe-bottom));
       background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.65), transparent);
     }
 
@@ -2308,15 +2208,105 @@
       right: 7px;
     }
 
-    /* Сброс прогресса рядом с нижней левой кнопкой Студии */
+    /* Bottom-left Play & Reset */
     .play-controls {
       position: fixed;
-      left: 70px;
+      left: 16px;
       bottom: max(28px, var(--safe-bottom));
       z-index: 40;
       display: flex;
       align-items: center;
       gap: 10px;
+    }
+
+    .play-btn-wrap {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .voice-peek-tab {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1;
+      width: 28px;
+      height: 39px;
+      padding: 3px 0 22px 0;
+      border-radius: 14px 14px 0 0;
+      border: none;
+      background: linear-gradient(0deg, rgba(185, 210, 242, 0.03) 0%, rgba(185, 210, 242, 0.07) 58%, rgba(210, 230, 255, 0.12) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      -webkit-mask-image: radial-gradient(circle at 50% 100%, transparent 21.5px, #000 22.3px);
+      mask-image: radial-gradient(circle at 50% 100%, transparent 21.5px, #000 22.3px);
+      color: rgba(215, 232, 252, 0.30);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: inset 0 1px 3px rgba(235, 246, 255, 0.08);
+      opacity: 0.94;
+      transition: opacity 0.22s ease 0.16s, background 0.16s ease, color 0.16s ease;
+    }
+
+    .voice-peek-tab:active {
+      background: rgba(225, 240, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .play-btn-wrap.dock-open .voice-peek-tab {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.1s ease 0s;
+    }
+
+    .voice-dock-up {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      padding: 8px 0 54px;
+      border-radius: 9999px;
+      background: var(--ice-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      overflow: hidden;
+      box-shadow: var(--ice-shadow);
+      transform: translateX(-50%);
+      opacity: 0;
+      pointer-events: none;
+      touch-action: none;
+      z-index: 2;
+      transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    .voice-dock-up.open {
+      height: 204px;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .voice-dock-up .voice-gem {
+      flex-shrink: 0;
+    }
+
+    #echoBtn {
+      position: relative;
+      z-index: 3;
+      touch-action: none;
     }
 
     /* Bottom-right Magic Wand & Customization button + left peek tab + free screen drag */
@@ -3816,28 +3806,6 @@
             </svg>
           </button>
         </div>
-
-        <div class="play-btn-wrap" id="playBtnWrap">
-          <button class="voice-peek-tab" id="voicePeekTab" aria-label="Выбрать голос">
-            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
-          </button>
-
-          <div class="voice-dock-left" id="voiceDock">
-            <button class="ambient-close-btn" id="voiceCloseBtn" aria-label="Свернуть голоса">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"/>
-              </svg>
-            </button>
-          </div>
-
-          <button class="ice-btn tulle-play-btn" id="echoBtn" aria-label="Play">
-            <svg id="echoIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="6 4 20 12 6 20 6 4"/>
-            </svg>
-          </button>
-        </div>
       </div>
 
       <div class="curtain-layer" id="curtainLayer">
@@ -3900,16 +3868,11 @@
     <div class="studio-controls" id="studioControls" data-ui="1">
       <button class="studio-peek-tab" id="studioPeekTab" aria-label="Быстрые инструменты студии">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="18 15 12 9 6 15"/>
+          <polyline points="6 9 12 15 18 9"/>
         </svg>
       </button>
 
-      <div class="studio-drawer-up" id="studioDrawer">
-        <button class="capsule-close-vert" id="studioCloseBtn" aria-label="Свернуть панель студии">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"/>
-          </svg>
-        </button>
+      <div class="studio-drawer-down" id="studioDrawer">
         <button class="studio-slot-btn" data-slot="1" aria-label="Инструмент 1" title="Инструмент 1">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 7V4h16v3"/>
@@ -3927,6 +3890,11 @@
         <button class="studio-slot-btn" data-slot="3" aria-label="Инструмент 3" title="Инструмент 3">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
+          </svg>
+        </button>
+        <button class="capsule-close-vert" id="studioCloseBtn" aria-label="Свернуть панель студии">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"/>
           </svg>
         </button>
       </div>
@@ -4158,6 +4126,26 @@
     </div>
 
     <div class="play-controls" id="playControls" data-ui="1">
+      <div class="play-btn-wrap" id="playBtnWrap">
+        <button class="voice-peek-tab" id="voicePeekTab" aria-label="Выбрать голос">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"/>
+          </svg>
+        </button>
+        <div class="voice-dock-up" id="voiceDock">
+          <button class="capsule-close-vert" id="voiceCloseBtn" aria-label="Свернуть голоса">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+        </div>
+        <button class="round-icon-btn" id="echoBtn" aria-label="Play">
+          <svg id="echoIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="6 4 20 12 6 20 6 4"/>
+          </svg>
+        </button>
+      </div>
+
       <button class="round-icon-btn reset-btn" id="resetBtn" aria-label="Reset">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
@@ -6067,17 +6055,8 @@
 
     function openVoiceDock() {
       state.voiceDockOpen = true;
-      if (state.ambientDrawerOpen) {
-        state.ambientDrawerOpen = false;
-        tulleSoundUnit.classList.remove('drawer-open');
-      }
-      if (state.timerMenuOpen) {
-        state.timerMenuOpen = false;
-        tulleTimerUnit.classList.remove('menu-open');
-      }
       voiceDock.classList.add('open');
       playBtnWrap.classList.add('dock-open');
-      if (typeof triggerTulleHUD === 'function') triggerTulleHUD();
     }
 
     function closeVoiceDock() {
@@ -6807,32 +6786,33 @@
     profileBtn.addEventListener('pointerup', (e) => endProfileHold(e, false));
     profileBtn.addEventListener('pointercancel', (e) => endProfileHold(e, true));
 
-    /* Позиционирование кнопки отсечки голоса (микро-микрофон) на кромке тюли строго на одном уровне с кнопкой Play */
+    /* Позиционирование кнопки отсечки голоса (микро-микрофон) на кромке тюли чуть выше основного микрофона (безопасно на любых экранах) */
     function getPlayBeamCoords() {
       const w = appEl.clientWidth || window.innerWidth || 390;
       const h = window.innerHeight || 800;
       const tx = (1 - state.tulleRatio) * w;
       const btnW = 30;
-      const cutoffLeft = Math.max(18, Math.min(w - 92, tx - btnW * 0.5));
+      // Горизонтально — строго на кромке тюли с аккуратным отступом от самых краёв экрана
+      const cutoffLeft = Math.max(16, Math.min(w - btnW - 18, tx - btnW * 0.5));
       const cutoffX = cutoffLeft + btnW * 0.5;
 
+      // Вертикально — гарантированно на 14px ВЫШЕ верхнего края кнопки основного микрофона (никогда не наезжает ни на микрофон, ни на Play/Палочку)
+      const micRect = micBtn.getBoundingClientRect();
+      const safeMicTop = (micRect && micRect.height > 0) ? micRect.top : (h - 78);
+      const cutoffTop = Math.max(84, Math.round(safeMicTop - btnW - 14));
+      const cutoffY = cutoffTop + btnW * 0.5;
+
+      // Координаты центра кнопки Play (левый нижний угол)
       const echoRect = echoBtn.getBoundingClientRect();
-      const y = (echoRect && echoRect.height > 0)
-        ? (echoRect.top + echoRect.height * 0.5)
-        : (h * 0.5 + 190);
+      const playX = (echoRect && echoRect.width > 0) ? (echoRect.left + echoRect.width * 0.5) : 38;
+      const playY = (echoRect && echoRect.height > 0) ? (echoRect.top + echoRect.height * 0.5) : (h - 50);
 
-      // Стабильная координата X центра кнопки Play на тюли (не прыгает, даже когда панель тюли спряталась)
-      const panelLeft = parseFloat(tullePanel.style.left);
-      const playX = Number.isFinite(panelLeft)
-        ? (panelLeft + 17)
-        : (echoRect && echoRect.width > 0 ? echoRect.left + echoRect.width * 0.5 : w - 27);
-
-      return { w, h, tx, cutoffLeft, cutoffX, playX, y };
+      return { w, h, tx, cutoffLeft, cutoffTop, cutoffX, cutoffY, playX, playY };
     }
 
     function positionCutoffBtn() {
       const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
-      const { w, tx, cutoffLeft, y } = getPlayBeamCoords();
+      const { w, cutoffLeft, cutoffTop } = getPlayBeamCoords();
       const cx = (1 - state.curtainRatio) * w;
       const btnW = 30;
       const coveredByCurtain = cutoffLeft + btnW * 0.65 > cx;
@@ -6840,7 +6820,7 @@
       const show = isPlayActive && !state.menuOpen && !coveredByCurtain && state.tulleRatio > 0.12 && beamRevealed;
 
       tulleCutoffBtn.style.left = `${Math.round(cutoffLeft)}px`;
-      tulleCutoffBtn.style.top = `${Math.round(y - btnW * 0.5)}px`;
+      tulleCutoffBtn.style.top = `${Math.round(cutoffTop)}px`;
       tulleCutoffBtn.classList.toggle('visible', show);
     }
 
@@ -6876,15 +6856,18 @@
 
           const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
           const coords = getPlayBeamCoords();
-          const xPlay = coords.playX;
-          const xCut = coords.cutoffX;
-          const y = coords.y;
-          const span = xPlay - xCut;
+          const x0 = coords.playX;
+          const y0 = coords.playY;
+          const x1 = coords.cutoffX;
+          const y1 = coords.cutoffY;
+          const dx = x1 - x0;
+          const dy = y1 - y0;
+          const totalLen = Math.hypot(dx, dy);
           const cx = (1 - state.curtainRatio) * coords.w;
-          const visibleGeom = !state.menuOpen && state.tulleRatio > 0.12 && (coords.cutoffLeft + 20 <= cx) && span > 22;
+          const visibleGeom = !state.menuOpen && state.tulleRatio > 0.12 && (coords.cutoffLeft + 20 <= cx) && totalLen > 24;
 
-          let headU = 1; // 0 = Play, 1 = cutoff button
-          let tailU = 0; // 0 = Play, 1 = cutoff button
+          let headU = 1; // 0 = Play, 1 = кнопка отсечки
+          let tailU = 0; // 0 = Play, 1 = кнопка отсечки
           let masterAlpha = 1;
 
           if (phase === 'extending') {
@@ -6929,18 +6912,26 @@
           }
 
           if (phase !== 'idle' && visibleGeom && masterAlpha > 0.01) {
-            const drawX0 = xPlay - (xPlay - xCut) * tailU; // правый край луча (у Play)
-            const drawX1 = xPlay - (xPlay - xCut) * headU; // левый край луча (к кромке тюли)
-            const segLen = drawX0 - drawX1;
+            const drawX0 = x0 + dx * tailU;
+            const drawY0 = y0 + dy * tailU;
+            const drawX1 = x0 + dx * headU;
+            const drawY1 = y0 + dy * headU;
+            const sdx = drawX1 - drawX0;
+            const sdy = drawY1 - drawY0;
+            const segLen = Math.hypot(sdx, sdy);
 
             if (segLen > 3) {
-              const segSteps = Math.max(12, Math.min(36, Math.round(segLen / 8)));
+              const ux = sdx / segLen;
+              const uy = sdy / segLen;
+              const nx = -uy;
+              const ny = ux;
+              const segSteps = Math.max(12, Math.min(40, Math.round(segLen / 8)));
               const breath = 0.86 + 0.14 * Math.sin(now * 0.0024);
               const a = masterAlpha * breath;
 
-              // Многослойный плавно текущий туманный луч (3 встречные полупрозрачные фазы — живой туман без шариков)
+              // Многослойный плавно текущий туманный луч вдоль прямой Play → кнопка отсечки под любым углом
               const drawMistRibbon = (widthPx, alphaScale, ampPx, freq1, spd1, warm) => {
-                const grad = ctx.createLinearGradient(drawX0, y, drawX1, y);
+                const grad = ctx.createLinearGradient(drawX0, drawY0, drawX1, drawY1);
                 const c = warm ? '252, 238, 186' : '212, 234, 255';
                 grad.addColorStop(0, `rgba(${c}, 0)`);
                 grad.addColorStop(0.14, `rgba(${c}, ${(alphaScale * a).toFixed(3)})`);
@@ -6955,11 +6946,12 @@
                 ctx.beginPath();
                 for (let i = 0; i <= segSteps; i++) {
                   const f = i / segSteps;
-                  const px = drawX0 - segLen * f;
                   const env = Math.sin(f * Math.PI);
-                  const dy = Math.sin(f * freq1 + now * spd1) * ampPx * env;
-                  if (i === 0) ctx.moveTo(px, y + dy);
-                  else ctx.lineTo(px, y + dy);
+                  const wave = Math.sin(f * freq1 + now * spd1) * ampPx * env;
+                  const px = drawX0 + sdx * f + nx * wave;
+                  const py = drawY0 + sdy * f + ny * wave;
+                  if (i === 0) ctx.moveTo(px, py);
+                  else ctx.lineTo(px, py);
                 }
                 ctx.stroke();
                 ctx.restore();
@@ -6972,12 +6964,13 @@
               // Мягкий светящийся кончик летящего луча во время вылета / втягивания
               if (phase === 'extending' || phase === 'absorbing') {
                 const tipX = phase === 'extending' ? drawX1 : drawX0;
-                const tipGrad = ctx.createRadialGradient(tipX, y, 0, tipX, y, 9);
+                const tipY = phase === 'extending' ? drawY1 : drawY0;
+                const tipGrad = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 9);
                 tipGrad.addColorStop(0, `rgba(255, 248, 218, ${(0.55 * masterAlpha).toFixed(3)})`);
                 tipGrad.addColorStop(0.5, `rgba(205, 232, 255, ${(0.22 * masterAlpha).toFixed(3)})`);
                 tipGrad.addColorStop(1, 'rgba(205, 232, 255, 0)');
                 ctx.beginPath();
-                ctx.arc(tipX, y, 9, 0, Math.PI * 2);
+                ctx.arc(tipX, tipY, 9, 0, Math.PI * 2);
                 ctx.fillStyle = tipGrad;
                 ctx.fill();
               }
@@ -7064,9 +7057,6 @@
           state.timerMenuOpen = false;
           tulleTimerUnit.classList.remove('menu-open');
         }
-        if (state.voiceDockOpen) {
-          closeVoiceDock();
-        }
         clearTimeout(tulleHideTimer);
         return false;
       }
@@ -7090,9 +7080,6 @@
         state.timerMenuOpen = false;
         tulleTimerUnit.classList.remove('menu-open');
       }
-      if (state.voiceDockOpen) {
-        closeVoiceDock();
-      }
     }
 
     function hideCurtainHUD() {
@@ -7104,7 +7091,7 @@
       if (!positionTulleHUD()) return;
       tullePanel.classList.add('visible');
       clearTimeout(tulleHideTimer);
-      const delay = (state.ambientDrawerOpen || state.timerMenuOpen || state.voiceDockOpen) ? 7000 : 4000;
+      const delay = (state.ambientDrawerOpen || state.timerMenuOpen) ? 7000 : 4000;
       tulleHideTimer = setTimeout(() => {
         hideTulleHUD();
       }, delay);
@@ -11530,39 +11517,39 @@
       }, true);
     }
 
-    // 1. Капсула голосов (Play на тюли): влево за хлястик или толчок кнопки Play влево -> открыть без озвучки, вправо по капсуле -> свернуть
+    // 1. Нижняя левая капсула голосов (Play): вверх за хлястик или толчок кнопки Play вверх -> открыть без озвучки, вниз по капсуле -> убрать
     attachDirectionalSwipe(voicePeekTab, {
-      dir: 'left',
+      dir: 'up',
       threshold: 14,
       onSwipe: () => openVoiceDock()
     });
     attachDirectionalSwipe(echoBtn, {
-      dir: 'left',
+      dir: 'up',
       threshold: 16,
       guard: () => !state.voiceDockOpen,
       onSwipe: () => openVoiceDock()
     });
     attachDirectionalSwipe(voiceDock, {
-      dir: 'right',
-      threshold: 20,
+      dir: 'down',
+      threshold: 22,
       guard: () => state.voiceDockOpen,
       onSwipe: () => closeVoiceDock()
     });
 
-    // 2. Нижняя левая капсула Творческой студии: вверх за хлястик или толчок кнопки-пера вверх -> открыть без входа в студию, вниз по капсуле -> убрать
+    // 2. Верхняя левая капсула Творческой студии: вниз за хлястик или толчок кнопки-пера вниз -> открыть без входа в студию, вверх по капсуле -> убрать
     attachDirectionalSwipe(studioPeekTab, {
-      dir: 'up',
+      dir: 'down',
       threshold: 14,
       onSwipe: () => openStudioDrawer()
     });
     attachDirectionalSwipe(menuBtn, {
-      dir: 'up',
+      dir: 'down',
       threshold: 16,
       guard: () => !state.menuOpen && !state.studioDrawerOpen,
       onSwipe: () => openStudioDrawer()
     });
     attachDirectionalSwipe(studioDrawer, {
-      dir: 'down',
+      dir: 'up',
       threshold: 22,
       guard: () => state.studioDrawerOpen,
       onSwipe: () => closeStudioDrawer()
