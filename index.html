@@ -126,6 +126,56 @@
       pointer-events: none;
     }
 
+    /* Тонкие еле заметные точки по левому краю (ровно по центру между краем и началом текста, без смещения offsetParent слов) */
+    .line-dot-anchor {
+      display: inline-block;
+      position: relative;
+      width: 0;
+      height: 0;
+      overflow: visible;
+      vertical-align: baseline;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .line-dot-btn {
+      position: absolute;
+      left: -13px;
+      top: -0.34em;
+      transform: translate(-50%, -50%);
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .line-dot-core {
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 50%;
+      background: rgba(218, 234, 255, 0.24);
+      box-shadow: 0 0 4px rgba(195, 222, 255, 0.12);
+      pointer-events: none;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .line-dot-btn:active .line-dot-core {
+      transform: scale(1.65);
+      background: rgba(252, 240, 185, 0.72);
+    }
+
+    .line-dot-btn.active .line-dot-core {
+      transform: scale(1.5);
+      background: rgba(252, 236, 158, 0.88);
+      box-shadow: 0 0 8px rgba(248, 214, 102, 0.62);
+    }
+
     /* Лёгкий GPU-слой призрачных улетающих строф (только 2–4 видимых блока, строго под тюлью) */
     .poem-flight-ghost {
       position: absolute;
@@ -617,23 +667,33 @@
       pointer-events: none;
     }
 
-    /* Кнопка отсечки голоса по тюли: сидит прямо на кромке тюли, ниже полоски прогресса */
+    /* Кнопка отсечки голоса (микро-микрофон) по тюли: строго на одном уровне по вертикали с кнопкой Play */
     .tulle-cutoff-float {
       position: fixed;
-      top: calc(74px + var(--safe-top));
+      top: 50%;
       left: 0;
       z-index: 26;
       opacity: 0;
       pointer-events: none;
-      transform: scale(0.82);
-      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
-      will-change: left, opacity, transform;
+      transform: scale(0.72);
+      transition: opacity 0.28s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      will-change: left, top, opacity, transform;
     }
 
     .tulle-cutoff-float.visible {
       opacity: 1;
       pointer-events: auto;
       transform: scale(1);
+    }
+
+    /* Тонкий живой туманный луч с микроискрами между кнопкой Play и кнопкой отсечки на кромке тюли */
+    .cutoff-beam-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 24;
+      pointer-events: none;
     }
 
     /* Раздельные минималистичные ледяные элементы управления тюлем (всегда на тюли, перед шторой) */
@@ -3582,6 +3642,8 @@
         <div class="tulle-spark" id="tulleSpark"></div>
       </div>
 
+      <canvas class="cutoff-beam-canvas" id="cutoffBeamCanvas"></canvas>
+
       <button class="ice-btn tulle-cutoff-float" id="tulleCutoffBtn" data-ui="1" aria-label="Voice Cutoff">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
@@ -4590,7 +4652,7 @@
       dgKey: (localStorage.getItem('stihiya_dg_key') || '').replace(/\s+/g, ''),
       llmKey: (localStorage.getItem('stihiya_llm_key') || '').replace(/\s+/g, ''),
       voiceId: VOICE_PRESETS.some(v => v.id === savedVoice) ? savedVoice : 'onyx',
-      tulleVoiceCutoff: savedCutoff === null ? true : savedCutoff === '1',
+      tulleVoiceCutoff: savedCutoff === '1',
       ttsWarn: false,
       fontSize: initialFont,
       bgId: localStorage.getItem('stihiya_bg') || 'midnight',
@@ -4704,6 +4766,7 @@
     const tulleMaskUnit = document.getElementById('tulleMaskUnit');
     const maskMainBtn = document.getElementById('maskMainBtn');
     const tulleCutoffBtn = document.getElementById('tulleCutoffBtn');
+    const cutoffBeamCanvas = document.getElementById('cutoffBeamCanvas');
     const blurSlider = document.getElementById('blurSlider');
     const tulleReverseUnit = document.getElementById('tulleReverseUnit');
     const reverseMainBtn = document.getElementById('reverseMainBtn');
@@ -6744,20 +6807,335 @@
     profileBtn.addEventListener('pointerup', (e) => endProfileHold(e, false));
     profileBtn.addEventListener('pointercancel', (e) => endProfileHold(e, true));
 
-    /* Позиционирование кнопки отсечки голоса прямо на кромке тюли (половина слева, половина справа) */
+    /* Позиционирование кнопки отсечки голоса (микро-микрофон) на кромке тюли строго на одном уровне с кнопкой Play */
+    function getPlayBeamCoords() {
+      const w = appEl.clientWidth || window.innerWidth || 390;
+      const h = window.innerHeight || 800;
+      const tx = (1 - state.tulleRatio) * w;
+      const btnW = 30;
+      const cutoffLeft = Math.max(18, Math.min(w - 92, tx - btnW * 0.5));
+      const cutoffX = cutoffLeft + btnW * 0.5;
+
+      const echoRect = echoBtn.getBoundingClientRect();
+      const y = (echoRect && echoRect.height > 0)
+        ? (echoRect.top + echoRect.height * 0.5)
+        : (h * 0.5 + 190);
+
+      // Стабильная координата X центра кнопки Play на тюли (не прыгает, даже когда панель тюли спряталась)
+      const panelLeft = parseFloat(tullePanel.style.left);
+      const playX = Number.isFinite(panelLeft)
+        ? (panelLeft + 17)
+        : (echoRect && echoRect.width > 0 ? echoRect.left + echoRect.width * 0.5 : w - 27);
+
+      return { w, h, tx, cutoffLeft, cutoffX, playX, y };
+    }
+
     function positionCutoffBtn() {
       const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
-      const w = appEl.clientWidth || window.innerWidth || 390;
-      const tx = (1 - state.tulleRatio) * w;
+      const { w, tx, cutoffLeft, y } = getPlayBeamCoords();
       const cx = (1 - state.curtainRatio) * w;
       const btnW = 30;
-      const leftPos = Math.max(62, Math.min(w - 92, tx - btnW * 0.5));
-      const coveredByCurtain = leftPos + btnW * 0.65 > cx;
-      const show = isPlayActive && !state.menuOpen && !coveredByCurtain && state.tulleRatio > 0.12;
+      const coveredByCurtain = cutoffLeft + btnW * 0.65 > cx;
+      const beamRevealed = (typeof CutoffBeam === 'undefined') ? true : CutoffBeam.isButtonRevealed();
+      const show = isPlayActive && !state.menuOpen && !coveredByCurtain && state.tulleRatio > 0.12 && beamRevealed;
 
-      tulleCutoffBtn.style.left = `${Math.round(leftPos)}px`;
+      tulleCutoffBtn.style.left = `${Math.round(cutoffLeft)}px`;
+      tulleCutoffBtn.style.top = `${Math.round(y - btnW * 0.5)}px`;
       tulleCutoffBtn.classList.toggle('visible', show);
     }
+
+    /* ==================== ТУМАННЫЙ ЛУЧ С МИКРОИСКРАМИ (PLAY → КНОПКА ОТСЕЧКИ НА КРОМКЕ ТЮЛИ) ==================== */
+    const CutoffBeam = (() => {
+      let phase = 'idle'; // 'idle' | 'extending' | 'alive' | 'absorbing' | 'fading'
+      let phaseStart = 0;
+      let buttonRevealed = false;
+      let autoAbsorbAfterExtend = false;
+      let sliceFired = false;
+      let raf = null;
+      let motes = [];
+      let burstSparks = [];
+
+      function resize() {
+        if (!cutoffBeamCanvas) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth || 390;
+        const h = window.innerHeight || 800;
+        if (cutoffBeamCanvas.width !== Math.round(w * dpr) || cutoffBeamCanvas.height !== Math.round(h * dpr)) {
+          cutoffBeamCanvas.width = Math.round(w * dpr);
+          cutoffBeamCanvas.height = Math.round(h * dpr);
+        }
+      }
+
+      function seedMotes(count = 24) {
+        motes = [];
+        for (let i = 0; i < count; i++) {
+          motes.push({
+            u: Math.random(), // 0 = Play, 1 = кромка тюли
+            speed: 0.0022 + Math.random() * 0.0044,
+            amp: 1.0 + Math.random() * 2.8,
+            freq: 0.002 + Math.random() * 0.0032,
+            phase: Math.random() * Math.PI * 2,
+            r: 0.55 + Math.random() * 1.15,
+            gold: Math.random() < 0.42,
+            twinkle: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function spawnImpactBurst(x, y, count = 11) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 0.6 + Math.random() * 2.1;
+          burstSparks.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 0.7 + Math.random() * 1.35,
+            life: 1,
+            decay: 0.036 + Math.random() * 0.025,
+            gold: Math.random() < 0.45
+          });
+        }
+      }
+
+      function ensureLoop() {
+        if (raf) return;
+        resize();
+        const ctx = cutoffBeamCanvas.getContext('2d');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const step = (now) => {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, cutoffBeamCanvas.width / dpr, cutoffBeamCanvas.height / dpr);
+
+          const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
+          const coords = getPlayBeamCoords();
+          const xPlay = coords.playX;
+          const xCut = coords.cutoffX;
+          const y = coords.y;
+          const span = xPlay - xCut;
+          const cx = (1 - state.curtainRatio) * coords.w;
+          const visibleGeom = !state.menuOpen && state.tulleRatio > 0.12 && (coords.cutoffLeft + 20 <= cx) && span > 22;
+
+          let headU = 1; // 0 = Play, 1 = cutoff button
+          let tailU = 0; // 0 = Play, 1 = cutoff button
+          let masterAlpha = 1;
+
+          if (phase === 'extending') {
+            const raw = Math.min(1, (now - phaseStart) / 420);
+            headU = 1 - Math.pow(1 - raw, 3);
+            if (!buttonRevealed && raw >= 0.78) {
+              buttonRevealed = true;
+              positionCutoffBtn();
+              if (visibleGeom) spawnImpactBurst(xCut, y, 7);
+            }
+            if (raw >= 1) {
+              if (autoAbsorbAfterExtend) {
+                autoAbsorbAfterExtend = false;
+                phase = 'absorbing';
+                phaseStart = now;
+                sliceFired = false;
+              } else {
+                phase = 'alive';
+              }
+            }
+          } else if (phase === 'alive') {
+            if (!isPlayActive) {
+              phase = 'fading';
+              phaseStart = now;
+            }
+          } else if (phase === 'absorbing') {
+            const raw = Math.min(1, (now - phaseStart) / 250);
+            tailU = Math.pow(raw, 2.1);
+            masterAlpha = 1 - raw * 0.25;
+            if (!sliceFired && raw >= 0.88) {
+              sliceFired = true;
+              if (visibleGeom) spawnImpactBurst(xCut, y, 13);
+              triggerKatanaSpark();
+            }
+            if (raw >= 1) {
+              phase = 'idle';
+            }
+          } else if (phase === 'fading') {
+            const raw = Math.min(1, (now - phaseStart) / 220);
+            masterAlpha = 1 - raw;
+            if (raw >= 1) {
+              phase = 'idle';
+            }
+          }
+
+          if (phase !== 'idle' && visibleGeom && masterAlpha > 0.01) {
+            const drawX0 = xPlay - (xPlay - xCut) * tailU; // правый край луча (у Play)
+            const drawX1 = xPlay - (xPlay - xCut) * headU; // левый край луча (к кромке тюли)
+            const segLen = drawX0 - drawX1;
+
+            if (segLen > 3) {
+              const segSteps = Math.max(12, Math.min(36, Math.round(segLen / 8)));
+              const breath = 0.86 + 0.14 * Math.sin(now * 0.0024);
+              const a = masterAlpha * breath;
+
+              // Слой 1: мягкая волнистая туманная лента (2 встречные полупрозрачные фазы — живой туман, не статика)
+              const drawMistRibbon = (widthPx, alphaScale, ampPx, freq1, spd1, warm) => {
+                const grad = ctx.createLinearGradient(drawX0, y, drawX1, y);
+                const c = warm ? '252, 238, 186' : '212, 234, 255';
+                grad.addColorStop(0, `rgba(${c}, 0)`);
+                grad.addColorStop(0.14, `rgba(${c}, ${(alphaScale * a).toFixed(3)})`);
+                grad.addColorStop(0.55, `rgba(${c}, ${(alphaScale * 1.15 * a).toFixed(3)})`);
+                grad.addColorStop(0.88, `rgba(${c}, ${(alphaScale * a).toFixed(3)})`);
+                grad.addColorStop(1, `rgba(${c}, ${(phase === 'extending' ? alphaScale * 1.3 * a : 0).toFixed(3)})`);
+
+                ctx.save();
+                ctx.strokeStyle = grad;
+                ctx.lineWidth = widthPx;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                for (let i = 0; i <= segSteps; i++) {
+                  const f = i / segSteps;
+                  const px = drawX0 - segLen * f;
+                  const env = Math.sin(f * Math.PI);
+                  const dy = Math.sin(f * freq1 + now * spd1) * ampPx * env;
+                  if (i === 0) ctx.moveTo(px, y + dy);
+                  else ctx.lineTo(px, y + dy);
+                }
+                ctx.stroke();
+                ctx.restore();
+              };
+
+              drawMistRibbon(7.5, 0.065, 1.8, 7.5, -0.0022, false);
+              drawMistRibbon(3.4, 0.13, 1.15, 11.0, 0.0031, false);
+              drawMistRibbon(1.25, 0.24, 0.55, 14.0, -0.0042, true);
+
+              // Светящийся кончик летящего луча во время вылета / втягивания
+              if (phase === 'extending' || phase === 'absorbing') {
+                const tipX = phase === 'extending' ? drawX1 : drawX0;
+                const tipGrad = ctx.createRadialGradient(tipX, y, 0, tipX, y, 9);
+                tipGrad.addColorStop(0, `rgba(255, 248, 218, ${(0.55 * masterAlpha).toFixed(3)})`);
+                tipGrad.addColorStop(0.5, `rgba(205, 232, 255, ${(0.22 * masterAlpha).toFixed(3)})`);
+                tipGrad.addColorStop(1, 'rgba(205, 232, 255, 0)');
+                ctx.beginPath();
+                ctx.arc(tipX, y, 9, 0, Math.PI * 2);
+                ctx.fillStyle = tipGrad;
+                ctx.fill();
+              }
+
+              // Слой 2: микроскопическая живая туманная пыль и микроискры, плывущие от Play к кромке тюли
+              for (let i = 0; i < motes.length; i++) {
+                const m = motes[i];
+                m.u += m.speed * (phase === 'absorbing' ? 4.2 : 1);
+                if (m.u > 1) m.u -= 1;
+                if (m.u < tailU || m.u > headU) continue;
+                const localF = (m.u - tailU) / Math.max(0.001, headU - tailU);
+                const mx = xPlay - span * m.u;
+                const env = Math.sin(localF * Math.PI);
+                const my = y + Math.sin(now * m.freq + m.phase) * m.amp * (0.35 + 0.65 * env);
+                const tw = 0.45 + 0.55 * Math.sin(now * 0.006 + m.twinkle);
+                const ma = masterAlpha * env * tw * (m.gold ? 0.68 : 0.52);
+                if (ma <= 0.02) continue;
+
+                ctx.beginPath();
+                ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+                ctx.fillStyle = m.gold
+                  ? `rgba(255, 242, 186, ${ma.toFixed(3)})`
+                  : `rgba(224, 242, 255, ${ma.toFixed(3)})`;
+                ctx.fill();
+              }
+            }
+          }
+
+          // Микроискры на входе луча в кнопку отсечки
+          for (let i = burstSparks.length - 1; i >= 0; i--) {
+            const s = burstSparks[i];
+            s.x += s.vx;
+            s.y += s.vy;
+            s.vx *= 0.92;
+            s.vy *= 0.92;
+            s.life -= s.decay;
+            if (s.life <= 0) {
+              burstSparks.splice(i, 1);
+              continue;
+            }
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2);
+            ctx.fillStyle = s.gold
+              ? `rgba(255, 240, 176, ${(s.life * 0.85).toFixed(3)})`
+              : `rgba(222, 242, 255, ${(s.life * 0.78).toFixed(3)})`;
+            ctx.fill();
+          }
+
+          if (phase !== 'idle' || burstSparks.length > 0) {
+            raf = requestAnimationFrame(step);
+          } else {
+            raf = null;
+          }
+        };
+
+        raf = requestAnimationFrame(step);
+      }
+
+      function onPlayStart() {
+        buttonRevealed = false;
+        autoAbsorbAfterExtend = Boolean(state.tulleVoiceCutoff);
+        sliceFired = false;
+        seedMotes(24);
+        phase = 'extending';
+        phaseStart = performance.now();
+        positionCutoffBtn();
+        ensureLoop();
+      }
+
+      function extendToCutoff() {
+        const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
+        if (!isPlayActive) return;
+        buttonRevealed = true;
+        autoAbsorbAfterExtend = false;
+        sliceFired = false;
+        seedMotes(24);
+        phase = 'extending';
+        phaseStart = performance.now();
+        positionCutoffBtn();
+        ensureLoop();
+      }
+
+      function absorbAndSlice() {
+        const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
+        if (!isPlayActive) return;
+        buttonRevealed = true;
+        if (phase === 'alive' || phase === 'extending') {
+          phase = 'absorbing';
+          phaseStart = performance.now();
+          sliceFired = false;
+          ensureLoop();
+        } else {
+          // Если луч уже был погашен — короткий пролёт и сразу молния по кромке
+          seedMotes(18);
+          phase = 'absorbing';
+          phaseStart = performance.now();
+          sliceFired = false;
+          ensureLoop();
+        }
+      }
+
+      function onPlayStop() {
+        buttonRevealed = false;
+        autoAbsorbAfterExtend = false;
+        if (phase !== 'idle') {
+          phase = 'fading';
+          phaseStart = performance.now();
+          ensureLoop();
+        }
+        positionCutoffBtn();
+      }
+
+      return {
+        onPlayStart,
+        extendToCutoff,
+        absorbAndSlice,
+        onPlayStop,
+        resize,
+        isButtonRevealed: () => buttonRevealed
+      };
+    })();
 
     /* Позиционирование кнопок тюли строго на тюли перед шторой + автоскрытие через 4 сек */
     function positionTulleHUD() {
@@ -7129,6 +7507,27 @@
           curStanzaEl.appendChild(document.createTextNode('\n'));
         }
 
+        // Тонкая еле заметная точка-якорь строки ровно по центру левого отступа (для будущей микро-менюшки из 3 кнопок)
+        const dotAnchor = document.createElement('span');
+        dotAnchor.className = 'line-dot-anchor';
+        const dotBtn = document.createElement('button');
+        dotBtn.className = 'line-dot-btn';
+        dotBtn.type = 'button';
+        dotBtn.dataset.lineIdx = String(lineIdx);
+        dotBtn.setAttribute('aria-label', 'Действия со строкой');
+        const dotCore = document.createElement('span');
+        dotCore.className = 'line-dot-core';
+        dotBtn.appendChild(dotCore);
+        dotBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          tgHaptic('selection');
+          const wasActive = dotBtn.classList.contains('active');
+          poemDisplay.querySelectorAll('.line-dot-btn.active').forEach((b) => b.classList.remove('active'));
+          if (!wasActive) dotBtn.classList.add('active');
+        });
+        dotAnchor.appendChild(dotBtn);
+        curStanzaEl.appendChild(dotAnchor);
+
         const parts = line.split(/(\s+)/);
         let firstInLine = true;
         let localWordOffset = 0;
@@ -7422,6 +7821,7 @@
         stopEcho();
         state.spokenCount = keepWord;
         startStudioEcho();
+        if (typeof CutoffBeam !== 'undefined') CutoffBeam.onPlayStart();
       }
     }
 
@@ -7669,7 +8069,9 @@
       localStorage.setItem('stihiya_tulle_cutoff', state.tulleVoiceCutoff ? '1' : '0');
       applyStyles();
       if (state.tulleVoiceCutoff) {
-        triggerKatanaSpark();
+        CutoffBeam.absorbAndSlice();
+      } else {
+        CutoffBeam.extendToCutoff();
       }
     };
 
@@ -10825,6 +11227,7 @@
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch (_) {}
       }
+      if (typeof CutoffBeam !== 'undefined') CutoffBeam.onPlayStop();
       updateVoiceUI();
     }
 
@@ -10983,7 +11386,6 @@
         state.echoLoading = false;
         state.echoPlaying = true;
         updateVoiceUI();
-        triggerKatanaSpark();
 
         let startWord = state.spokenCount;
         if (startWord >= timings.length) startWord = 0;
@@ -11156,6 +11558,7 @@
       } else {
         openVoiceDock();
         toggleEchoPlayback();
+        CutoffBeam.onPlayStart();
       }
     };
 
@@ -12425,6 +12828,8 @@
       applyCurtains(false);
       resizeHeatmapCanvases();
       resizeMagicFxCanvas();
+      CutoffBeam.resize();
+      positionCutoffBtn();
     });
 
     initTelegramMiniApp();
