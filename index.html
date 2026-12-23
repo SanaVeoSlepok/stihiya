@@ -56,30 +56,28 @@
       height: 100dvh;
       overflow: hidden;
       background-color: #090b10;
+    }
+
+    /* Живой фон-награда: расцветает красками и тёплым светом по мере заучивания стиха */
+    .bg-living-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
       background-size: cover;
       background-position: center center;
       background-repeat: no-repeat;
-      transition: background 0.45s ease;
+      filter: saturate(0.32) brightness(0.78);
+      transition: filter 1.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
     }
 
-    .cornice {
-      position: relative;
-      z-index: 45;
-      width: 100%;
-      height: calc(11px + var(--safe-top));
-      padding-top: var(--safe-top);
-      background: linear-gradient(
-        180deg,
-        #b88928 0%,
-        #fcf6ba 28%,
-        #d4af37 62%,
-        #7a5710 100%
-      );
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.78), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+    #app.meditation-ritual-on .bg-living-layer {
+      filter: saturate(0.75) brightness(0.68) sepia(0.18);
     }
 
     .stage {
       position: relative;
+      z-index: 1;
       width: 100%;
       height: calc(100dvh - (11px + var(--safe-top)));
       touch-action: none;
@@ -293,46 +291,57 @@
 
     .editor-wrap {
       display: none;
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
-      padding: 206px 20px 128px;
-      flex-direction: column;
+      padding: 0;
       touch-action: auto;
     }
 
-    .editor-wrap.active { display: flex; }
+    .editor-wrap.active { display: block; }
 
     .editor-inner {
-      max-width: 540px;
       width: 100%;
-      margin: 0 auto;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
+      height: 100%;
+      margin: 0;
+      display: block;
     }
 
     .editor-textarea {
       width: 100%;
-      flex: 1;
-      background: rgba(8, 11, 18, 0.58);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(252, 246, 186, 0.22);
-      border-radius: 20px;
-      padding: 18px;
-      color: rgba(255, 255, 255, 0.95);
+      height: 100%;
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: none;
+      border-radius: 0;
+      padding: 78px max(26px, calc((100% - 540px) / 2)) 160px;
+      color: rgba(255, 255, 255, 0.9);
+      caret-color: #f3c64f;
       font-family: 'Georgia', 'Times New Roman', serif;
-      line-height: 1.68;
+      letter-spacing: 0.018em;
+      line-height: 1.72;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
       resize: none;
       outline: none;
+      overflow-y: auto;
       user-select: text;
       -webkit-user-select: text;
       touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .editor-textarea::-webkit-scrollbar { width: 3px; }
+    .editor-textarea::-webkit-scrollbar-track { background: transparent; }
+    .editor-textarea::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.28);
+      border-radius: 9999px;
     }
 
     .editor-textarea:focus {
-      border-color: rgba(235, 198, 88, 0.7);
-      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
+      border: none;
+      box-shadow: none;
     }
 
     .tulle-layer {
@@ -366,6 +375,55 @@
         rgba(0, 0, 0, 0.12) 22px,
         rgba(255, 255, 255, 0.02) 32px
       );
+    }
+
+    /* Мягкий наклонный золотистый блик по всей тюли от кромки за штору при включении микро-микрофона */
+    .tulle-sweep-clip {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .tulle-gold-sweep {
+      position: absolute;
+      top: -12%;
+      bottom: -12%;
+      left: 0;
+      width: 68%;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(
+        105deg,
+        transparent 16%,
+        rgba(252, 238, 180, 0.065) 35%,
+        rgba(252, 242, 188, 0.175) 50%,
+        rgba(252, 238, 180, 0.065) 65%,
+        transparent 84%
+      );
+      will-change: transform, opacity;
+      transform: translate3d(-110%, 0, 0);
+    }
+
+    .tulle-gold-sweep.sweep {
+      animation: tulleGoldSweepOnce 2.05s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    }
+
+    @keyframes tulleGoldSweepOnce {
+      0% {
+        transform: translate3d(-78%, 0, 0);
+        opacity: 0;
+      }
+      12% {
+        opacity: 1;
+      }
+      84% {
+        opacity: 0.92;
+      }
+      100% {
+        transform: translate3d(168%, 0, 0);
+        opacity: 0;
+      }
     }
 
     /* Тонкая быстрая серебряная искра-катана с длинным сильно сужающимся хвостом */
@@ -464,6 +522,10 @@
 
     .heatmap-bar-wrap.orb-shift {
       right: 158px;
+    }
+
+    .heatmap-bar-wrap.studio-open {
+      z-index: 50;
     }
 
     /* Прозрачная полоска «жидкое стекло» в стиле боковых кнопок (высота 7px) */
@@ -1678,7 +1740,7 @@
     }
 
     .studio-controls.drawer-open .studio-drawer-down {
-      height: 196px;
+      height: 222px;
       opacity: 1;
       pointer-events: auto;
     }
@@ -1708,6 +1770,21 @@
       background: radial-gradient(circle at 36% 30%, rgba(250, 226, 142, 0.24) 0%, rgba(240, 200, 95, 0.08) 72%, transparent 100%);
       color: var(--gold-light);
       box-shadow: 0 0 10px rgba(245, 208, 96, 0.30), inset 0 1px 2px rgba(255, 248, 210, 0.18);
+    }
+
+    .studio-slot-btn.deck-btn {
+      width: 42px;
+      height: 36px;
+      border-radius: 8px;
+      background: transparent;
+      box-shadow: none;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.48));
+    }
+
+    .studio-slot-btn.deck-btn.active {
+      background: transparent;
+      box-shadow: none;
+      filter: drop-shadow(0 0 9px rgba(245, 208, 96, 0.65)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
     }
 
     .capsule-close-vert {
@@ -2110,106 +2187,95 @@
       transform: scale(0.92);
     }
 
-    .font-bar {
+    .studio-icon-bar {
       display: none;
       position: fixed;
-      top: calc(24px + var(--safe-top));
-      left: 70px;
-      right: 16px;
+      top: calc(76px + var(--safe-top));
+      left: 14px;
+      right: 14px;
       z-index: 50;
+      height: 74px;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .studio-icon-bar.active { display: flex; }
+
+    .studio-bar-btn {
+      width: 44px;
       height: 44px;
-      padding: 0 14px;
-      border-radius: 9999px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--glass-border);
-      align-items: center;
-      gap: 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-    }
-
-    .font-bar.active { display: flex; }
-
-    .key-bar {
-      display: none;
-      position: fixed;
-      left: 20px;
-      right: 20px;
-      max-width: 540px;
-      margin: 0 auto;
-      z-index: 50;
-      height: 38px;
-      padding: 0 12px;
-      border-radius: 9999px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--glass-border);
-      align-items: center;
-      gap: 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-    }
-
-    .key-bar.stt { top: calc(74px + var(--safe-top)); }
-    .key-bar.llm { top: calc(118px + var(--safe-top)); }
-    .key-bar.voice { top: calc(162px + var(--safe-top)); }
-
-    .key-bar.active { display: flex; }
-    .key-bar.connected { border-color: rgba(110, 231, 160, 0.55); }
-    .key-bar.warn { border-color: rgba(251, 191, 36, 0.75); }
-
-    .key-icon {
-      color: var(--gold-light);
+      border-radius: 50%;
+      border: none;
+      background: var(--ice-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ice-text);
       display: flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
+      pointer-events: auto;
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+      transition: transform 0.16s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
       flex-shrink: 0;
     }
 
-    .key-bar.connected .key-icon { color: #6ee7a0; }
-    .key-bar.warn .key-icon { color: #fbbf24; }
+    .studio-bar-btn:active { transform: scale(0.91); }
 
-    .key-input {
-      flex: 1;
-      min-width: 0;
+    .studio-bar-btn.active {
+      background: rgba(252, 246, 186, 0.18);
+      color: var(--gold-light);
+      box-shadow:
+        0 0 18px rgba(243, 198, 79, 0.28),
+        0 6px 18px rgba(0, 0, 0, 0.34),
+        inset 0 1px 0 rgba(255, 246, 210, 0.4);
+    }
+
+    .studio-bar-btn.deck-btn {
+      width: 88px;
+      height: 72px;
+      border-radius: 12px;
       background: transparent;
-      border: none;
-      outline: none;
-      color: #ffffff;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      user-select: text;
-      -webkit-user-select: text;
-      touch-action: auto;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: none;
+      padding: 0;
+      filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.58));
     }
 
-    .key-input::placeholder { color: rgba(255, 255, 255, 0.32); }
-
-    .key-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.25);
-      flex-shrink: 0;
+    .studio-bar-btn.deck-btn.active {
+      background: transparent;
+      box-shadow: none;
+      filter: drop-shadow(0 0 12px rgba(243, 198, 79, 0.65)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
     }
 
-    .key-bar.connected .key-dot {
-      background: #6ee7a0;
-      box-shadow: 0 0 8px rgba(110, 231, 160, 0.85);
-    }
-
-    .key-bar.warn .key-dot {
-      background: #fbbf24;
-      box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
-    }
-
-    .voice-presets {
-      display: flex;
+    /* Тонкая стеклянная капсула размера текста (в стиле капсулы блюра на тюли) прямо над кнопками смены фона */
+    .font-bar {
+      display: none;
+      position: fixed;
+      bottom: calc(max(22px, var(--safe-bottom)) + 64px);
+      left: 16px;
+      right: 72px;
+      max-width: 420px;
+      margin: 0 auto;
+      z-index: 52;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, rgba(210, 230, 255, 0.05) 0%, rgba(215, 235, 255, 0.11) 50%, rgba(200, 224, 252, 0.04) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(215, 232, 255, 0.06);
       align-items: center;
-      justify-content: space-around;
-      flex: 1;
+      gap: 6px;
+      box-shadow: inset 0 1px 4px rgba(235, 246, 255, 0.12), inset 0 -1px 4px rgba(0, 0, 0, 0.24), 0 6px 18px rgba(0, 0, 0, 0.18);
     }
+
+    .font-bar.active { display: flex; }
 
     .voice-gem {
       width: 18px;
@@ -2229,27 +2295,32 @@
     }
 
     .circle-mini-btn {
-      width: 30px;
-      height: 30px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
-      font-size: 16px;
+      border: none;
+      background: transparent;
+      color: rgba(215, 232, 252, 0.62);
+      font-size: 15px;
+      line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
+      transition: transform 0.14s ease, color 0.14s ease;
     }
 
-    .circle-mini-btn:active { transform: scale(0.9); }
+    .circle-mini-btn:active {
+      transform: scale(0.86);
+      color: rgba(240, 248, 255, 0.92);
+    }
 
     .font-slider {
       -webkit-appearance: none;
       appearance: none;
       flex: 1;
-      height: 28px;
+      height: 24px;
       background: transparent;
       outline: none;
       cursor: pointer;
@@ -2258,77 +2329,82 @@
     .font-slider::-webkit-slider-runnable-track {
       height: 2px;
       border-radius: 9999px;
-      background: rgba(252, 246, 186, 0.24);
+      background: rgba(215, 232, 255, 0.16);
     }
 
     .font-slider::-moz-range-track {
       height: 2px;
       border-radius: 9999px;
-      background: rgba(252, 246, 186, 0.24);
+      background: rgba(215, 232, 255, 0.16);
     }
 
     .font-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 12px;
-      height: 12px;
-      margin-top: -5px;
+      width: 10px;
+      height: 10px;
+      margin-top: -4px;
       border-radius: 50%;
-      background: rgba(244, 232, 194, 0.92);
-      border: 1px solid rgba(18, 22, 34, 0.85);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+      background: rgba(226, 238, 252, 0.72);
+      border: none;
+      box-shadow: 0 0 6px rgba(205, 226, 255, 0.34);
       cursor: pointer;
     }
 
     .font-slider::-moz-range-thumb {
-      width: 12px;
-      height: 12px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
-      background: rgba(244, 232, 194, 0.92);
-      border: 1px solid rgba(18, 22, 34, 0.85);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+      background: rgba(226, 238, 252, 0.72);
+      border: none;
+      box-shadow: 0 0 6px rgba(205, 226, 255, 0.34);
       cursor: pointer;
     }
 
     .font-val {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 12px;
-      color: var(--gold-light);
-      width: 28px;
-      text-align: right;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: rgba(246, 232, 186, 0.76);
+      width: 20px;
+      text-align: center;
+      flex-shrink: 0;
     }
 
     .bg-dock {
       display: none;
       position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
+      bottom: max(22px, var(--safe-bottom));
+      left: 16px;
+      right: 72px;
       z-index: 50;
-      padding: 12px 16px max(16px, var(--safe-bottom));
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.65), transparent);
+      padding: 0;
+      background: transparent;
+      pointer-events: none;
     }
 
     .bg-dock.active { display: block; }
 
     .bg-dock-inner {
-      max-width: 440px;
+      pointer-events: auto;
+      max-width: 420px;
       margin: 0 auto;
-      padding: 10px;
-      border-radius: 24px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--glass-border);
+      padding: 6px;
+      border-radius: 20px;
+      background: linear-gradient(90deg, rgba(210, 230, 255, 0.05) 0%, rgba(215, 235, 255, 0.11) 50%, rgba(200, 224, 252, 0.04) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(215, 232, 255, 0.07);
+      box-shadow: inset 0 1px 4px rgba(235, 246, 255, 0.12), inset 0 -1px 4px rgba(0, 0, 0, 0.24), 0 6px 18px rgba(0, 0, 0, 0.18);
       display: flex;
-      gap: 8px;
+      gap: 7px;
     }
 
     .bg-thumb {
       position: relative;
       flex: 1;
-      height: 50px;
-      border-radius: 16px;
+      height: 44px;
+      border-radius: 14px;
       border: 1.5px solid rgba(255, 255, 255, 0.18);
       background-size: cover;
       background-position: center;
@@ -2803,10 +2879,262 @@
     }
 
     .magic-phantom-pin.visible {
-      opacity: 0.86;
+      opacity: 0.92;
       pointer-events: auto;
       cursor: pointer;
     }
+
+    .magic-phantom-pin.voice-listening {
+      border-color: rgba(255, 226, 132, 0.85);
+      color: #fff2b2;
+      box-shadow: 0 0 28px rgba(248, 212, 96, 0.62), inset 0 1px 6px rgba(255, 252, 230, 0.36);
+    }
+
+    .magic-phantom-pin.voice-listening::before,
+    .magic-phantom-pin.voice-listening::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(252, 228, 136, 0.62);
+      pointer-events: none;
+      animation: phantomSonar 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    .magic-phantom-pin.voice-listening::after {
+      animation-delay: 0.9s;
+    }
+
+    .magic-phantom-pin.voice-thinking {
+      border-color: rgba(154, 214, 255, 0.78);
+      box-shadow: 0 0 26px rgba(130, 198, 255, 0.55), inset 0 1px 6px rgba(235, 248, 255, 0.34);
+    }
+
+    @keyframes phantomSonar {
+      0% { transform: scale(1); opacity: 0.78; }
+      100% { transform: scale(1.88); opacity: 0; }
+    }
+
+    /* Две кнопки-спутника по разные стороны фантома палочки: Микрофон (слева) и Текст (справа) — выпрыгивают из-под палочки по очереди */
+    .magic-mode-sat-btn {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 71;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(220, 238, 255, 0.24);
+      background: radial-gradient(circle at 36% 30%, rgba(225, 240, 255, 0.18) 0%, rgba(16, 23, 38, 0.84) 80%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: rgba(236, 246, 255, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(-100px, -100px, 0) scale(0.35);
+      transition: opacity 0.22s ease, transform 0.34s cubic-bezier(0.34, 1.48, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .magic-mode-sat-btn.visible {
+      z-index: 74;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .magic-mode-sat-btn.voice-sat {
+      border-color: rgba(252, 236, 165, 0.56);
+      color: var(--gold-light);
+      box-shadow: 0 0 16px rgba(248, 214, 102, 0.34), 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 2px rgba(255, 250, 220, 0.24);
+    }
+
+    .magic-mode-sat-btn:active {
+      border-color: rgba(252, 236, 165, 0.75);
+    }
+
+    /* Компактная плавающая капсула голосового диалога Волшебной палочки */
+    .magic-voice-pill {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 73;
+      width: min(296px, calc(100vw - 28px));
+      padding: 9px 11px;
+      border-radius: 18px;
+      background: rgba(11, 16, 28, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(252, 240, 185, 0.24);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: rgba(242, 248, 255, 0.92);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(-999px, -999px, 0) scale(0.92);
+      transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .magic-voice-pill.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .mvp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .mvp-layer-btn {
+      padding: 2px 8px;
+      border-radius: 9999px;
+      border: 1px solid rgba(252, 240, 185, 0.34);
+      background: rgba(248, 224, 140, 0.14);
+      color: var(--gold-light);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mvp-top-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .mvp-prov-badge {
+      padding: 2px 7px;
+      border-radius: 9999px;
+      border: 1px solid rgba(215, 232, 255, 0.16);
+      background: rgba(215, 232, 255, 0.08);
+      color: rgba(218, 236, 255, 0.78);
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .mvp-prov-badge.connected {
+      border-color: rgba(110, 231, 160, 0.45);
+      background: rgba(110, 231, 160, 0.14);
+      color: #86efac;
+    }
+
+    .mvp-close-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(232, 244, 255, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .mvp-body {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mvp-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(215, 232, 255, 0.42);
+      flex-shrink: 0;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .magic-voice-pill.listening .mvp-dot {
+      background: #f5ca5c;
+      box-shadow: 0 0 10px rgba(248, 208, 92, 0.9);
+      animation: mvpDotPulse 1.1s ease-in-out infinite;
+    }
+
+    .magic-voice-pill.thinking .mvp-dot {
+      background: #7dd3fc;
+      box-shadow: 0 0 10px rgba(125, 211, 252, 0.9);
+    }
+
+    @keyframes mvpDotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.42); opacity: 0.65; }
+    }
+
+    .mvp-transcript {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      line-height: 1.35;
+      color: rgba(242, 248, 255, 0.9);
+      word-break: break-word;
+    }
+
+    .mvp-action-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(252, 240, 185, 0.36);
+      background: rgba(248, 224, 140, 0.16);
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.14s ease, background 0.16s ease;
+    }
+
+    .mvp-action-btn:active { transform: scale(0.9); }
+
+    .mcp-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mcp-voice-switch-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(252, 240, 185, 0.32);
+      background: rgba(248, 224, 140, 0.14);
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .mhub-test-ai-btn {
+      margin-left: auto;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      border: 1px solid rgba(252, 240, 185, 0.32);
+      background: rgba(248, 224, 140, 0.12);
+      color: var(--gold-light);
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mhub-test-ai-btn:active { transform: scale(0.94); }
 
     @keyframes phantomBreath {
       0%, 100% { box-shadow: 0 0 16px rgba(245, 208, 96, 0.28), inset 0 1px 4px rgba(255, 252, 230, 0.2); }
@@ -3182,6 +3510,43 @@
       font-size: 12px;
       line-height: 1.48;
       color: rgba(215, 230, 250, 0.74);
+    }
+
+    .haptics-modes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .haptics-test-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .haptics-badge {
+      font-size: 10.5px;
+      color: rgba(215, 232, 255, 0.56);
+    }
+
+    .haptics-test-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 224, 150, 0.32);
+      background: rgba(255, 224, 150, 0.11);
+      color: rgba(255, 236, 186, 0.94);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.16s ease;
+    }
+
+    .haptics-test-btn:active {
+      transform: scale(0.94);
+      background: rgba(255, 224, 150, 0.22);
     }
 
     .mhub-steps {
@@ -3765,6 +4130,159 @@
     .reset-btn.visible { display: flex; }
     .hidden { display: none !important; }
 
+    /* Мини-спутники слева от Микрофона: Карточка-роль (🎭) и вызов «Штора наступает» (⚔️) */
+    .mic-left-sats {
+      position: absolute;
+      right: calc(50% + 36px);
+      bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      z-index: 46;
+      pointer-events: auto;
+    }
+
+    .mic-sat-mini {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(215, 232, 255, 0.14);
+      background: radial-gradient(circle at 36% 30%, rgba(225, 240, 255, 0.14) 0%, rgba(18, 26, 42, 0.72) 78%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: rgba(225, 238, 252, 0.82);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.34), inset 0 1px 2px rgba(255, 255, 255, 0.14);
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+    }
+
+    .mic-sat-mini:active { transform: scale(0.88); }
+
+    .mic-sat-mini.active {
+      border-color: rgba(252, 236, 158, 0.65);
+      color: var(--gold-light);
+      box-shadow: 0 0 14px rgba(248, 214, 102, 0.44), inset 0 1px 2px rgba(255, 250, 220, 0.24);
+    }
+
+    /* Плавающая карточка-роль над микрофоном */
+    .role-card-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(max(24px, var(--safe-bottom)) + 78px);
+      transform: translateX(-50%) translateY(10px) scale(0.92);
+      z-index: 62;
+      max-width: min(310px, calc(100vw - 32px));
+      padding: 8px 12px;
+      border-radius: 16px;
+      background: rgba(13, 19, 32, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(252, 236, 158, 0.34);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: rgba(245, 250, 255, 0.94);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .role-card-toast.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .role-card-emoji { font-size: 19px; flex-shrink: 0; }
+
+    .role-card-body {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .role-card-label {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(252, 232, 146, 0.78);
+    }
+
+    .role-card-text {
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+
+    .role-card-close {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(226, 238, 252, 0.78);
+      font-size: 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Панель смешных голосовых фильтров во время воспроизведения «Эхо из прошлого» */
+    .echo-fx-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(max(24px, var(--safe-bottom)) + 78px);
+      transform: translateX(-50%) translateY(8px) scale(0.92);
+      z-index: 64;
+      padding: 5px 7px;
+      border-radius: 9999px;
+      background: rgba(11, 16, 28, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(252, 236, 158, 0.3);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .echo-fx-bar.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .echo-fx-chip {
+      padding: 4px 8px;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background: rgba(215, 232, 255, 0.06);
+      color: rgba(226, 238, 252, 0.82);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 10.5px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .echo-fx-chip.active {
+      background: rgba(248, 224, 140, 0.22);
+      border-color: rgba(252, 240, 185, 0.55);
+      color: var(--gold-light);
+    }
+
     /* Адаптация под компактные экраны по высоте (iPhone SE 1/2, браузер с полосками, горизонтальный режим) — большие экраны не затрагиваются */
     @media (max-height: 670px) {
       .meditation-sculpt-btn { margin-bottom: 7px; }
@@ -3798,6 +4316,7 @@
 </head>
 <body>
   <div id="app">
+    <div class="bg-living-layer" id="bgLivingLayer"></div>
     <div class="cornice"></div>
 
     <div class="stage" id="stage">
@@ -3815,6 +4334,9 @@
 
       <div class="tulle-layer" id="tulleLayer">
         <div class="tulle-folds"></div>
+        <div class="tulle-sweep-clip">
+          <div class="tulle-gold-sweep" id="tulleGoldSweep"></div>
+        </div>
         <div class="tulle-spark" id="tulleSpark"></div>
       </div>
 
@@ -4061,24 +4583,309 @@
         </svg>
       </button>
 
+      <!-- Общий высокодетализированный SVG-символ колоды из 3 карт (Кубок · Мозг · Сердце) -->
+      <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+        <defs>
+          <linearGradient id="deckCardParch" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fbf5e6"/>
+            <stop offset="55%" stop-color="#f2e6ce"/>
+            <stop offset="100%" stop-color="#e3d2b0"/>
+          </linearGradient>
+          <linearGradient id="deckCupGold" x1="15%" y1="5%" x2="85%" y2="95%">
+            <stop offset="0%" stop-color="#fff0a8"/>
+            <stop offset="45%" stop-color="#f6b93b"/>
+            <stop offset="100%" stop-color="#bf7412"/>
+          </linearGradient>
+          <linearGradient id="deckBrainWarm" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f5c0ae"/>
+            <stop offset="55%" stop-color="#dc8b82"/>
+            <stop offset="100%" stop-color="#a86375"/>
+          </linearGradient>
+          <linearGradient id="deckBrainCool" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#7eb1d4"/>
+            <stop offset="55%" stop-color="#3c739c"/>
+            <stop offset="100%" stop-color="#1e4466"/>
+          </linearGradient>
+          <radialGradient id="deckHeartRuby" cx="35%" cy="30%" r="72%">
+            <stop offset="0%" stop-color="#ffa8b8"/>
+            <stop offset="35%" stop-color="#e83552"/>
+            <stop offset="82%" stop-color="#a8132d"/>
+            <stop offset="100%" stop-color="#7a0d20"/>
+          </radialGradient>
+          <filter id="deckCardShadow" x="-18%" y="-14%" width="136%" height="136%">
+            <feDropShadow dx="0" dy="2.2" stdDeviation="2.1" flood-color="#04070d" flood-opacity="0.55"/>
+          </filter>
+        </defs>
+        <symbol id="stihiyaDeckSymbol" viewBox="0 0 120 96">
+          <!-- 1. ЛЕВАЯ КАРТА: Золотой кубок с лавровым венком -->
+          <g transform="rotate(-11 30 50)" filter="url(#deckCardShadow)">
+            <rect x="11" y="13" width="38" height="68" rx="5.5" fill="url(#deckCardParch)" stroke="#c7b287" stroke-width="1"/>
+            <rect x="14.6" y="16.6" width="30.8" height="60.8" rx="3.2" fill="none" stroke="#b58d42" stroke-width="1.25"/>
+            <!-- Угловые звёздочки и завитки -->
+            <path d="M18 22 l1-2 1 2 2 1-2 1-1 2-1-2-2-1z" fill="#c79b43"/>
+            <path d="M19 72 l0.8-1.5 0.8 1.5 1.5 0.8-1.5 0.8-0.8 1.5-0.8-1.5-1.5-0.8z" fill="#c79b43"/>
+            <path d="M21 66 c1.8-1.4 3.6 1 5.2-0.4" fill="none" stroke="#b58d42" stroke-width="0.95" stroke-linecap="round"/>
+            <!-- Сияющие лучи над кубком -->
+            <g stroke="#e0a434" stroke-width="1.2" stroke-linecap="round">
+              <line x1="30" y1="27.5" x2="30" y2="31"/>
+              <line x1="24.2" y1="29.2" x2="26.2" y2="32.2"/>
+              <line x1="35.8" y1="29.2" x2="33.8" y2="32.2"/>
+              <line x1="19.8" y1="33.5" x2="22.8" y2="35.2"/>
+              <line x1="40.2" y1="33.5" x2="37.2" y2="35.2"/>
+            </g>
+            <!-- Лавровый венок слева и справа -->
+            <g fill="none" stroke="#a67c32" stroke-width="1.25" stroke-linecap="round">
+              <path d="M23.5 57.5 C17.8 53.5 17 44.5 21 38.2"/>
+              <path d="M36.5 57.5 C42.2 53.5 43 44.5 39 38.2"/>
+            </g>
+            <g fill="#c2953f">
+              <ellipse cx="18.6" cy="48.5" rx="2.1" ry="1.1" transform="rotate(-32 18.6 48.5)"/>
+              <ellipse cx="18.8" cy="43.6" rx="2.0" ry="1.0" transform="rotate(-12 18.8 43.6)"/>
+              <ellipse cx="20.4" cy="53.4" rx="2.1" ry="1.05" transform="rotate(-50 20.4 53.4)"/>
+              <ellipse cx="41.4" cy="48.5" rx="2.1" ry="1.1" transform="rotate(32 41.4 48.5)"/>
+              <ellipse cx="41.2" cy="43.6" rx="2.0" ry="1.0" transform="rotate(12 41.2 43.6)"/>
+            </g>
+            <!-- Ручки и чаша кубка -->
+            <path d="M23.5 39.5 C19.8 39.5 19.8 46.8 24.4 47.4" fill="none" stroke="#9e6014" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M36.5 39.5 C40.2 39.5 40.2 46.8 35.6 47.4" fill="none" stroke="#9e6014" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M23 36.8 H37 L35.8 47 C35.3 51.3 32.8 53.6 30 53.6 C27.2 53.6 24.7 51.3 24.2 47 Z" fill="url(#deckCupGold)" stroke="#8c5010" stroke-width="1.25" stroke-linejoin="round"/>
+            <!-- Блик и звезда на чаше -->
+            <path d="M25.6 39.2 L26.3 46.2" stroke="#fff7cc" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/>
+            <polygon points="30,41 31.1,43.4 33.7,43.7 31.8,45.5 32.3,48.1 30,46.8 27.7,48.1 28.2,45.5 26.3,43.7 28.9,43.4" fill="#fff3b5" stroke="#9e5e10" stroke-width="0.7" stroke-linejoin="round"/>
+            <!-- Ножка и подставка кубка -->
+            <rect x="28.3" y="53.6" width="3.4" height="5.2" fill="url(#deckCupGold)" stroke="#8c5010" stroke-width="1"/>
+            <path d="M24.8 58.8 H35.2 L36.6 62.6 H23.4 Z" fill="#8a4c14" stroke="#5e3009" stroke-width="1.1" stroke-linejoin="round"/>
+          </g>
+
+          <!-- 2. ПРАВАЯ КАРТА: Сияющее рубиновое сердце с цветами -->
+          <g transform="rotate(11 90 50)" filter="url(#deckCardShadow)">
+            <rect x="71" y="13" width="38" height="68" rx="5.5" fill="url(#deckCardParch)" stroke="#c7a5a3" stroke-width="1"/>
+            <rect x="74.6" y="16.6" width="30.8" height="60.8" rx="3.2" fill="none" stroke="#b84a54" stroke-width="1.25"/>
+            <!-- Угловое сердечко и звёздочка -->
+            <path d="M101 20.4 c-0.8-1-2.3-0.4-2.3 0.8 0 1.3 2.3 2.7 2.3 2.7 s2.3-1.4 2.3-2.7 c0-1.2-1.5-1.8-2.3-0.8z" fill="#c93b4b"/>
+            <circle cx="100.5" cy="28" r="1.1" fill="#d95965"/>
+            <!-- Сияющие лучи вокруг сердца -->
+            <g stroke="#c95b68" stroke-width="1.15" stroke-linecap="round">
+              <line x1="90" y1="26.5" x2="90" y2="31"/>
+              <line x1="84.5" y1="28.2" x2="86.5" y2="32"/>
+              <line x1="95.5" y1="28.2" x2="93.5" y2="32"/>
+              <line x1="79.5" y1="32.5" x2="82.8" y2="35"/>
+              <line x1="100.5" y1="32.5" x2="97.2" y2="35"/>
+              <line x1="102.5" y1="39.5" x2="99" y2="40.6"/>
+            </g>
+            <!-- Гранистое рубиновое сердце -->
+            <path d="M90 60.5 C89.2 59.8 78.8 52.8 78.8 43.6 C78.8 38.4 82.8 35.2 86.7 36.2 C88.4 36.7 89.5 38 90 39.2 C90.5 38 91.6 36.7 93.3 36.2 C97.2 35.2 101.2 38.4 101.2 43.6 C101.2 52.8 90.8 59.8 90 60.5 Z" fill="url(#deckHeartRuby)" stroke="#7a1226" stroke-width="1.25" stroke-linejoin="round"/>
+            <!-- Внутренний блик на сердце -->
+            <path d="M82.4 43.2 C82.4 39.9 84.8 38.6 87 39.4" fill="none" stroke="#ffd4dc" stroke-width="1.7" stroke-linecap="round" opacity="0.88"/>
+            <circle cx="84.3" cy="46.2" r="1.2" fill="#ffc2ce" opacity="0.72"/>
+            <!-- Веточки и маленькие цветки у основания -->
+            <g fill="none" stroke="#4f8262" stroke-width="1.15" stroke-linecap="round">
+              <path d="M84 57.5 c-2.8-0.6-5.2-2.2-6.2-4.6"/>
+              <path d="M96 57.5 c2.8-0.6 5.2-2.2 6.2-4.6"/>
+            </g>
+            <circle cx="80.5" cy="56.4" r="2.2" fill="#f7a8b4" stroke="#b34052" stroke-width="0.6"/>
+            <circle cx="80.5" cy="56.4" r="0.75" fill="#ffe184"/>
+            <circle cx="99.5" cy="56.4" r="2.2" fill="#f7a8b4" stroke="#b34052" stroke-width="0.6"/>
+            <circle cx="99.5" cy="56.4" r="0.75" fill="#ffe184"/>
+            <circle cx="97.2" cy="60.4" r="1.6" fill="#ffd27d" stroke="#b36b1e" stroke-width="0.5"/>
+          </g>
+
+          <!-- 3. ЦЕНТРАЛЬНАЯ КАРТА (ПЕРЕДНИЙ ПЛАН): Скульптурный мозг и нейронная сеть -->
+          <g filter="url(#deckCardShadow)">
+            <rect x="38.5" y="7.5" width="43" height="80" rx="6" fill="url(#deckCardParch)" stroke="#aeb9c7" stroke-width="1.1"/>
+            <rect x="42.5" y="11.5" width="35" height="72" rx="3.6" fill="none" stroke="#537ca6" stroke-width="1.45"/>
+            <!-- Декоративные уголки и звёзды -->
+            <path d="M46.5 16.5 l1-2.2 1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1z" fill="#537ca6"/>
+            <path d="M72.5 15.8 c2.2 0 3.2 1.2 3.2 3.2 c0 1.4-1.2 2-2.1 1.4" fill="none" stroke="#537ca6" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M47 78.5 l1.1-2.1 1.1 2.1 2.1 1.1-2.1 1.1-1.1 2.1-1.1-2.1-2.1-1.1z" fill="#537ca6"/>
+            <path d="M73.5 78.2 c-1.8 1.6-4.2 1.4-6.2 1.4" fill="none" stroke="#537ca6" stroke-width="1.1" stroke-linecap="round"/>
+
+            <!-- Нейронное созвездие (лучи и узлы вокруг мозга) -->
+            <g stroke="#6b9cc4" stroke-width="1.15" stroke-linecap="round" fill="none">
+              <line x1="60" y1="31" x2="60" y2="25"/>
+              <line x1="51.5" y1="33.5" x2="47.8" y2="28.5"/>
+              <line x1="68.5" y1="33.5" x2="72.4" y2="28.8"/>
+              <line x1="47.2" y1="43" x2="44.2" y2="41.2"/>
+              <line x1="72.8" y1="43" x2="75.8" y2="41.4"/>
+              <line x1="48.5" y1="54.5" x2="45.2" y2="57.6"/>
+              <line x1="71.2" y1="54.8" x2="74.6" y2="57.8"/>
+              <line x1="54.5" y1="59.5" x2="52" y2="65.2"/>
+              <line x1="66.2" y1="60.5" x2="69.2" y2="65.6"/>
+            </g>
+            <g fill="#f6efe0" stroke="#537ca6" stroke-width="1.15">
+              <circle cx="60" cy="23.6" r="1.5"/>
+              <circle cx="47.2" cy="27.4" r="1.45"/>
+              <circle cx="73.2" cy="27.8" r="1.45"/>
+              <circle cx="44.5" cy="58.4" r="1.35"/>
+              <circle cx="75.2" cy="58.6" r="1.35"/>
+              <circle cx="51.5" cy="66.4" r="1.45"/>
+              <circle cx="69.8" cy="66.8" r="1.4"/>
+            </g>
+            <circle cx="54.8" cy="27" r="1" fill="#537ca6"/>
+            <circle cx="65.6" cy="27.5" r="1" fill="#537ca6"/>
+
+            <!-- Мозжечок и ствол (задняя нижняя часть) -->
+            <path d="M58.5 55.2 C62.8 54.8 68.2 55.6 69.2 59.2 C69.8 61.5 67.2 63.4 63.8 63.1 C61.2 62.9 59.3 61.2 58.6 59.3 Z" fill="url(#deckBrainCool)" stroke="#233d57" stroke-width="1.15"/>
+            <path d="M57.6 58.6 C57.8 61.4 58.9 63.4 60.4 64.5" fill="none" stroke="#233d57" stroke-width="1.5" stroke-linecap="round"/>
+
+            <!-- Основная кора мозга: тёплая передняя доля + холодная задняя доля -->
+            <path d="M47.4 47.4 C46.4 42.2 49.4 36.2 54.6 34.4 C57.2 33.4 60.5 33.4 63.6 34.6 C68.8 36.6 72.8 41.2 72.4 47.2 C72.1 51.8 69.2 55.6 64.2 56.2 C61.4 56.5 58.4 55.4 56.4 56.2 C52.4 57.4 48.2 53.2 47.4 47.4 Z" fill="url(#deckBrainWarm)" stroke="#233d57" stroke-width="1.3" stroke-linejoin="round"/>
+            <!-- Голубое затенение задней доли -->
+            <path d="M62.4 34.5 C68.4 36.4 72.6 41.1 72.3 47.2 C72 51.8 69.1 55.5 64.1 56.1 C61.2 56.4 59.2 55.2 58.2 53.2 C60.5 50.8 62.2 47.6 62.2 43.2 C62.2 39.8 61.6 36.8 62.4 34.5 Z" fill="url(#deckBrainCool)" opacity="0.9"/>
+            <!-- Повторный чёткий контур коры поверх стыка долей -->
+            <path d="M47.4 47.4 C46.4 42.2 49.4 36.2 54.6 34.4 C57.2 33.4 60.5 33.4 63.6 34.6 C68.8 36.6 72.8 41.2 72.4 47.2 C72.1 51.8 69.2 55.6 64.2 56.2 C61.4 56.5 58.4 55.4 56.4 56.2 C52.4 57.4 48.2 53.2 47.4 47.4 Z" fill="none" stroke="#233d57" stroke-width="1.3"/>
+
+            <!-- Детальные извилины (гири и борозды) -->
+            <g fill="none" stroke="#263f59" stroke-width="1.15" stroke-linecap="round">
+              <path d="M51.2 41.4 C53.4 39.2 57.2 39.6 58.4 42.4 C59.3 44.6 57.6 47.2 54.8 47.2"/>
+              <path d="M50.6 48.6 C52.8 50.6 56.6 50.8 59.8 48.8 C62.2 47.2 64.4 47.8 66.2 49.8"/>
+              <path d="M56.8 35.8 C58.6 37.4 61.4 38.2 63.8 37.6"/>
+              <path d="M62.4 41.8 C64.8 40.4 68.2 41.4 68.8 44.4 C69.2 46.6 67.2 48.4 64.8 47.8"/>
+              <path d="M53.4 53.6 C55.6 52.4 58.4 52.8 60.2 54.2"/>
+            </g>
+            <!-- Светлый живой блик сверху коры -->
+            <path d="M51.8 37.2 C54.2 35.6 57.4 35.4 59.8 36.1" fill="none" stroke="#ffece4" stroke-width="1.25" stroke-linecap="round" opacity="0.82"/>
+          </g>
+        </symbol>
+
+        <!-- 2. ЯРЛЫК «КНИГИ»: Стопка томов + раскрытый фолиант с золотой закладкой -->
+        <symbol id="stihiyaBooksSymbol" viewBox="0 0 120 96">
+          <!-- Задний том (рубиново-бордовый переплёт, чуть наклонён — символ переключения книг) -->
+          <g transform="rotate(10 74 44)" filter="url(#deckCardShadow)">
+            <rect x="48" y="9" width="46" height="60" rx="5.5" fill="url(#deckHeartRuby)" stroke="#6e1022" stroke-width="1.2"/>
+            <rect x="52" y="13" width="38" height="52" rx="3" fill="none" stroke="#f3c869" stroke-width="1.15" opacity="0.82"/>
+            <!-- Обрез страниц справа -->
+            <path d="M89.5 13.5 H93 C94.2 13.5 95 14.5 95 15.8 V63.2 C95 64.5 94.2 65.5 93 65.5 H89.5 Z" fill="url(#deckCardParch)" stroke="#b39a6d" stroke-width="0.9"/>
+            <!-- Золотой ромб на обложке заднего тома -->
+            <polygon points="71,27 77,36 71,45 65,36" fill="none" stroke="#f7d37e" stroke-width="1.2"/>
+            <circle cx="71" cy="36" r="1.8" fill="#f7d37e"/>
+          </g>
+
+          <!-- Передний раскрытый фолиант (сапфировый переплёт + тёплые веерные страницы) -->
+          <g filter="url(#deckCardShadow)">
+            <!-- Твёрдый сапфировый переплёт -->
+            <path d="M12 31 C12 28.5 14 27 16.5 27.4 L58 34 L99.5 27.4 C102 27 104 28.5 104 31 L101 76.5 C100.8 78.8 99 80.2 96.6 80 L58 75.5 L19.4 80 C17 80.2 15.2 78.8 15 76.5 Z" fill="url(#deckBrainCool)" stroke="#16314c" stroke-width="1.4" stroke-linejoin="round"/>
+            <!-- Золотые уголки переплёта -->
+            <path d="M16 32 L17.6 31.8 M16.4 74.5 L21 75.2 M99.6 74.5 L95 75.2" stroke="#f3c65f" stroke-width="1.8" stroke-linecap="round"/>
+
+            <!-- Многослойный срез страниц снизу -->
+            <path d="M19 73.2 C31 70 45 71 58 75.5 C71 71 85 70 97 73.2 L97.5 76.2 C85 73.4 71 74.2 58 78.4 C45 74.2 31 73.4 18.5 76.2 Z" fill="#dbc7a0" stroke="#9e8458" stroke-width="0.95"/>
+
+            <!-- Левая раскрытая страница -->
+            <path d="M19.5 24.5 C32 21.8 46.5 24.2 58 31.8 V74 C46 67.8 32 66.4 19 69.5 Z" fill="url(#deckCardParch)" stroke="#b39a6d" stroke-width="1.15" stroke-linejoin="round"/>
+            <!-- Правая раскрытая страница -->
+            <path d="M96.5 24.5 C84 21.8 69.5 24.2 58 31.8 V74 C70 67.8 84 66.4 97 69.5 Z" fill="url(#deckCardParch)" stroke="#b39a6d" stroke-width="1.15" stroke-linejoin="round"/>
+            <!-- Мягкая тень перегиба в корешке -->
+            <line x1="58" y1="31.8" x2="58" y2="74" stroke="#8f754d" stroke-width="1.35"/>
+
+            <!-- Буквица и строки текста на левой странице -->
+            <rect x="25.5" y="30.5" width="9.5" height="9.5" rx="1.8" fill="url(#deckCupGold)" stroke="#8c5412" stroke-width="0.9"/>
+            <path d="M28.2 37.8 L30.2 32.8 L32.2 37.8 M28.9 36.2 H31.5" fill="none" stroke="#5e3208" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <g stroke="#7a6445" stroke-width="1.25" stroke-linecap="round" opacity="0.82">
+              <line x1="38.2" y1="32.5" x2="51.5" y2="34.2"/>
+              <line x1="38.2" y1="37.2" x2="51.5" y2="38.8"/>
+              <line x1="25.5" y1="44.8" x2="51.5" y2="46.4"/>
+              <line x1="25.5" y1="49.8" x2="51.5" y2="51.4"/>
+              <line x1="25.5" y1="54.8" x2="49" y2="56.2"/>
+              <line x1="25.5" y1="59.8" x2="45.5" y2="61"/>
+            </g>
+
+            <!-- Мини-иллюстрация звезды и строки на правой странице -->
+            <g stroke="#7a6445" stroke-width="1.25" stroke-linecap="round" opacity="0.82">
+              <line x1="64.5" y1="34.2" x2="90.5" y2="32.5"/>
+              <line x1="64.5" y1="39.2" x2="88.5" y2="37.6"/>
+              <line x1="64.5" y1="54.8" x2="90.5" y2="53.2"/>
+              <line x1="64.5" y1="59.8" x2="85.5" y2="58.4"/>
+            </g>
+            <!-- Поэтическая звёздочка-виньетка в центре правой страницы -->
+            <path d="M77.5 41.2 L79.1 45.1 L83.2 46.2 L79.1 47.4 L77.5 51.2 L75.9 47.4 L71.8 46.2 L75.9 45.1 Z" fill="url(#deckCupGold)" stroke="#9e5e10" stroke-width="0.7" stroke-linejoin="round"/>
+            <circle cx="69.2" cy="46.2" r="1.1" fill="#537ca6"/>
+            <circle cx="85.8" cy="46.2" r="1.1" fill="#537ca6"/>
+
+            <!-- Золотая шёлковая лента-закладка из корешка -->
+            <path d="M55.2 71.5 H60.8 V87.5 L58 83.8 L55.2 87.5 Z" fill="url(#deckCupGold)" stroke="#8c5010" stroke-width="1" stroke-linejoin="round"/>
+            <!-- Верхние искорки вдохновения над раскрытой книгой -->
+            <path d="M58 14.5 l1-2.4 1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1z" fill="#ffe699"/>
+            <circle cx="49" cy="18.2" r="1.2" fill="#f6c762" opacity="0.85"/>
+            <circle cx="67.5" cy="18.5" r="1.1" fill="#f6c762" opacity="0.8"/>
+          </g>
+        </symbol>
+
+        <!-- 3. ЯРЛЫК «ЗАКОНЫ И ТЕКСТЫ»: Свиток-кодекс с параграфом §, весами и сургучной печатью -->
+        <symbol id="stihiyaTextsSymbol" viewBox="0 0 120 96">
+          <!-- Задний лист кодекса (наклонён влево — символ переключения между документами/законами) -->
+          <g transform="rotate(-9 46 50)" filter="url(#deckCardShadow)">
+            <rect x="20" y="13" width="54" height="68" rx="5" fill="url(#deckCardParch)" stroke="#b0bcc9" stroke-width="1.05"/>
+            <rect x="24.5" y="17.5" width="45" height="59" rx="2.5" fill="none" stroke="#5c82a8" stroke-width="1.1" opacity="0.8"/>
+            <g stroke="#7a8c9e" stroke-width="1.15" stroke-linecap="round" opacity="0.72">
+              <line x1="29" y1="25" x2="54" y2="25"/>
+              <line x1="29" y1="30.5" x2="50" y2="30.5"/>
+              <line x1="29" y1="36" x2="46" y2="36"/>
+            </g>
+          </g>
+
+          <!-- Основной развёрнутый свиток-кодекс на переднем плане -->
+          <g filter="url(#deckCardShadow)">
+            <!-- Тело пергаментного свитка -->
+            <path d="M35 19 H87 C88.5 19 89.5 20.2 89.5 21.8 V74.2 C89.5 75.8 88.5 77 87 77 H35 C33.5 77 32.5 75.8 32.5 74.2 V21.8 C32.5 20.2 33.5 19 35 19 Z" fill="url(#deckCardParch)" stroke="#bfa980" stroke-width="1.1"/>
+            <!-- Тонкая внутренняя кодексная рамка -->
+            <rect x="37" y="24" width="48" height="48" rx="2" fill="none" stroke="#537ca6" stroke-width="1.15" opacity="0.85"/>
+
+            <!-- Верхний валик свитка с золотыми навершиями -->
+            <rect x="24" y="12.5" width="74" height="9.2" rx="4.6" fill="url(#deckCupGold)" stroke="#7a4610" stroke-width="1.2"/>
+            <rect x="32.5" y="12.5" width="57" height="9.2" rx="2.8" fill="url(#deckCardParch)" stroke="#a38654" stroke-width="1"/>
+            <line x1="36" y1="16.2" x2="86" y2="16.2" stroke="#ffffff" stroke-width="1.1" opacity="0.65" stroke-linecap="round"/>
+
+            <!-- Нижний валик свитка с золотыми навершиями -->
+            <rect x="24" y="74.3" width="74" height="9.2" rx="4.6" fill="url(#deckCupGold)" stroke="#7a4610" stroke-width="1.2"/>
+            <rect x="32.5" y="74.3" width="57" height="9.2" rx="2.8" fill="url(#deckCardParch)" stroke="#a38654" stroke-width="1"/>
+            <line x1="36" y1="77.8" x2="86" y2="77.8" stroke="#ffffff" stroke-width="1.1" opacity="0.65" stroke-linecap="round"/>
+
+            <!-- Золотой символ параграфа § (законы и статьи) слева вверху -->
+            <text x="48.5" y="47.5" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="22" fill="url(#deckCupGold)" stroke="#7d4810" stroke-width="0.9">§</text>
+
+            <!-- Мини-весы правосудия над текстом справа -->
+            <g stroke="#4a739c" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <line x1="71" y1="28.5" x2="71" y2="39.5"/>
+              <line x1="63.5" y1="31.2" x2="78.5" y2="31.2"/>
+              <path d="M63.5 31.2 L61.2 36.2 H65.8 Z"/>
+              <path d="M78.5 31.2 L76.2 36.2 H80.8 Z"/>
+              <line x1="67.5" y1="39.5" x2="74.5" y2="39.5"/>
+            </g>
+
+            <!-- Чёткие строки статей/текста на свитке -->
+            <g stroke="#6c593e" stroke-width="1.35" stroke-linecap="round" opacity="0.84">
+              <line x1="60.5" y1="45" x2="80.5" y2="45"/>
+              <line x1="42.5" y1="51.5" x2="79.5" y2="51.5"/>
+              <line x1="42.5" y1="57" x2="71" y2="57"/>
+              <line x1="42.5" y1="62.5" x2="65.5" y2="62.5"/>
+              <line x1="42.5" y1="67.8" x2="61.5" y2="67.8"/>
+            </g>
+
+            <!-- Рубиновая сургучная печать с золотыми лентами в правом нижнем углу -->
+            <path d="M74.5 67 L71.5 76.5 L75.5 74.2 L78.5 77 L79 67 Z" fill="url(#deckCupGold)" stroke="#854b10" stroke-width="0.85" stroke-linejoin="round"/>
+            <path d="M81 67 L84.8 76.2 L81.2 74 L78.5 76.8 L77.5 67 Z" fill="url(#deckHeartRuby)" stroke="#6e1022" stroke-width="0.85" stroke-linejoin="round"/>
+            <circle cx="78" cy="63.5" r="8.6" fill="url(#deckHeartRuby)" stroke="#6e1022" stroke-width="1.25"/>
+            <circle cx="78" cy="63.5" r="5.6" fill="none" stroke="#f7cf78" stroke-width="1" stroke-dasharray="2 1.2"/>
+            <polygon points="78,59.5 79.1,62.1 81.8,62.4 79.7,64.2 80.3,66.9 78,65.5 75.7,66.9 76.3,64.2 74.2,62.4 76.9,62.1" fill="#ffe79e"/>
+          </g>
+        </symbol>
+      </svg>
+
       <div class="studio-drawer-down" id="studioDrawer">
-        <button class="studio-slot-btn" data-slot="1" aria-label="Инструмент 1" title="Инструмент 1">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 7V4h16v3"/>
-            <path d="M9 20h6"/>
-            <path d="M12 4v16"/>
+        <button class="studio-slot-btn deck-btn" data-slot="1" data-lib-tab="poems" aria-label="Стихи" title="Стихи — выбор и переключение">
+          <svg width="42" height="34" viewBox="0 0 120 96" aria-hidden="true">
+            <use href="#stihiyaDeckSymbol"/>
           </svg>
         </button>
-        <button class="studio-slot-btn" data-slot="2" aria-label="Инструмент 2" title="Инструмент 2">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="3"/>
-            <circle cx="8.5" cy="8.5" r="1.5"/>
-            <path d="m21 15-5-5L5 21"/>
+        <button class="studio-slot-btn deck-btn" data-slot="2" data-lib-tab="books" aria-label="Книги" title="Книги — выбор и переключение">
+          <svg width="42" height="34" viewBox="0 0 120 96" aria-hidden="true">
+            <use href="#stihiyaBooksSymbol"/>
           </svg>
         </button>
-        <button class="studio-slot-btn" data-slot="3" aria-label="Инструмент 3" title="Инструмент 3">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
+        <button class="studio-slot-btn deck-btn" data-slot="3" data-lib-tab="texts" aria-label="Законы и тексты" title="Законы, кодексы и другие тексты">
+          <svg width="42" height="34" viewBox="0 0 120 96" aria-hidden="true">
+            <use href="#stihiyaTextsSymbol"/>
           </svg>
         </button>
         <button class="capsule-close-vert" id="studioCloseBtn" aria-label="Свернуть панель студии">
@@ -4218,13 +5025,31 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           </a>
           <div class="mhub-key-row">
-            <input type="text" class="mhub-key-input" id="mhubKeyInput" placeholder="2. Вставь ключ API (sk-… / pza_…)" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
+            <input type="text" class="mhub-key-input" id="mhubKeyInput" placeholder="2. Вставь ключ API (vsellm_… / sk-… / pza_…)" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
             <button class="mhub-paste-btn" id="mhubPasteBtn">Вставить</button>
           </div>
           <input type="url" class="mhub-custom-url hidden" id="mhubCustomUrl" placeholder="https://api.example.com/v1/chat/completions" autocomplete="off" spellcheck="false" />
           <div class="mhub-key-status" id="mhubKeyStatus">
             <span class="mhub-dot" id="mhubKeyDot"></span>
             <span id="mhubKeyStatusText">Ключ не подключён (доступен локальный демо-кастом)</span>
+            <button class="mhub-test-ai-btn" id="mhubTestAiBtn">Проверить</button>
+          </div>
+        </div>
+
+        <div class="mhub-card" id="hapticsCard">
+          <div class="mhub-card-title">
+            <span>Тактильный отклик (Haptics)</span>
+            <span class="haptics-badge" id="hapticsBadge">Taptic</span>
+          </div>
+          <div class="mhub-desc">Микрощелчки на строфах, ползунке блюра, тюли, лупе, ошибках караоке и слиянии кнопок.</div>
+          <div class="haptics-modes" id="hapticsModes">
+            <button class="mhub-prov-btn" data-hmode="off">Выкл</button>
+            <button class="mhub-prov-btn" data-hmode="soft">Мягкий</button>
+            <button class="mhub-prov-btn" data-hmode="crisp">Чёткий</button>
+          </div>
+          <div class="haptics-test-row">
+            <span class="haptics-badge" id="hapticsHint">Android вибро · iOS Taptic · Telegram</span>
+            <button class="haptics-test-btn" id="hapticsTestBtn">Проверить отклик</button>
           </div>
         </div>
 
@@ -4236,7 +5061,7 @@
           <div class="mhub-desc">Быстрая шпаргалка по всем скрытым возможностям, хлястикам и свайпам.</div>
           <div class="mhub-guide-body" id="mhubGuideBody">
             • <b>Штора и Тюль:</b> тяни пальцем влево/вправо по экрану. Панель тюли и палитру шторы можно сразу смахнуть вправо.<br/>
-            • <b>Шкала прогресса сверху:</b> тап — лупа + тепловая карта текста; двойной тап — быстрый скролл; долгое нажатие — сброс прогресса.<br/>
+            • <b>Шкала прогресса сверху:</b> тап — лупа + тепловая карта текста; двойной тап — быстрый скролл; долгое нажатие в Творческой студии — сброс прогресса.<br/>
             • <b>Микрофон и «Эхо»:</b> после остановки записи на 15 сек появляется кнопка-спутник для зеркального прослушивания и повтора твоих движений.<br/>
             • <b>Учить с конца:</b> кнопка внизу панели тюли плавно переворачивает строфы стиха с сохранением тепловой карты.<br/>
             • <b>Волшебная палочка:</b> перетащи на любой слой экрана для кастома; влево в хлястике — ↩ отмена и ↪ возврат.<br/>
@@ -4267,46 +5092,29 @@
       <div style="height: 24px; flex-shrink: 0;"></div>
     </div>
 
+    <div class="studio-icon-bar" id="studioIconBar" data-ui="1">
+      <button class="studio-bar-btn deck-btn active" id="studioDeckBtn" data-lib-tab="poems" aria-label="Стихи" title="Стихи — выбор и переключение">
+        <svg width="86" height="69" viewBox="0 0 120 96" aria-hidden="true">
+          <use href="#stihiyaDeckSymbol"/>
+        </svg>
+      </button>
+      <button class="studio-bar-btn deck-btn" id="studioBooksBtn" data-lib-tab="books" aria-label="Книги" title="Книги — выбор и переключение">
+        <svg width="86" height="69" viewBox="0 0 120 96" aria-hidden="true">
+          <use href="#stihiyaBooksSymbol"/>
+        </svg>
+      </button>
+      <button class="studio-bar-btn deck-btn" id="studioTextsBtn" data-lib-tab="texts" aria-label="Законы и тексты" title="Законы, кодексы и другие тексты">
+        <svg width="86" height="69" viewBox="0 0 120 96" aria-hidden="true">
+          <use href="#stihiyaTextsSymbol"/>
+        </svg>
+      </button>
+    </div>
+
     <div class="font-bar" id="fontBar" data-ui="1">
       <button class="circle-mini-btn" id="fontMinus">−</button>
       <input type="range" class="font-slider" id="fontSlider" min="11" max="22" step="1" value="16" />
       <button class="circle-mini-btn" id="fontPlus">+</button>
       <span class="font-val" id="fontVal">16</span>
-    </div>
-
-    <div class="key-bar stt" id="keyBarStt" data-ui="1">
-      <div class="key-icon">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-        </svg>
-      </div>
-      <input type="text" class="key-input" id="dgKeyInput" placeholder="••••••••••••••••••••••••••••••••" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
-      <div class="key-dot"></div>
-    </div>
-
-    <div class="key-bar llm" id="keyBarLlm" data-ui="1">
-      <div class="key-icon">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
-        </svg>
-      </div>
-      <input type="text" class="key-input" id="llmKeyInput" placeholder="••••••••••••••••••••••••••••••••" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
-      <div class="key-dot"></div>
-    </div>
-
-    <div class="key-bar voice" id="keyBarVoice" data-ui="1">
-      <div class="key-icon">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2 10v3"/>
-          <path d="M6 6v11"/>
-          <path d="M10 3v18"/>
-          <path d="M14 8v7"/>
-          <path d="M18 5v13"/>
-          <path d="M22 10v3"/>
-        </svg>
-      </div>
-      <div class="voice-presets" id="voicePresets"></div>
     </div>
 
     <div class="bg-dock" id="bgDock" data-ui="1">
@@ -4345,8 +5153,8 @@
 
     <canvas class="magic-fx-canvas" id="magicFxCanvas"></canvas>
 
-    <!-- Фантом палочки на выбранном элементе -->
-    <div class="magic-phantom-pin" id="magicPhantomPin" data-ui="1" title="Убрать фантом">
+    <!-- Фантом палочки на выбранном элементе (по умолчанию в голосовом режиме) -->
+    <div class="magic-phantom-pin" id="magicPhantomPin" data-ui="1" title="Нажми, чтобы говорить или отправить">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M5 17.5 L14.5 6.5"/>
         <path d="M12.2 9.1 L14.5 6.5" stroke-width="2.4"/>
@@ -4356,7 +5164,54 @@
       </svg>
     </div>
 
-    <!-- Окно кастомизации элемента рядом с фантомом -->
+    <!-- Кнопка-спутник СЛЕВА от фантома: вернуться в голосовой режим -->
+    <button class="magic-mode-sat-btn voice-sat" id="magicVoiceToggleBtn" data-ui="1" aria-label="Голосовой режим" title="Переключить на голос">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" y1="19" x2="12" y2="22"/>
+      </svg>
+    </button>
+
+    <!-- Кнопка-спутник СПРАВА от фантома: переключиться в текстовый режим -->
+    <button class="magic-mode-sat-btn" id="magicTextToggleBtn" data-ui="1" aria-label="Текстовый режим" title="Переключить на текст">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="2.5"/>
+        <line x1="6" y1="9.5" x2="6.01" y2="9.5"/>
+        <line x1="10" y1="9.5" x2="10.01" y2="9.5"/>
+        <line x1="14" y1="9.5" x2="14.01" y2="9.5"/>
+        <line x1="18" y1="9.5" x2="18.01" y2="9.5"/>
+        <line x1="7" y1="14.5" x2="17" y2="14.5"/>
+      </svg>
+    </button>
+
+    <!-- Компактная плавающая капсула голосового ИИ-кастома -->
+    <div class="magic-voice-pill" id="magicVoicePill" data-ui="1">
+      <div class="mvp-top">
+        <button class="mvp-layer-btn" id="mvpLayerBtn" title="Нажми, чтобы переключить слой">Элемент</button>
+        <div class="mvp-top-right">
+          <button class="mvp-prov-badge" id="mvpProvBadge" title="Настройки ключа ИИ">VseLLM</button>
+          <button class="mvp-close-btn" id="mvpCloseBtn" aria-label="Закрыть голосовой кастом">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="mvp-body">
+        <span class="mvp-dot" id="mvpDot"></span>
+        <div class="mvp-transcript" id="mvpTranscript">Слушаю… скажи, что изменить</div>
+        <button class="mvp-action-btn" id="mvpActionBtn" aria-label="Говорить или применить" title="Говорить / Применить">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Окно кастомизации элемента рядом с фантомом (текстовый режим) -->
     <div class="magic-custom-popup" id="magicCustomPopup" data-ui="1">
       <div class="mcp-head">
         <div class="mcp-title-wrap">
@@ -4368,11 +5223,19 @@
           </div>
           <div class="mcp-title" id="mcpTitle">Кастом элемента</div>
         </div>
-        <button class="mcp-close" id="mcpCloseBtn" aria-label="Закрыть">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
+        <div class="mcp-head-actions">
+          <button class="mcp-voice-switch-btn" id="mcpVoiceSwitchBtn" aria-label="Голосовой режим" title="Вернуться в голосовой режим">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            </svg>
+          </button>
+          <button class="mcp-close" id="mcpCloseBtn" aria-label="Закрыть">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
       </div>
       <div class="mcp-layers" id="mcpLayers"></div>
       <div class="mcp-hint-box" id="mcpHintBox">Опиши желаемый вид элемента или прикрепи фото-референс — ИИ преобразит выбранный слой прямо на экране.</div>
@@ -4579,6 +5442,11 @@
         </svg>
       </div>
 
+      <div class="mic-left-sats" id="micLeftSats" data-ui="1">
+        <button class="mic-sat-mini" id="curtainGameBtn" aria-label="Штора наступает" title="Игра «Штора наступает»">⚔️</button>
+        <button class="mic-sat-mini" id="roleCardBtn" aria-label="Карточка-роль" title="Вытянуть карточку-роль">🎭</button>
+      </div>
+
       <button class="mic-btn" id="micBtn" aria-label="Mic">
         <div class="vu-ring" id="vuRing"></div>
         <svg id="micIcon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -4623,18 +5491,206 @@
         </div>
       </div>
     </div>
+
+    <!-- Карточка-роль для весёлого чтения -->
+    <div class="role-card-toast" id="roleCardToast" data-ui="1">
+      <div class="role-card-emoji" id="roleCardEmoji">🕵️</div>
+      <div class="role-card-body" id="roleCardBody" title="Нажми для новой роли">
+        <div class="role-card-label">Запись идёт · потом жми Стоп → Эхо</div>
+        <div class="role-card-text" id="roleCardText">Прочитай шёпотом, как шпион</div>
+      </div>
+      <button class="role-card-close" id="roleCardCloseBtn" aria-label="Скрыть роль">×</button>
+    </div>
+
+    <!-- Голосовые фильтры «Эхо из прошлого» (видны при прослушивании своей записи) -->
+    <div class="echo-fx-bar" id="echoFxBar" data-ui="1">
+      <button class="echo-fx-chip active" data-fx="normal">Обычный</button>
+      <button class="echo-fx-chip" data-fx="giant">👹 Великан</button>
+      <button class="echo-fx-chip" data-fx="chipmunk">🐿️ Бурундук</button>
+      <button class="echo-fx-chip" data-fx="cave">🏔️ Пещера</button>
+      <button class="echo-fx-chip" data-fx="robot">🤖 Робот</button>
+    </div>
   </div>
 
   <script>
     const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
     const isTelegramMiniApp = Boolean(tg && (tg.initData || (tg.platform && tg.platform !== 'unknown')));
 
-    function tgHaptic(kind = 'light') {
-      if (!tg || !tg.HapticFeedback) return;
+    /* ==================== УНИВЕРСАЛЬНЫЙ ТАКТИЛЬНЫЙ ДВИЖОК (ANDROID PWA + iOS 17.4+ TAPTIC + TELEGRAM) ==================== */
+    const Haptics = (() => {
+      const STORAGE_KEY = 'stihiya_haptics_mode';
+      let mode = 'crisp'; // 'off' | 'soft' | 'crisp'
       try {
-        if (kind === 'selection') tg.HapticFeedback.selectionChanged();
-        else tg.HapticFeedback.impactOccurred(kind);
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === 'off' || saved === 'soft' || saved === 'crisp') mode = saved;
       } catch (_) {}
+
+      const hasTgHaptic = () => Boolean(tg && tg.HapticFeedback);
+      const hasVibrate = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+      const isIOSLike = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      let iosSwitchLabel = null;
+      function ensureIosTapticSwitch() {
+        if (iosSwitchLabel || !document.body) return iosSwitchLabel;
+        try {
+          const id = 'stihiyaIosHapticSwitch';
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.id = id;
+          input.setAttribute('switch', '');
+          input.setAttribute('aria-hidden', 'true');
+          input.tabIndex = -1;
+          input.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;';
+          const label = document.createElement('label');
+          label.setAttribute('for', id);
+          label.setAttribute('aria-hidden', 'true');
+          label.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;';
+          document.body.appendChild(input);
+          document.body.appendChild(label);
+          iosSwitchLabel = label;
+        } catch (_) {}
+        return iosSwitchLabel;
+      }
+
+      // Короткие сухие импульсы (в мс) под линейные X-axis моторчики Android (ощущение Taptic Engine, без грубого жужжания)
+      const PATTERNS = {
+        tick: 6,
+        selection: 8,
+        light: 10,
+        latch: 11,
+        edge: 14,
+        medium: 15,
+        heavy: 22,
+        spark: [7, 26, 9],
+        magnet: [8, 22, 15],
+        flip: [9, 36, 12],
+        error: [11, 38, 15],
+        success: [8, 28, 13, 28, 22],
+        birth: [8, 26, 12, 26, 20],
+        fade: [14, 34, 7],
+        reset: [18, 44, 28],
+        timerDone: [16, 110, 16, 110, 24],
+        demo: [9, 36, 14, 48, 22]
+      };
+
+      const THROTTLE_MS = {
+        tick: 60,
+        selection: 28,
+        light: 28,
+        latch: 45,
+        edge: 140,
+        error: 260,
+        magnet: 160
+      };
+
+      const lastAt = Object.create(null);
+
+      function scalePattern(pat, factor) {
+        if (typeof pat === 'number') return Math.max(4, Math.round(pat * factor));
+        return pat.map((v, idx) => (idx % 2 === 0 ? Math.max(4, Math.round(v * factor)) : v));
+      }
+
+      function play(kind = 'light', opts = {}) {
+        if (mode === 'off') return;
+        // В «Мягком» режиме отключаем частые микро-тики скролла, оставляя все нажатия, ошибки и события
+        if (mode === 'soft' && kind === 'tick' && !opts.forceInSoft) return;
+
+        const now = performance.now();
+        const minGap = THROTTLE_MS[kind] || 22;
+        if (!opts.noThrottle && lastAt[kind] && now - lastAt[kind] < minGap) return;
+        lastAt[kind] = now;
+
+        // 1. Нативный Telegram Mini App HapticFeedback
+        if (hasTgHaptic()) {
+          try {
+            if (kind === 'tick' || kind === 'selection') tg.HapticFeedback.selectionChanged();
+            else if (kind === 'error') tg.HapticFeedback.notificationOccurred('warning');
+            else if (kind === 'success' || kind === 'birth' || kind === 'timerDone' || kind === 'demo') tg.HapticFeedback.notificationOccurred('success');
+            else if (kind === 'heavy' || kind === 'reset') tg.HapticFeedback.impactOccurred('heavy');
+            else if (kind === 'medium' || kind === 'edge' || kind === 'magnet' || kind === 'flip' || kind === 'spark') tg.HapticFeedback.impactOccurred('medium');
+            else tg.HapticFeedback.impactOccurred('light');
+            return;
+          } catch (_) {}
+        }
+
+        // 2. Android PWA / Chrome (navigator.vibrate)
+        if (hasVibrate()) {
+          try {
+            const raw = PATTERNS[kind] !== undefined ? PATTERNS[kind] : PATTERNS.light;
+            const scaled = mode === 'soft' ? scalePattern(raw, 0.68) : raw;
+            navigator.vibrate(scaled);
+            return;
+          } catch (_) {}
+        }
+
+        // 3. iPhone / iOS 17.4+ Safari PWA (скрытый системный switch -> аппаратный щелчок Taptic Engine)
+        if (isIOSLike() && kind !== 'tick') {
+          try {
+            const lbl = ensureIosTapticSwitch();
+            if (lbl) lbl.click();
+          } catch (_) {}
+        }
+      }
+
+      function getDriverLabel() {
+        if (hasTgHaptic()) return 'Telegram Haptic';
+        if (hasVibrate()) return 'Android Taptic';
+        if (isIOSLike()) return 'iOS Taptic (17.4+)';
+        return 'Только на телефоне';
+      }
+
+      function syncUI() {
+        const modesWrap = document.getElementById('hapticsModes');
+        const badge = document.getElementById('hapticsBadge');
+        if (badge) badge.textContent = mode === 'off' ? 'Выключено' : getDriverLabel();
+        if (modesWrap) {
+          modesWrap.querySelectorAll('[data-hmode]').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.hmode === mode);
+          });
+        }
+      }
+
+      function setMode(nextMode) {
+        if (nextMode !== 'off' && nextMode !== 'soft' && nextMode !== 'crisp') return;
+        mode = nextMode;
+        try { localStorage.setItem(STORAGE_KEY, mode); } catch (_) {}
+        syncUI();
+        if (mode !== 'off') play('selection', { noThrottle: true });
+      }
+
+      function bindUI() {
+        const modesWrap = document.getElementById('hapticsModes');
+        const testBtn = document.getElementById('hapticsTestBtn');
+        if (modesWrap) {
+          modesWrap.querySelectorAll('[data-hmode]').forEach((btn) => {
+            btn.onclick = (e) => {
+              e.stopPropagation();
+              setMode(btn.dataset.hmode);
+            };
+          });
+        }
+        if (testBtn) {
+          testBtn.onclick = (e) => {
+            e.stopPropagation();
+            if (mode === 'off') setMode('crisp');
+            play('demo', { noThrottle: true, forceInSoft: true });
+          };
+        }
+        syncUI();
+      }
+
+      bindUI();
+
+      return {
+        play,
+        setMode,
+        getMode: () => mode,
+        syncUI
+      };
+    })();
+
+    function tgHaptic(kind = 'light') {
+      Haptics.play(kind);
     }
 
     function applyTelegramSafeAreas() {
@@ -4843,7 +5899,6 @@
 
     const savedMaskMode = localStorage.getItem('stihiya_tulle_mask') === 'initials' ? 'initials' : 'none';
     const savedVoice = (localStorage.getItem('stihiya_vsellm_voice') || 'onyx').trim();
-    const savedCutoff = localStorage.getItem('stihiya_tulle_cutoff');
     const rawSavedFont = Number(localStorage.getItem('stihiya_font'));
     const initialFont = rawSavedFont ? Math.max(11, Math.min(22, rawSavedFont)) : 16;
     const rawSavedBlur = localStorage.getItem('stihiya_blur_v2');
@@ -4854,7 +5909,7 @@
       dgKey: (localStorage.getItem('stihiya_dg_key') || '').replace(/\s+/g, ''),
       llmKey: (localStorage.getItem('stihiya_llm_key') || '').replace(/\s+/g, ''),
       voiceId: VOICE_PRESETS.some(v => v.id === savedVoice) ? savedVoice : 'onyx',
-      tulleVoiceCutoff: savedCutoff === '1',
+      tulleVoiceCutoff: false,
       ttsWarn: false,
       fontSize: initialFont,
       bgId: localStorage.getItem('stihiya_bg') || 'midnight',
@@ -4883,7 +5938,7 @@
       studioDrawerOpen: false,
       magicDrawerOpen: false,
       magicHubOpen: false,
-      aiProvider: localStorage.getItem('stihiya_ai_provider') || (/^(ru|be|kk|uk)/i.test(navigator.language || 'ru') ? 'polza' : 'openrouter'),
+      aiProvider: localStorage.getItem('stihiya_ai_provider') || (/^(ru|be|kk|uk)/i.test(navigator.language || 'ru') ? 'vsellm' : 'openrouter'),
       aiKey: (localStorage.getItem('stihiya_ai_key') || '').trim(),
       aiCustomUrl: (localStorage.getItem('stihiya_ai_custom_url') || '').trim(),
       anchorStart: 0,
@@ -4896,10 +5951,12 @@
       echoWaiting: false,
       echoLoading: false,
       wordHeat: [],
-      wordMissHeat: []
+      wordMissHeat: [],
+      wordHeatAt: []
     };
 
     const appEl = document.getElementById('app');
+    const bgLivingLayer = document.getElementById('bgLivingLayer');
     const stageEl = document.getElementById('stage');
     const scrollContainer = document.getElementById('scrollContainer');
     const poemDisplay = document.getElementById('poemDisplay');
@@ -4933,15 +5990,13 @@
     const profileRoom = document.getElementById('profileRoom');
     const profileCloseBtn = document.getElementById('profileCloseBtn');
     const profileTestCamBtn = document.getElementById('profileTestCamBtn');
+    const studioIconBar = document.getElementById('studioIconBar');
+    const studioDeckBtn = document.getElementById('studioDeckBtn');
+    const studioBooksBtn = document.getElementById('studioBooksBtn');
+    const studioTextsBtn = document.getElementById('studioTextsBtn');
     const fontBar = document.getElementById('fontBar');
     const fontSlider = document.getElementById('fontSlider');
     const fontVal = document.getElementById('fontVal');
-    const keyBarStt = document.getElementById('keyBarStt');
-    const dgKeyInput = document.getElementById('dgKeyInput');
-    const keyBarLlm = document.getElementById('keyBarLlm');
-    const llmKeyInput = document.getElementById('llmKeyInput');
-    const keyBarVoice = document.getElementById('keyBarVoice');
-    const voicePresetsEl = document.getElementById('voicePresets');
     const playBtnWrap = document.getElementById('playBtnWrap');
     const voicePeekTab = document.getElementById('voicePeekTab');
     const voiceCloseBtn = document.getElementById('voiceCloseBtn');
@@ -4995,8 +6050,17 @@
     const magicTargetPill = document.getElementById('magicTargetPill');
     const magicFxCanvas = document.getElementById('magicFxCanvas');
     const magicPhantomPin = document.getElementById('magicPhantomPin');
+    const magicVoiceToggleBtn = document.getElementById('magicVoiceToggleBtn');
+    const magicTextToggleBtn = document.getElementById('magicTextToggleBtn');
+    const magicVoicePill = document.getElementById('magicVoicePill');
+    const mvpLayerBtn = document.getElementById('mvpLayerBtn');
+    const mvpProvBadge = document.getElementById('mvpProvBadge');
+    const mvpCloseBtn = document.getElementById('mvpCloseBtn');
+    const mvpTranscript = document.getElementById('mvpTranscript');
+    const mvpActionBtn = document.getElementById('mvpActionBtn');
     const magicCustomPopup = document.getElementById('magicCustomPopup');
     const mcpTitle = document.getElementById('mcpTitle');
+    const mcpVoiceSwitchBtn = document.getElementById('mcpVoiceSwitchBtn');
     const mcpCloseBtn = document.getElementById('mcpCloseBtn');
     const mcpLayers = document.getElementById('mcpLayers');
     const mcpHintBox = document.getElementById('mcpHintBox');
@@ -5015,6 +6079,7 @@
     const mhubCustomUrl = document.getElementById('mhubCustomUrl');
     const mhubKeyDot = document.getElementById('mhubKeyDot');
     const mhubKeyStatusText = document.getElementById('mhubKeyStatusText');
+    const mhubTestAiBtn = document.getElementById('mhubTestAiBtn');
     const mhubGuideToggle = document.getElementById('mhubGuideToggle');
     const mhubGuideBody = document.getElementById('mhubGuideBody');
     const mhubFeedbackBtn = document.getElementById('mhubFeedbackBtn');
@@ -5033,6 +6098,14 @@
     const micControls = document.getElementById('micControls');
     const micStatusPill = document.getElementById('micStatusPill');
     const micBtn = document.getElementById('micBtn');
+    const roleCardBtn = document.getElementById('roleCardBtn');
+    const curtainGameBtn = document.getElementById('curtainGameBtn');
+    const roleCardToast = document.getElementById('roleCardToast');
+    const roleCardEmoji = document.getElementById('roleCardEmoji');
+    const roleCardBody = document.getElementById('roleCardBody');
+    const roleCardText = document.getElementById('roleCardText');
+    const roleCardCloseBtn = document.getElementById('roleCardCloseBtn');
+    const echoFxBar = document.getElementById('echoFxBar');
     const micIcon = document.getElementById('micIcon');
     const vuRing = document.getElementById('vuRing');
     const swipeTrack = document.getElementById('swipeTrack');
@@ -5056,10 +6129,12 @@
     let wordNormEnd = [];
     let displayHeat = [];
     let displayMissHeat = [];
+    let displayFrost = [];
     let displayToOrigIdx = [];
     let totalOrigWordCount = 0;
     let poemLineEntries = [];
     let sessionReadWords = new Set();
+    let sessionWordChallenge = new Map();
     let lastTulleEdgeX = -1;
     let lastAppliedMaskMode = 'none';
     let tulleHideTimer = null;
@@ -5125,12 +6200,13 @@
     }
 
     /* ==================== ТЕПЛОВАЯ КАРТА + ПРОГРЕСС + ЛИНЗА + ПЫЛЬ КАРАОКЕ ==================== */
-    const HEATMAP_BINS = 220;
+    const HEATMAP_BINS = 280;
     const HEATMAP_PAD_X = 8;
     let heatmapAnimRaf = null;
     let dustAnimRaf = null;
     let dustParticles = [];
     let barFlares = [];
+    let meltDrops = [];
     let lensFadeTimer = null;
     let lensHideTimer = null;
     let lensAppearRaf = null;
@@ -5162,6 +6238,7 @@
       const len = normWords.length;
       let loadedOk = [];
       let loadedMiss = [];
+      let loadedTs = [];
       try {
         const raw = JSON.parse(localStorage.getItem(getHeatStorageKey()) || 'null');
         if (Array.isArray(raw)) {
@@ -5169,21 +6246,29 @@
         } else if (raw && typeof raw === 'object') {
           if (Array.isArray(raw.ok)) loadedOk = raw.ok;
           if (Array.isArray(raw.miss)) loadedMiss = raw.miss;
+          if (Array.isArray(raw.ts)) loadedTs = raw.ts;
         }
       } catch (_) {}
       state.wordHeat = new Array(len).fill(0);
       state.wordMissHeat = new Array(len).fill(0);
+      state.wordHeatAt = new Array(len).fill(0);
       displayHeat = new Array(len).fill(0);
       displayMissHeat = new Array(len).fill(0);
+      displayFrost = new Array(len).fill(0);
+      const nowMs = Date.now();
       for (let i = 0; i < len; i++) {
         const origIdx = displayToOrigIdx[i] !== undefined ? displayToOrigIdx[i] : i;
         const vOk = Math.max(0, Number(loadedOk[origIdx]) || 0);
         const vMiss = Math.max(0, Number(loadedMiss[origIdx]) || 0);
+        const vTs = Number(loadedTs[origIdx]) || (vOk > 0 ? nowMs : 0);
         state.wordHeat[i] = vOk;
         displayHeat[i] = vOk;
         state.wordMissHeat[i] = vMiss;
         displayMissHeat[i] = vMiss;
+        state.wordHeatAt[i] = vTs;
+        displayFrost[i] = getWordFrost(i);
       }
+      if (typeof updateLivingBackground === 'function') updateLivingBackground();
     }
 
     function saveWordHeat() {
@@ -5191,14 +6276,17 @@
         const canonLen = Math.max(totalOrigWordCount, normWords.length);
         const canonOk = new Array(canonLen).fill(0);
         const canonMiss = new Array(canonLen).fill(0);
+        const canonTs = new Array(canonLen).fill(0);
         try {
           const prev = JSON.parse(localStorage.getItem(getHeatStorageKey()) || 'null');
           if (prev && typeof prev === 'object') {
             const pOk = Array.isArray(prev) ? prev : (Array.isArray(prev.ok) ? prev.ok : []);
             const pMiss = Array.isArray(prev.miss) ? prev.miss : [];
+            const pTs = Array.isArray(prev.ts) ? prev.ts : [];
             for (let i = 0; i < canonLen; i++) {
               canonOk[i] = Math.max(0, Number(pOk[i]) || 0);
               canonMiss[i] = Math.max(0, Number(pMiss[i]) || 0);
+              canonTs[i] = Number(pTs[i]) || 0;
             }
           }
         } catch (_) {}
@@ -5207,13 +6295,113 @@
           if (origIdx >= 0 && origIdx < canonLen) {
             canonOk[origIdx] = state.wordHeat[d] || 0;
             canonMiss[origIdx] = state.wordMissHeat[d] || 0;
+            canonTs[origIdx] = state.wordHeatAt[d] || 0;
           }
         }
         localStorage.setItem(getHeatStorageKey(), JSON.stringify({
           ok: canonOk,
-          miss: canonMiss
+          miss: canonMiss,
+          ts: canonTs
         }));
       } catch (_) {}
+      if (typeof updateLivingBackground === 'function') updateLivingBackground();
+    }
+
+    /* Остывание памяти в рамках 1 часа (3 стадии по 20 мин + плавное локальное оттаивание по строкам)
+       0.00 = горячее золото | 0.22 = почти оттаяло | 0.48 = наросший холод как в холодильнике (без льдышек) | 0.78..1.00 = льдышки */
+    const FROST_STAGE_MS = 20 * 60 * 1000; // 20 минут на каждую из 3 стадий (итого 1 час до полного льда)
+    const FROST_ICICLE_THRESHOLD = 0.62;
+
+    function getWordFrost(wordIdx) {
+      const heat = state.wordHeat[wordIdx] || 0;
+      if (heat <= 0.01) return 0;
+      const ts = state.wordHeatAt[wordIdx] || 0;
+      if (!ts) return 0;
+      const age = Math.max(0, Date.now() - ts);
+      if (age < FROST_STAGE_MS * 0.75) return 0;     // 0–15 мин: горячее золото
+      if (age < FROST_STAGE_MS) return 0.22;         // 15–20 мин (или 2-й открытый повтор): тёплое золото с лёгким холодком
+      if (age < FROST_STAGE_MS * 2) return 0.48;     // 20–40 мин (или подтаяло после 1-го повтора): холод холодильника без льдышек
+      if (age < FROST_STAGE_MS * 3) return 0.78;     // 40–60 мин: проступают молодые льдышки
+      return 1.0;                                    // 60+ мин: полные кристаллические льдышки
+    }
+
+    function getCurrentReciteChallenge() {
+      if (state.curtainRatio >= 0.78) return 'blind';
+      const maskedInitials = state.tulleMaskMode === 'initials' && state.tulleRatio >= 0.45;
+      const blurredTulle = state.tulleBlur >= 3.0 && state.tulleRatio >= 0.52;
+      if (maskedInitials || blurredTulle) return 'tulle';
+      return 'open';
+    }
+
+    function pickStrongerChallenge(a, b) {
+      const rank = { open: 0, tulle: 1, blind: 2 };
+      return (rank[b] || 0) > (rank[a] || 0) ? b : (a || 'open');
+    }
+
+    /* Локальное оттаивание отдельного слова/строки:
+       - со льдышек (0.78..1.0): 1-е повторение стаивает льдышки -> матовый холод холодильника (0.48, без льдышек);
+         вслепую за глухой шторой — мгновенный прорыв в золото!
+       - с холода холодильника (0.48): повтор с закрытой заблюренной тюлью или А.. сразу зажигает чистое золото (0.0);
+         открытым текстом — ощутимо теплеет (0.22), а следующий повтор возвращает полное золото (0.0). */
+    function applyWordSpokenHeat(wordIdx, challengeLevel = 'open') {
+      const prevFrost = getWordFrost(wordIdx);
+      const now = Date.now();
+      let flareKind = 'ok';
+
+      if (prevFrost >= FROST_ICICLE_THRESHOLD) {
+        if (challengeLevel === 'blind') {
+          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + 1.8;
+          state.wordHeatAt[wordIdx] = now;
+          flareKind = 'thaw_gold';
+        } else if (challengeLevel === 'tulle') {
+          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + 1.3;
+          state.wordHeatAt[wordIdx] = now - Math.round(FROST_STAGE_MS * 1.12); // -> 0.48 (холодильник без льдышек)
+          flareKind = 'thaw';
+        } else {
+          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + 1.0;
+          state.wordHeatAt[wordIdx] = now - Math.round(FROST_STAGE_MS * 1.38); // -> 0.48 (холодильник без льдышек)
+          flareKind = 'thaw';
+        }
+      } else if (prevFrost >= 0.32) {
+        if (challengeLevel === 'tulle' || challengeLevel === 'blind') {
+          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + 1.65;
+          state.wordHeatAt[wordIdx] = now; // -> 0.0 (сияет чистым золотом!)
+          flareKind = 'thaw_gold';
+        } else {
+          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + 1.0;
+          state.wordHeatAt[wordIdx] = now - Math.round(FROST_STAGE_MS * 0.80); // -> 0.22 (почти оттаяло, проступает золото)
+          flareKind = 'thaw';
+        }
+      } else if (prevFrost > 0.05) {
+        state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + (challengeLevel !== 'open' ? 1.5 : 1.0);
+        state.wordHeatAt[wordIdx] = now; // -> 0.0 (сияет чистым золотом!)
+        flareKind = 'thaw_gold';
+      } else {
+        state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + (challengeLevel !== 'open' ? 1.35 : 1.0);
+        state.wordHeatAt[wordIdx] = now;
+        flareKind = 'ok';
+      }
+
+      if (state.wordMissHeat[wordIdx] > 0) {
+        state.wordMissHeat[wordIdx] = Math.max(0, state.wordMissHeat[wordIdx] - 0.35);
+      }
+      return flareKind;
+    }
+
+    function updateLivingBackground() {
+      if (!bgLivingLayer || !normWords.length) return;
+      if (appEl.classList.contains('meditation-ritual-on')) return;
+      let warmSum = 0;
+      for (let i = 0; i < normWords.length; i++) {
+        if ((state.wordHeat[i] || 0) > 0.05) {
+          const f = getWordFrost(i);
+          warmSum += (1 - f * 0.55);
+        }
+      }
+      const ratio = Math.max(0, Math.min(1, warmSum / normWords.length));
+      const sat = (0.32 + ratio * 0.84).toFixed(3);
+      const bri = (0.78 + ratio * 0.26).toFixed(3);
+      bgLivingLayer.style.filter = `saturate(${sat}) brightness(${bri})`;
     }
 
     function measureWordScrollPositions() {
@@ -5277,9 +6465,10 @@
     }
 
     function getScrollFraction() {
-      const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+      const scroller = (state.menuOpen && poemEditor) ? poemEditor : scrollContainer;
+      const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
       if (maxScroll <= 1) return 0;
-      return Math.max(0, Math.min(1, scrollContainer.scrollTop / maxScroll));
+      return Math.max(0, Math.min(1, scroller.scrollTop / maxScroll));
     }
 
     /* Логарифмическая кривая наслоения: рассчитана на 1 -> 10 -> 40 -> 120+ прочтений */
@@ -5290,7 +6479,7 @@
       return Math.min(1.18, Math.log1p(heat) / HEAT_LOG_SCALE);
     }
 
-    function getHeatColorRGBA(heat, alphaScale = 1, kind = 'ok') {
+    function getHeatColorRGBA(heat, alphaScale = 1, kind = 'ok', frost = 0) {
       const lvl = heatToLevel(heat);
       if (lvl <= 0.001) return 'rgba(252, 246, 186, 0)';
 
@@ -5322,11 +6511,81 @@
         }
       }
       const t = hi.v > lo.v ? Math.max(0, Math.min(1, (lvl - lo.v) / (hi.v - lo.v))) : 1;
-      const r = Math.round(lo.r + (hi.r - lo.r) * t);
-      const g = Math.round(lo.g + (hi.g - lo.g) * t);
-      const b = Math.round(lo.b + (hi.b - lo.b) * t);
+      let r = lo.r + (hi.r - lo.r) * t;
+      let g = lo.g + (hi.g - lo.g) * t;
+      let b = lo.b + (hi.b - lo.b) * t;
+      if (kind === 'ok' && frost > 0.01) {
+        const f = Math.min(1, frost);
+        if (f <= 0.56) {
+          // 0 -> 0.56: тёплое золото -> матовый прохладный серебристо-голубой холод холодильника (без ледяной резкости)
+          const k = Math.min(1, f / 0.56);
+          const tr = 152, tg = 204, tb = 236;
+          r = r + (tr - r) * k * 0.86;
+          g = g + (tg - g) * k * 0.86;
+          b = b + (tb - b) * k * 0.86;
+        } else {
+          // 0.56 -> 1.0: холод холодильника -> хрустящий ледяной циан с кристаллами
+          const k = Math.min(1, (f - 0.56) / 0.44);
+          const midR = r + (152 - r) * 0.86;
+          const midG = g + (204 - g) * 0.86;
+          const midB = b + (236 - b) * 0.86;
+          r = midR + (96 - midR) * k;
+          g = midG + (192 - midG) * k;
+          b = midB + (254 - midB) * k;
+        }
+      }
       const a = Math.min(1, (lo.a + (hi.a - lo.a) * t) * alphaScale);
-      return `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
+      return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${a.toFixed(3)})`;
+    }
+
+    function computeFrostBins() {
+      const sum = new Float32Array(HEATMAP_BINS);
+      const cnt = new Float32Array(HEATMAP_BINS);
+      const len = state.wordHeat.length;
+      for (let i = 0; i < len; i++) {
+        if ((displayHeat[i] || 0) <= 0.02 && (state.wordHeat[i] || 0) <= 0.02) continue;
+        const f = displayFrost[i] !== undefined ? displayFrost[i] : getWordFrost(i);
+        const s = wordNormStart[i] !== undefined ? wordNormStart[i] : (len > 1 ? i / len : 0.5);
+        const e = wordNormEnd[i] !== undefined ? wordNormEnd[i] : s;
+        const bStart = Math.max(0, Math.min(HEATMAP_BINS - 1, Math.floor(s * HEATMAP_BINS)));
+        const bEnd = Math.max(bStart, Math.min(HEATMAP_BINS - 1, Math.ceil(e * HEATMAP_BINS) - 1));
+        for (let b = bStart; b <= bEnd; b++) {
+          sum[b] += f;
+          cnt[b] += 1;
+        }
+      }
+      const bins = new Float32Array(HEATMAP_BINS);
+      const hasVal = new Uint8Array(HEATMAP_BINS);
+      for (let b = 0; b < HEATMAP_BINS; b++) {
+        if (cnt[b] > 0) {
+          bins[b] = sum[b] / cnt[b];
+          hasVal[b] = 1;
+        }
+      }
+      // Заполняем ТОЛЬКО пустые микро-промежутки (пробелы между строфами), куда computeHeatBins подмешал ±1 бин,
+      // чтобы между двумя замёрзшими строфами не проскакивал ложный золотой зажим (при этом соседние слова НЕ смешиваются!)
+      for (let pass = 0; pass < 2; pass++) {
+        const nextBins = bins.slice();
+        const nextHas = hasVal.slice();
+        for (let b = 0; b < HEATMAP_BINS; b++) {
+          if (hasVal[b]) continue;
+          const hasL = b > 0 && hasVal[b - 1];
+          const hasR = b < HEATMAP_BINS - 1 && hasVal[b + 1];
+          if (hasL && hasR) {
+            nextBins[b] = (bins[b - 1] + bins[b + 1]) * 0.5;
+            nextHas[b] = 1;
+          } else if (hasL) {
+            nextBins[b] = bins[b - 1];
+            nextHas[b] = 1;
+          } else if (hasR) {
+            nextBins[b] = bins[b + 1];
+            nextHas[b] = 1;
+          }
+        }
+        bins.set(nextBins);
+        hasVal.set(nextHas);
+      }
+      return bins;
     }
 
     function computeHeatBins(sourceArray) {
@@ -5375,7 +6634,7 @@
       scheduleHeatmapRender();
     }
 
-    function drawHeatmapRibbon(ctx, smoothBins, padX, trackW, midY, ampScale, alphaScale, kind = 'ok') {
+    function drawHeatmapRibbon(ctx, smoothBins, padX, trackW, midY, ampScale, alphaScale, kind = 'ok', frostBins = null) {
       let segStart = -1;
       const drawSegment = (start, end) => {
         const xLeft = padX + (start / (HEATMAP_BINS - 1)) * trackW;
@@ -5385,8 +6644,10 @@
         // Короткий фрагмент (1-2 слова): тонкая точечная вертикальная слоистость без раздувания вширь
         if (spanPx < 4.5) {
           let peak = 0;
+          let peakFrost = 0;
           for (let i = start; i <= end; i++) {
             if (smoothBins[i] > peak) peak = smoothBins[i];
+            if (frostBins && frostBins[i] > peakFrost) peakFrost = frostBins[i];
           }
           const lvl = heatToLevel(peak);
           const cx = (xLeft + xRight) * 0.5;
@@ -5397,9 +6658,9 @@
           ctx.translate(cx, midY);
           ctx.scale(rx / rad, ry / rad);
           const rg = ctx.createRadialGradient(0, 0, 0.3, 0, 0, rad);
-          rg.addColorStop(0, getHeatColorRGBA(peak, alphaScale, kind));
-          rg.addColorStop(0.62, getHeatColorRGBA(peak, alphaScale * 0.45, kind));
-          rg.addColorStop(1, getHeatColorRGBA(peak, 0, kind));
+          rg.addColorStop(0, getHeatColorRGBA(peak, alphaScale, kind, peakFrost));
+          rg.addColorStop(0.62, getHeatColorRGBA(peak, alphaScale * 0.45, kind, peakFrost));
+          rg.addColorStop(1, getHeatColorRGBA(peak, 0, kind, peakFrost));
           ctx.fillStyle = rg;
           ctx.beginPath();
           ctx.arc(0, 0, rad, 0, Math.PI * 2);
@@ -5411,11 +6672,12 @@
         const ptsTop = [];
         const ptsBot = [];
         const grad = ctx.createLinearGradient(xLeft, midY, xRight, midY);
-        const stepCount = Math.max(2, Math.min(20, end - start + 1));
+        const stepCount = Math.max(2, Math.min(96, end - start + 1));
         for (let s = 0; s < stepCount; s++) {
           const frac = stepCount > 1 ? s / (stepCount - 1) : 0.5;
           const bIdx = Math.round(start + frac * (end - start));
-          grad.addColorStop(frac, getHeatColorRGBA(smoothBins[bIdx], alphaScale, kind));
+          const bf = frostBins ? frostBins[bIdx] : 0;
+          grad.addColorStop(frac, getHeatColorRGBA(smoothBins[bIdx], alphaScale, kind, bf));
         }
 
         for (let i = start; i <= end; i++) {
@@ -5466,6 +6728,292 @@
       }
     }
 
+    function iceHash(n) {
+      let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+      x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+      return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+    }
+
+    function sampleBinAtX(bins, x, padX, trackW) {
+      const u = Math.max(0, Math.min(1, (x - padX) / Math.max(1, trackW)));
+      const idx = Math.max(0, Math.min(HEATMAP_BINS - 1, Math.floor(u * (HEATMAP_BINS - 1) + 0.5)));
+      return bins[idx] || 0;
+    }
+
+    /* 2B. Матовый «наросший холод как в холодильнике» (изморозь на гранях полоски БЕЗ торчащих льдышек)
+       Появляется при frost >= 0.30 (остывание 20–40 мин ИЛИ сразу после 1-го повтора замёрзшей строки, когда льдышки подтаяли) */
+    function drawFreezerFrostLayer(ctx, smoothOkBins, frostBins, padX, trackW, midY, trackH, trackR) {
+      let segStart = -1;
+      const drawRimeSpan = (start, end) => {
+        const xLeft = padX + (start / HEATMAP_BINS) * trackW;
+        const xRight = padX + ((end + 1) / HEATMAP_BINS) * trackW;
+        const spanW = xRight - xLeft;
+        if (spanW < 1.2) return;
+
+        let sumF = 0;
+        let maxF = 0;
+        for (let i = start; i <= end; i++) {
+          sumF += frostBins[i];
+          if (frostBins[i] > maxF) maxF = frostBins[i];
+        }
+        const avgF = sumF / (end - start + 1);
+        const rimeAmt = Math.max(0, Math.min(1, (avgF - 0.26) / 0.28));
+        if (rimeAmt <= 0.02) return;
+
+        // 1) Матовый налёт холода внутри самой 7px стеклянной полоски (как стенка морозилки)
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(padX, midY - trackR, trackW, trackH, trackR);
+        ctx.clip();
+
+        const matteGrad = ctx.createLinearGradient(0, midY - trackR, 0, midY + trackR);
+        matteGrad.addColorStop(0, `rgba(226, 243, 255, ${(0.34 * rimeAmt).toFixed(3)})`);
+        matteGrad.addColorStop(0.28, `rgba(182, 222, 248, ${(0.14 * rimeAmt).toFixed(3)})`);
+        matteGrad.addColorStop(0.55, `rgba(164, 212, 244, ${(0.10 * rimeAmt).toFixed(3)})`);
+        matteGrad.addColorStop(0.84, `rgba(196, 232, 252, ${(0.20 * rimeAmt).toFixed(3)})`);
+        matteGrad.addColorStop(1, `rgba(224, 242, 255, ${(0.32 * rimeAmt).toFixed(3)})`);
+        ctx.fillStyle = matteGrad;
+        ctx.fillRect(xLeft, midY - trackR, spanW, trackH);
+
+        // Мельчайшая стабильная крошка инея (наросший холод без кристаллов)
+        const grainStep = 2.6;
+        const firstSlot = Math.floor((xLeft - padX) / grainStep);
+        const lastSlot = Math.ceil((xRight - padX) / grainStep);
+        for (let s = firstSlot; s <= lastSlot; s++) {
+          const gx = padX + (s + 0.5) * grainStep + (iceHash(s * 17 + 3) - 0.5) * 1.4;
+          if (gx < xLeft + 0.4 || gx > xRight - 0.4) continue;
+          const lf = sampleBinAtX(frostBins, gx, padX, trackW);
+          if (lf < 0.30) continue;
+          const localRime = Math.min(1, (lf - 0.26) / 0.26);
+          const edgeSide = iceHash(s * 29 + 7) > 0.5 ? -1 : 1;
+          const gy = midY + edgeSide * (1.2 + iceHash(s * 43 + 11) * (trackR - 1.3));
+          const gr = 0.45 + iceHash(s * 59 + 19) * 0.52;
+          const ga = (0.24 + iceHash(s * 71 + 5) * 0.34) * localRime;
+          ctx.fillStyle = `rgba(232, 246, 255, ${ga.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 2) Тонкий матовый холодный ореол прямо по верхней и нижней кромке стекла (±1.3px, мягкий и гладкий — никаких шипов!)
+        ctx.save();
+        const edgeGradTop = ctx.createLinearGradient(0, midY - trackR - 1.6, 0, midY - trackR + 0.8);
+        edgeGradTop.addColorStop(0, 'rgba(205, 236, 255, 0)');
+        edgeGradTop.addColorStop(0.65, `rgba(214, 240, 255, ${(0.28 * rimeAmt).toFixed(3)})`);
+        edgeGradTop.addColorStop(1, `rgba(228, 246, 255, ${(0.34 * rimeAmt).toFixed(3)})`);
+        ctx.fillStyle = edgeGradTop;
+        ctx.fillRect(xLeft, midY - trackR - 1.5, spanW, 2.2);
+
+        const edgeGradBot = ctx.createLinearGradient(0, midY + trackR - 0.8, 0, midY + trackR + 1.6);
+        edgeGradBot.addColorStop(0, `rgba(222, 242, 255, ${(0.30 * rimeAmt).toFixed(3)})`);
+        edgeGradBot.addColorStop(0.4, `rgba(196, 232, 252, ${(0.24 * rimeAmt).toFixed(3)})`);
+        edgeGradBot.addColorStop(1, 'rgba(196, 232, 252, 0)');
+        ctx.fillStyle = edgeGradBot;
+        ctx.fillRect(xLeft, midY + trackR - 0.7, spanW, 2.2);
+        ctx.restore();
+      };
+
+      for (let i = 0; i < HEATMAP_BINS; i++) {
+        if (smoothOkBins[i] > 0.04 && frostBins[i] >= 0.30) {
+          if (segStart === -1) segStart = i;
+        } else if (segStart !== -1) {
+          drawRimeSpan(segStart, i - 1);
+          segStart = -1;
+        }
+      }
+      if (segStart !== -1) drawRimeSpan(segStart, HEATMAP_BINS - 1);
+    }
+
+    /* 2C. Деликатные полупрозрачные ЛЬДЫШКИ и ледяные грани (строго там, где frost >= 0.62!)
+       При локальном оттаивании одной строки льдышки исчезают ТОЛЬКО на её отрезке, оставляя соседние участки во льду */
+    function drawIceCrystalsLayer(ctx, smoothOkBins, frostBins, padX, trackW, midY, trackH, trackR) {
+      const topRimY = midY - trackR + 0.35;
+      const botRimY = midY + trackR - 0.35;
+
+      // 1) Внутренние ледяные грани-преломления внутри самой 7px стеклянной полоски
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(padX, midY - trackR, trackW, trackH, trackR);
+      ctx.clip();
+
+      const facetStep = 5.4;
+      const maxFacetSlot = Math.floor(trackW / facetStep);
+      for (let s = 0; s <= maxFacetSlot; s++) {
+        const fx = padX + (s + 0.35) * facetStep + (iceHash(s * 31 + 13) - 0.5) * 1.8;
+        if (fx < padX + 2 || fx > padX + trackW - 2) continue;
+        const okV = sampleBinAtX(smoothOkBins, fx, padX, trackW);
+        const fV = sampleBinAtX(frostBins, fx, padX, trackW);
+        if (okV <= 0.04 || fV < FROST_ICICLE_THRESHOLD) continue;
+        const iceStr = Math.max(0, Math.min(1, (fV - 0.60) / 0.38));
+
+        const tilt = (iceHash(s * 47 + 3) > 0.5 ? 1 : -1) * (1.4 + iceHash(s * 53 + 9) * 1.8);
+        ctx.strokeStyle = `rgba(236, 250, 255, ${(0.38 * iceStr).toFixed(3)})`;
+        ctx.lineWidth = 0.65;
+        ctx.beginPath();
+        ctx.moveTo(fx - tilt * 0.5, midY - trackR + 0.4);
+        ctx.lineTo(fx + tilt * 0.5, midY + trackR - 0.4);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2) Чёткий ледяной блик по верхней и нижней граням замёрзшего участка
+      let iceSegStart = -1;
+      const drawIceRimSpan = (start, end) => {
+        const xLeft = padX + (start / HEATMAP_BINS) * trackW;
+        const xRight = padX + ((end + 1) / HEATMAP_BINS) * trackW;
+        if (xRight - xLeft < 1.2) return;
+        let peakF = 0;
+        for (let i = start; i <= end; i++) {
+          if (frostBins[i] > peakF) peakF = frostBins[i];
+        }
+        const iceStr = Math.max(0, Math.min(1, (peakF - 0.60) / 0.38));
+        ctx.save();
+        ctx.strokeStyle = `rgba(226, 248, 255, ${(0.52 * iceStr).toFixed(3)})`;
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(xLeft + 0.5, midY - trackR + 0.2);
+        ctx.lineTo(xRight - 0.5, midY - trackR + 0.2);
+        ctx.moveTo(xLeft + 0.5, midY + trackR - 0.2);
+        ctx.lineTo(xRight - 0.5, midY + trackR - 0.2);
+        ctx.stroke();
+        ctx.restore();
+      };
+      for (let i = 0; i < HEATMAP_BINS; i++) {
+        if (smoothOkBins[i] > 0.04 && frostBins[i] >= FROST_ICICLE_THRESHOLD) {
+          if (iceSegStart === -1) iceSegStart = i;
+        } else if (iceSegStart !== -1) {
+          drawIceRimSpan(iceSegStart, i - 1);
+          iceSegStart = -1;
+        }
+      }
+      if (iceSegStart !== -1) drawIceRimSpan(iceSegStart, HEATMAP_BINS - 1);
+
+      // 3) Свисающие микро-сосульки снизу + хрупкие кристаллы инея сверху (заметные, но изящные и ненавязчивые)
+      const slotStep = 4.1;
+      const totalSlots = Math.floor(trackW / slotStep);
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      for (let s = 0; s <= totalSlots; s++) {
+        const h1 = iceHash(s * 73 + 11);
+        const h2 = iceHash(s * 131 + 29);
+        const h3 = iceHash(s * 197 + 41);
+        const h4 = iceHash(s * 257 + 53);
+
+        const cx = padX + (s + 0.5) * slotStep + (h1 - 0.5) * 1.9;
+        if (cx < padX + 2.2 || cx > padX + trackW - 2.2) continue;
+
+        const okV = sampleBinAtX(smoothOkBins, cx, padX, trackW);
+        const fCenter = sampleBinAtX(frostBins, cx, padX, trackW);
+        if (okV <= 0.04 || fCenter < FROST_ICICLE_THRESHOLD) continue;
+
+        // Мягкое затухание на границе оттаявшей строки, чтобы не было резких «обрубков»
+        const fL = sampleBinAtX(frostBins, cx - 2.2, padX, trackW);
+        const fR = sampleBinAtX(frostBins, cx + 2.2, padX, trackW);
+        const edgeBlend = (fL >= FROST_ICICLE_THRESHOLD && fR >= FROST_ICICLE_THRESHOLD) ? 1.0 : 0.72;
+        const iceStr = Math.max(0, Math.min(1, (fCenter - 0.60) / 0.38)) * edgeBlend;
+        if (iceStr <= 0.06) continue;
+
+        // --- Нижняя свисающая льдышка-сосулька ---
+        if (h2 > 0.14) {
+          const isPrimary = h3 > 0.44;
+          const baseHalfW = (isPrimary ? (1.15 + h4 * 0.85) : (0.72 + h4 * 0.55)) * (0.65 + 0.35 * iceStr);
+          const len = (isPrimary ? (4.4 + h1 * 4.5) : (2.1 + h1 * 2.4)) * iceStr;
+          const lean = (h4 - 0.5) * 1.1;
+          const tipX = cx + lean;
+          const tipY = botRimY + len;
+          const shoulderY = botRimY + len * 0.42;
+          const shoulderHalfW = baseHalfW * 0.56;
+
+          // Ледяной мениск-утолщение в месте прирастания к стеклянной полоске
+          ctx.fillStyle = `rgba(214, 242, 255, ${(0.34 * iceStr).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(cx, botRimY + 0.25, baseHalfW * 1.18, 0.95, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Полупрозрачное тело кристалла с градиентом преломления
+          const bodyGrad = ctx.createLinearGradient(cx, botRimY, tipX, tipY);
+          bodyGrad.addColorStop(0, `rgba(202, 238, 255, ${(0.68 * iceStr).toFixed(3)})`);
+          bodyGrad.addColorStop(0.52, `rgba(118, 202, 252, ${(0.50 * iceStr).toFixed(3)})`);
+          bodyGrad.addColorStop(1, `rgba(236, 250, 255, ${(0.76 * iceStr).toFixed(3)})`);
+
+          ctx.fillStyle = bodyGrad;
+          ctx.beginPath();
+          ctx.moveTo(cx - baseHalfW, botRimY - 0.1);
+          ctx.lineTo(cx - shoulderHalfW + lean * 0.35, shoulderY);
+          ctx.lineTo(tipX, tipY);
+          ctx.lineTo(cx + shoulderHalfW + lean * 0.35, shoulderY + 0.25);
+          ctx.lineTo(cx + baseHalfW, botRimY - 0.1);
+          ctx.closePath();
+          ctx.fill();
+
+          // Светлая грань кристалла слева (объём льдышки)
+          ctx.fillStyle = `rgba(245, 252, 255, ${(0.40 * iceStr).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(cx - baseHalfW * 0.82, botRimY);
+          ctx.lineTo(cx - shoulderHalfW * 0.78 + lean * 0.3, shoulderY);
+          ctx.lineTo(tipX, tipY);
+          ctx.lineTo(cx + lean * 0.15, botRimY);
+          ctx.closePath();
+          ctx.fill();
+
+          // Тончайший ледяной контур по освещённой грани
+          ctx.strokeStyle = `rgba(234, 249, 255, ${(0.56 * iceStr).toFixed(3)})`;
+          ctx.lineWidth = 0.62;
+          ctx.beginPath();
+          ctx.moveTo(cx - baseHalfW, botRimY);
+          ctx.lineTo(cx - shoulderHalfW + lean * 0.35, shoulderY);
+          ctx.lineTo(tipX, tipY);
+          ctx.stroke();
+
+          // Микро-блик на кончике крупных льдышек
+          if (isPrimary && len > 5.2) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${(0.72 * iceStr).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(tipX, tipY - 0.55, 0.68, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // --- Верхний хрупкий кристалл-гребешок инея ---
+        const hTop = iceHash(s * 313 + 71);
+        if (hTop > 0.34) {
+          const topX = cx + (h3 - 0.5) * 1.6;
+          if (topX >= padX + 2.2 && topX <= padX + trackW - 2.2) {
+            const topBig = hTop > 0.70;
+            const tBaseW = (topBig ? (1.05 + h2 * 0.7) : (0.68 + h2 * 0.5)) * (0.65 + 0.35 * iceStr);
+            const tLen = (topBig ? (2.8 + h4 * 2.6) : (1.5 + h4 * 1.6)) * iceStr;
+            const tLean = (h1 - 0.5) * 1.9;
+            const tTipX = topX + tLean;
+            const tTipY = topRimY - tLen;
+
+            const topGrad = ctx.createLinearGradient(topX, topRimY, tTipX, tTipY);
+            topGrad.addColorStop(0, `rgba(204, 238, 255, ${(0.62 * iceStr).toFixed(3)})`);
+            topGrad.addColorStop(0.58, `rgba(136, 212, 255, ${(0.44 * iceStr).toFixed(3)})`);
+            topGrad.addColorStop(1, `rgba(240, 252, 255, ${(0.74 * iceStr).toFixed(3)})`);
+
+            ctx.fillStyle = topGrad;
+            ctx.beginPath();
+            ctx.moveTo(topX - tBaseW, topRimY + 0.1);
+            ctx.lineTo(tTipX, tTipY);
+            ctx.lineTo(topX + tBaseW, topRimY + 0.1);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = `rgba(235, 250, 255, ${(0.52 * iceStr).toFixed(3)})`;
+            ctx.lineWidth = 0.58;
+            ctx.beginPath();
+            ctx.moveTo(topX - tBaseW, topRimY + 0.05);
+            ctx.lineTo(tTipX, tTipY);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
     function drawHeatmapBar() {
       const ctx = heatmapCanvas.getContext('2d');
       if (!ctx) return;
@@ -5486,12 +7034,13 @@
 
       const smoothOkBins = computeHeatBins(displayHeat);
       const smoothMissBins = computeHeatBins(displayMissHeat);
+      const frostBins = computeFrostBins();
 
-      // 1. Внешние тонкие многослойные ауры (верные золотые + ошибочные розово-коралловые)
+      // 1. Внешние тонкие многослойные ауры (верные золотые / остывшие синим инеем + ошибочные розовые)
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      drawHeatmapRibbon(ctx, smoothOkBins, padX, trackW, midY, 1.0, 0.78, 'ok');
-      drawHeatmapRibbon(ctx, smoothOkBins, padX, trackW, midY, 0.56, 0.90, 'ok');
+      drawHeatmapRibbon(ctx, smoothOkBins, padX, trackW, midY, 1.0, 0.78, 'ok', frostBins);
+      drawHeatmapRibbon(ctx, smoothOkBins, padX, trackW, midY, 0.56, 0.90, 'ok', frostBins);
       drawHeatmapRibbon(ctx, smoothMissBins, padX, trackW, midY, 0.96, 0.82, 'miss');
       drawHeatmapRibbon(ctx, smoothMissBins, padX, trackW, midY, 0.54, 0.92, 'miss');
       ctx.restore();
@@ -5511,12 +7060,33 @@
 
         if (okVal > 0.04) {
           const lvl = heatToLevel(okVal);
+          const f = frostBins[i] || 0;
           const coreH = Math.min(trackH, 1.6 + lvl * 5.2);
           const coreAlpha = Math.min(0.92, 0.28 + lvl * 0.64);
           const coreGrad = ctx.createLinearGradient(0, midY - coreH * 0.5, 0, midY + coreH * 0.5);
-          coreGrad.addColorStop(0, `rgba(255, 248, 214, ${(coreAlpha * 0.52).toFixed(3)})`);
-          coreGrad.addColorStop(0.5, `rgba(255, 244, 198, ${coreAlpha.toFixed(3)})`);
-          coreGrad.addColorStop(1, `rgba(243, 198, 79, ${(coreAlpha * 0.62).toFixed(3)})`);
+          if (f > 0.05) {
+            let cTop, cMid, cBot;
+            if (f <= 0.56) {
+              // Наросший холод холодильника / лёгкое подтаивание: мягкий серебристо-морозный оттенок, с тёплым подтоном при оттаивании
+              const k = Math.min(1, f / 0.56);
+              cTop = `rgba(${Math.round(255 + (206 - 255) * k)}, ${Math.round(248 + (234 - 248) * k)}, ${Math.round(214 + (250 - 214) * k)}, ${(coreAlpha * 0.58).toFixed(3)})`;
+              cMid = `rgba(${Math.round(255 + (156 - 255) * k)}, ${Math.round(244 + (212 - 244) * k)}, ${Math.round(198 + (242 - 198) * k)}, ${coreAlpha.toFixed(3)})`;
+              cBot = `rgba(${Math.round(243 + (116 - 243) * k)}, ${Math.round(198 + (186 - 198) * k)}, ${Math.round(79 + (230 - 79) * k)}, ${(coreAlpha * 0.70).toFixed(3)})`;
+            } else {
+              // Полный лёд (льдышки): хрустально-ледяной циан
+              const k = Math.min(1, (f - 0.56) / 0.44);
+              cTop = `rgba(${Math.round(206 + (182 - 206) * k)}, ${Math.round(234 + (238 - 234) * k)}, ${Math.round(250 + (255 - 250) * k)}, ${(coreAlpha * 0.62).toFixed(3)})`;
+              cMid = `rgba(${Math.round(156 + (114 - 156) * k)}, ${Math.round(212 + (208 - 212) * k)}, ${Math.round(242 + (255 - 242) * k)}, ${coreAlpha.toFixed(3)})`;
+              cBot = `rgba(${Math.round(116 + (70 - 116) * k)}, ${Math.round(186 + (170 - 186) * k)}, ${Math.round(230 + (248 - 230) * k)}, ${(coreAlpha * 0.74).toFixed(3)})`;
+            }
+            coreGrad.addColorStop(0, cTop);
+            coreGrad.addColorStop(0.5, cMid);
+            coreGrad.addColorStop(1, cBot);
+          } else {
+            coreGrad.addColorStop(0, `rgba(255, 248, 214, ${(coreAlpha * 0.52).toFixed(3)})`);
+            coreGrad.addColorStop(0.5, `rgba(255, 244, 198, ${coreAlpha.toFixed(3)})`);
+            coreGrad.addColorStop(1, `rgba(243, 198, 79, ${(coreAlpha * 0.62).toFixed(3)})`);
+          }
           ctx.fillStyle = coreGrad;
           ctx.fillRect(bx, midY - coreH * 0.5, bw, coreH);
         }
@@ -5535,7 +7105,13 @@
       }
       ctx.restore();
 
-      // 3. Компактные вспышки в местах приземления пыли (золотые или розовые)
+      // 2B. Матовый «наросший холод как в холодильнике» (без льдышек — для остывших и подтаявших строк)
+      drawFreezerFrostLayer(ctx, smoothOkBins, frostBins, padX, trackW, midY, trackH, trackR);
+
+      // 2C. Кристаллические льдышки и ледяные грани (только там, где участок действительно замёрз: frost >= 0.62)
+      drawIceCrystalsLayer(ctx, smoothOkBins, frostBins, padX, trackW, midY, trackH, trackR);
+
+      // 3. Компактные вспышки в местах приземления пыли (золотые, розовые, таяние льда и вспышка возврата золота)
       const now = performance.now();
       for (let i = barFlares.length - 1; i >= 0; i--) {
         const fl = barFlares[i];
@@ -5545,13 +7121,21 @@
           continue;
         }
         const fx = padX + fl.normX * trackW;
-        const radius = 3.5 + age * 8.5;
-        const alpha = (1 - age) * 0.68;
+        const radius = fl.kind === 'thaw_gold' ? (4.5 + age * 11.5) : (3.5 + age * 8.5);
+        const alpha = (1 - age) * (fl.kind === 'thaw_gold' ? 0.84 : 0.68);
         const fg = ctx.createRadialGradient(fx, midY, 0.4, fx, midY, radius);
         if (fl.kind === 'miss') {
           fg.addColorStop(0, `rgba(255, 206, 206, ${alpha.toFixed(3)})`);
           fg.addColorStop(0.45, `rgba(226, 141, 141, ${(alpha * 0.6).toFixed(3)})`);
           fg.addColorStop(1, 'rgba(226, 141, 141, 0)');
+        } else if (fl.kind === 'thaw') {
+          fg.addColorStop(0, `rgba(246, 250, 238, ${(alpha * 0.92).toFixed(3)})`);
+          fg.addColorStop(0.42, `rgba(182, 230, 252, ${(alpha * 0.62).toFixed(3)})`);
+          fg.addColorStop(1, 'rgba(150, 214, 248, 0)');
+        } else if (fl.kind === 'thaw_gold') {
+          fg.addColorStop(0, `rgba(255, 253, 224, ${alpha.toFixed(3)})`);
+          fg.addColorStop(0.40, `rgba(250, 212, 92, ${(alpha * 0.72).toFixed(3)})`);
+          fg.addColorStop(1, 'rgba(248, 196, 68, 0)');
         } else {
           fg.addColorStop(0, `rgba(255, 250, 214, ${alpha.toFixed(3)})`);
           fg.addColorStop(0.45, `rgba(248, 204, 86, ${(alpha * 0.6).toFixed(3)})`);
@@ -5560,6 +7144,24 @@
         ctx.fillStyle = fg;
         ctx.beginPath();
         ctx.arc(fx, midY, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3B. Микро-капли подтаявшего льда, мягко срывающиеся вниз ровно в месте оттаявшей строки
+      for (let i = meltDrops.length - 1; i >= 0; i--) {
+        const md = meltDrops[i];
+        const age = (now - md.t0) / md.dur;
+        if (age >= 1) {
+          meltDrops.splice(i, 1);
+          continue;
+        }
+        const dx = padX + md.normX * trackW + md.driftX * age;
+        const dy = (midY + trackR + 1.2) + age * age * md.fallDist;
+        const da = (1 - age) * (age < 0.18 ? age / 0.18 : 1) * 0.76;
+        const dr = md.r * (1 - age * 0.38);
+        ctx.fillStyle = `rgba(210, 242, 255, ${da.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(dx, dy, dr * 0.78, dr * 1.25, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -5591,7 +7193,7 @@
         heatmapAnimRaf = null;
         let needMore = false;
 
-        // Плавно подтягиваем displayHeat и displayMissHeat к целевым значениям
+        // Плавно подтягиваем displayHeat, displayMissHeat и displayFrost (чтобы льдышки таяли на глазах)
         for (let i = 0; i < state.wordHeat.length; i++) {
           const targetOk = state.wordHeat[i] || 0;
           const curOk = displayHeat[i] || 0;
@@ -5612,9 +7214,19 @@
           } else {
             displayMissHeat[i] = targetMiss;
           }
+
+          const targetFrost = getWordFrost(i);
+          const curFrost = displayFrost[i] !== undefined ? displayFrost[i] : targetFrost;
+          const diffFrost = targetFrost - curFrost;
+          if (Math.abs(diffFrost) > 0.006) {
+            displayFrost[i] = curFrost + diffFrost * 0.11;
+            needMore = true;
+          } else {
+            displayFrost[i] = targetFrost;
+          }
         }
 
-        if (barFlares.length > 0) needMore = true;
+        if (barFlares.length > 0 || meltDrops.length > 0) needMore = true;
         drawHeatmapBar();
 
         if (needMore) {
@@ -5728,7 +7340,15 @@
           rgb = getTextHeatRGB(missLvl, 'miss');
           glowLvl = missLvl;
         } else if (ok > 0.01 && miss <= 0.01) {
-          rgb = getTextHeatRGB(okLvl, 'ok');
+          const base = getTextHeatRGB(okLvl, 'ok');
+          const f = getWordFrost(i);
+          rgb = f > 0.01
+            ? {
+                r: Math.round(base.r + (116 - base.r) * f),
+                g: Math.round(base.g + (206 - base.g) * f),
+                b: Math.round(base.b + (255 - base.b) * f)
+              }
+            : base;
           glowLvl = okLvl;
         } else {
           const cOk = getTextHeatRGB(okLvl, 'ok');
@@ -5835,8 +7455,14 @@
       }
     }
 
+    let lastLensRatchetNotch = -1;
     function applyLensPosition(p) {
       const clampedP = Math.max(0, Math.min(1, p));
+      const notch = Math.round(clampedP * 16);
+      if (lensState.dragging && lensState.hasDragged && notch !== lastLensRatchetNotch) {
+        lastLensRatchetNotch = notch;
+        Haptics.play('tick', { forceInSoft: true });
+      }
       lensState.pos = clampedP;
       positionLensEl(clampedP);
       updateLensPreview(clampedP);
@@ -5850,9 +7476,12 @@
       const len = normWords.length;
       state.wordHeat = new Array(len).fill(0);
       state.wordMissHeat = new Array(len).fill(0);
+      state.wordHeatAt = new Array(len).fill(0);
       displayHeat = new Array(len).fill(0);
       displayMissHeat = new Array(len).fill(0);
+      displayFrost = new Array(len).fill(0);
       barFlares = [];
+      meltDrops = [];
       dustParticles = [];
       try { localStorage.removeItem(getHeatStorageKey()); } catch (_) {}
 
@@ -5862,40 +7491,58 @@
       state.spokenCount = 0;
       state.missedIndices.clear();
       sessionReadWords.clear();
+      sessionWordChallenge.clear();
       updateWordHighlight();
       prepareTextHeatmapVars();
       scheduleHeatmapRender();
       hideHeatmapLens();
-      tgHaptic('heavy');
+      Haptics.play('reset');
       setMicStatus('Прогресс сброшен', 1800);
+      if (state.menuOpen && typeof showMagicPill === 'function') {
+        showMagicPill('Прогресс шкалы сброшен', 1800);
+      }
     }
 
     let barLongPressTimer = null;
     let barLongPressFired = false;
+    const studioBarHold = { active: false, pid: null, sx: 0, sy: 0 };
+
+    function cancelStudioBarHold() {
+      clearTimeout(barLongPressTimer);
+      barLongPressTimer = null;
+      if (studioBarHold.active && studioBarHold.pid !== null) {
+        try { heatmapBarWrap.releasePointerCapture(studioBarHold.pid); } catch (_) {}
+      }
+      studioBarHold.active = false;
+      studioBarHold.pid = null;
+    }
 
     function bindHeatmapScrubTarget(targetEl) {
       targetEl.addEventListener('pointerdown', (e) => {
-        if (state.menuOpen) return;
+        if (state.menuOpen) {
+          // Сброс прогресса долгим нажатием работает ТОЛЬКО внутри Творческой студии (защита от случайного сброса на главном экране)
+          if (targetEl === heatmapBarWrap) {
+            e.stopPropagation();
+            e.preventDefault();
+            cancelStudioBarHold();
+            studioBarHold.active = true;
+            studioBarHold.pid = e.pointerId;
+            studioBarHold.sx = e.clientX;
+            studioBarHold.sy = e.clientY;
+            try { heatmapBarWrap.setPointerCapture(e.pointerId); } catch (_) {}
+            barLongPressTimer = setTimeout(() => {
+              if (!studioBarHold.active) return;
+              cancelStudioBarHold();
+              resetHeatmapAndProgress();
+            }, 950);
+          }
+          return;
+        }
         e.stopPropagation();
         e.preventDefault();
 
         clearTimeout(barLongPressTimer);
         barLongPressFired = false;
-        if (targetEl === heatmapBarWrap) {
-          barLongPressTimer = setTimeout(() => {
-            if (!lensState.dragging || lensState.hasDragged) return;
-            barLongPressFired = true;
-            if (lensState.captureEl && lensState.pointerId !== null) {
-              try { lensState.captureEl.releasePointerCapture(lensState.pointerId); } catch (_) {}
-            }
-            lensState.dragging = false;
-            lensState.pointerId = null;
-            lensState.captureEl = null;
-            lensState.hasDragged = false;
-            lensTether.classList.remove('active');
-            resetHeatmapAndProgress();
-          }, 950);
-        }
 
         const now = performance.now();
         const wasHidden = !lensState.visible;
@@ -5965,6 +7612,7 @@
         }
 
         if (wasHidden) {
+          Haptics.play('light');
           // Запускаем 1-секундное плавное появление лупы и тепловой карты строго со следующего кадра, чтобы браузер не «перепрыгнул» анимацию
           void heatmapLens.offsetWidth;
           void poemDisplay.offsetWidth;
@@ -5986,6 +7634,12 @@
       });
 
       targetEl.addEventListener('pointermove', (e) => {
+        if (studioBarHold.active && targetEl === heatmapBarWrap && e.pointerId === studioBarHold.pid) {
+          if (Math.hypot(e.clientX - studioBarHold.sx, e.clientY - studioBarHold.sy) > 12) {
+            cancelStudioBarHold();
+          }
+          return;
+        }
         if (!lensState.dragging || e.pointerId !== lensState.pointerId) return;
         e.stopPropagation();
 
@@ -6015,6 +7669,10 @@
       });
 
       const endScrub = (e) => {
+        if (studioBarHold.active && targetEl === heatmapBarWrap && e.pointerId === studioBarHold.pid) {
+          cancelStudioBarHold();
+          return;
+        }
         clearTimeout(barLongPressTimer);
         if (barLongPressFired) {
           barLongPressFired = false;
@@ -6055,6 +7713,8 @@
       startLensFadeOut();
     }, true);
 
+    let lastScrolledStanzaIdx = -1;
+    let lastScrollTickCheckAt = 0;
     scrollContainer.addEventListener('scroll', () => {
       if (!lensState.dragging) {
         if (lensState.jumpActive) {
@@ -6072,6 +7732,29 @@
           updateLensPreview(p);
         }
         scheduleHeatmapRender();
+
+        // Мягкий Taptic-щелчок при пролистывании границы каждой новой строфы (как колёсико часов)
+        const now = performance.now();
+        if (
+          now - lastScrollTickCheckAt >= 55 &&
+          !state.menuOpen &&
+          !(typeof SessionEcho !== 'undefined' && SessionEcho.isPlaying() && SessionEcho.isInternal())
+        ) {
+          lastScrollTickCheckAt = now;
+          const stanzas = poemDisplay.querySelectorAll('.poem-stanza');
+          if (stanzas.length > 1) {
+            const viewTop = scrollContainer.scrollTop + 88;
+            let activeIdx = 0;
+            for (let i = 0; i < stanzas.length; i++) {
+              if (stanzas[i].offsetTop <= viewTop) activeIdx = i;
+              else break;
+            }
+            if (lastScrolledStanzaIdx !== -1 && activeIdx !== lastScrolledStanzaIdx) {
+              Haptics.play('tick');
+            }
+            lastScrolledStanzaIdx = activeIdx;
+          }
+        }
       }
       if (typeof SessionEcho !== 'undefined') {
         if (state.recording) SessionEcho.recordScroll(scrollContainer.scrollTop);
@@ -6079,24 +7762,25 @@
       }
     }, { passive: true });
 
-    function launchKaraokeDust(passedIndices, missedIndices = []) {
+    function launchKaraokeDust(passedIndices, missedIndices = [], challengeMap = null) {
       const entries = [];
-      (passedIndices || []).forEach(idx => entries.push({ wordIdx: idx, kind: 'ok' }));
-      (missedIndices || []).forEach(idx => entries.push({ wordIdx: idx, kind: 'miss' }));
+      const fallbackChallenge = getCurrentReciteChallenge();
+      (passedIndices || []).forEach(idx => {
+        const ch = (challengeMap && challengeMap.get(idx)) || fallbackChallenge;
+        entries.push({ wordIdx: idx, kind: 'ok', challenge: ch });
+      });
+      (missedIndices || []).forEach(idx => entries.push({ wordIdx: idx, kind: 'miss', challenge: 'open' }));
       entries.sort((a, b) => a.wordIdx - b.wordIdx);
 
       if (!entries.length || state.menuOpen) return;
 
       const barRect = heatmapBarWrap.getBoundingClientRect();
       if (barRect.width <= 10) {
-        entries.forEach(({ wordIdx, kind }) => {
+        entries.forEach(({ wordIdx, kind, challenge }) => {
           if (kind === 'miss') {
             state.wordMissHeat[wordIdx] = (state.wordMissHeat[wordIdx] || 0) + 1;
           } else {
-            state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + 1;
-            if (state.wordMissHeat[wordIdx] > 0) {
-              state.wordMissHeat[wordIdx] = Math.max(0, state.wordMissHeat[wordIdx] - 0.35);
-            }
+            applyWordSpokenHeat(wordIdx, challenge);
           }
         });
         saveWordHeat();
@@ -6116,7 +7800,7 @@
       const perWord = Math.max(3, Math.min(9, Math.floor(190 / entries.length)));
       const totalWords = entries.length;
 
-      entries.forEach(({ wordIdx, kind }, orderIdx) => {
+      entries.forEach(({ wordIdx, kind, challenge }, orderIdx) => {
         const el = wordEls[wordIdx];
         if (!el) return;
 
@@ -6152,6 +7836,7 @@
           dustParticles.push({
             wordIdx,
             kind,
+            challenge,
             normX,
             landedFlag,
             startTime: now + stagger + Math.random() * 75,
@@ -6197,16 +7882,28 @@
         if (elapsed >= totalDur) {
           if (!pt.landedFlag.done) {
             pt.landedFlag.done = true;
+            let flareKind = pt.kind;
             if (pt.kind === 'miss') {
               state.wordMissHeat[pt.wordIdx] = (state.wordMissHeat[pt.wordIdx] || 0) + 1;
             } else {
-              state.wordHeat[pt.wordIdx] = (state.wordHeat[pt.wordIdx] || 0) + 1;
-              if (state.wordMissHeat[pt.wordIdx] > 0) {
-                state.wordMissHeat[pt.wordIdx] = Math.max(0, state.wordMissHeat[pt.wordIdx] - 0.35);
-              }
+              flareKind = applyWordSpokenHeat(pt.wordIdx, pt.challenge || 'open');
             }
             heatChanged = true;
-            barFlares.push({ normX: pt.normX, t0: now, dur: 440, kind: pt.kind });
+            const flareDur = flareKind === 'thaw_gold' ? 620 : (flareKind === 'thaw' ? 540 : 440);
+            barFlares.push({ normX: pt.normX, t0: now, dur: flareDur, kind: flareKind });
+            if (flareKind === 'thaw' && meltDrops.length < 28) {
+              const dropCount = Math.random() < 0.55 ? 2 : 1;
+              for (let d = 0; d < dropCount; d++) {
+                meltDrops.push({
+                  normX: pt.normX + (Math.random() - 0.5) * 0.008,
+                  t0: now + d * 85,
+                  dur: 460 + Math.random() * 240,
+                  fallDist: 6.5 + Math.random() * 5.5,
+                  driftX: (Math.random() - 0.5) * 2.2,
+                  r: 0.95 + Math.random() * 0.55
+                });
+              }
+            }
           }
           dustParticles.splice(i, 1);
           continue;
@@ -6297,6 +7994,14 @@
     function closeStudioDrawer() {
       state.studioDrawerOpen = false;
       studioControls.classList.remove('drawer-open');
+    }
+
+    function triggerTulleGoldSweep() {
+      const el = document.getElementById('tulleGoldSweep');
+      if (!el || state.menuOpen || state.tulleRatio <= 0.12) return;
+      el.classList.remove('sweep');
+      void el.offsetWidth;
+      el.classList.add('sweep');
     }
 
     function triggerKatanaSpark() {
@@ -7191,6 +8896,7 @@
             if (!sliceFired && raw >= 0.88) {
               sliceFired = true;
               triggerKatanaSpark();
+              triggerTulleGoldSweep();
             }
             if (raw >= 1) {
               phase = 'idle';
@@ -7256,8 +8962,11 @@
       }
 
       function onPlayStart() {
+        // Микро-микрофон на кромке тюли никогда не включается автоматически — только осознанным нажатием пользователя
+        state.tulleVoiceCutoff = false;
+        tulleCutoffBtn.classList.remove('active');
         buttonRevealed = false;
-        autoAbsorbAfterExtend = Boolean(state.tulleVoiceCutoff);
+        autoAbsorbAfterExtend = false;
         sliceFired = false;
         phase = 'extending';
         phaseStart = performance.now();
@@ -7288,6 +8997,8 @@
       }
 
       function onPlayStop() {
+        state.tulleVoiceCutoff = false;
+        tulleCutoffBtn.classList.remove('active');
         buttonRevealed = false;
         autoAbsorbAfterExtend = false;
         if (phase !== 'idle') {
@@ -7825,6 +9536,7 @@
       const lastSpokenIdx = state.spokenCount > 0 ? state.spokenCount - 1 : -1;
       const useSessionSet = state.recording || sessionReadWords.size > 0 || state.missedIndices.size > 0;
 
+      const liveChallenge = state.recording ? getCurrentReciteChallenge() : 'open';
       wordEls.forEach((el, idx) => {
         let isMissed = false;
         let isPassed = false;
@@ -7833,6 +9545,9 @@
           isMissed = state.missedIndices.has(idx);
           isCurrent = idx === lastSpokenIdx && !isMissed && sessionReadWords.has(idx);
           isPassed = sessionReadWords.has(idx) && !isMissed && !isCurrent;
+          if (state.recording && !isMissed && sessionReadWords.has(idx)) {
+            sessionWordChallenge.set(idx, pickStrongerChallenge(sessionWordChallenge.get(idx), liveChallenge));
+          }
         } else {
           const inRange = idx >= startIdx && idx < lastSpokenIdx;
           isMissed = inRange && state.missedIndices.has(idx);
@@ -7883,14 +9598,6 @@
     }
 
     function syncKeyIndicators() {
-      const hasDg = state.dgKey.length >= 16;
-      keyBarStt.classList.toggle('connected', hasDg);
-
-      const hasLlm = state.llmKey.length >= 16;
-      keyBarLlm.classList.toggle('connected', hasLlm && !state.ttsWarn);
-      keyBarLlm.classList.toggle('warn', hasLlm && state.ttsWarn);
-
-      keyBarVoice.classList.toggle('connected', true);
       document.querySelectorAll('.voice-gem').forEach(el => {
         el.classList.toggle('active', el.dataset.vid === state.voiceId);
       });
@@ -7899,10 +9606,13 @@
     function applyStyles() {
       const bg = BACKGROUNDS.find(b => b.id === state.bgId) || BACKGROUNDS[0];
       const resolvedMain = resolveBgLayers(bg);
-      appEl.style.backgroundImage = resolvedMain.main;
-      appEl.style.backgroundSize = 'cover';
-      appEl.style.backgroundPosition = 'center center';
+      if (bgLivingLayer) {
+        bgLivingLayer.style.backgroundImage = resolvedMain.main;
+      } else {
+        appEl.style.backgroundImage = resolvedMain.main;
+      }
       bgCacheKey = '';
+      updateLivingBackground();
 
       const fab = FABRICS.find(f => f.id === state.fabricId) || FABRICS[0];
       curtainLayer.style.backgroundColor = fab.color;
@@ -7920,8 +9630,6 @@
       tulleCutoffBtn.classList.toggle('active', state.tulleVoiceCutoff);
       if (typeof syncMaskUI === 'function') syncMaskUI();
 
-      dgKeyInput.value = state.dgKey;
-      llmKeyInput.value = state.llmKey;
       syncKeyIndicators();
 
       document.querySelectorAll('.bg-thumb').forEach(el => {
@@ -8073,16 +9781,6 @@
     }
 
     VOICE_PRESETS.forEach(vp => {
-      const gem = document.createElement('button');
-      gem.className = 'voice-gem';
-      gem.dataset.vid = vp.id;
-      gem.style.backgroundColor = vp.color;
-      gem.onclick = (e) => {
-        e.stopPropagation();
-        selectVoicePreset(vp.id);
-      };
-      voicePresetsEl.appendChild(gem);
-
       const dockGem = document.createElement('button');
       dockGem.className = 'voice-gem';
       dockGem.dataset.vid = vp.id;
@@ -8111,27 +9809,25 @@
       fabricList.appendChild(btn);
     });
 
-    function persistKeysFromInputs() {
-      const cleanDg = dgKeyInput.value.replace(/\s+/g, '');
-      const cleanLlm = llmKeyInput.value.replace(/\s+/g, '');
-
-      if (cleanLlm !== state.llmKey) state.ttsWarn = false;
-      state.dgKey = cleanDg;
-      state.llmKey = cleanLlm;
-
-      localStorage.setItem('stihiya_dg_key', state.dgKey);
-      localStorage.setItem('stihiya_llm_key', state.llmKey);
-      syncKeyIndicators();
+    const studioLibBtns = [studioDeckBtn, studioBooksBtn, studioTextsBtn, ...studioSlotBtns];
+    let activeStudioLibTab = localStorage.getItem('stihiya_studio_lib_tab') || 'poems';
+    function syncStudioLibTabs() {
+      studioLibBtns.forEach((btn) => {
+        if (!btn || !btn.dataset.libTab) return;
+        btn.classList.toggle('active', btn.dataset.libTab === activeStudioLibTab);
+      });
     }
-
-    ['input', 'change', 'blur'].forEach(evt => {
-      dgKeyInput.addEventListener(evt, persistKeysFromInputs);
-      llmKeyInput.addEventListener(evt, persistKeysFromInputs);
+    studioLibBtns.forEach((btn) => {
+      if (!btn || !btn.dataset.libTab) return;
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        tgHaptic('selection');
+        activeStudioLibTab = btn.dataset.libTab || 'poems';
+        localStorage.setItem('stihiya_studio_lib_tab', activeStudioLibTab);
+        syncStudioLibTabs();
+      };
     });
-
-    [dgKeyInput, llmKeyInput].forEach(inp => {
-      inp.addEventListener('paste', () => setTimeout(persistKeysFromInputs, 20));
-    });
+    syncStudioLibTabs();
 
     studioPeekTab.onclick = (e) => {
       e.stopPropagation();
@@ -8144,14 +9840,6 @@
       tgHaptic('light');
       closeStudioDrawer();
     };
-
-    studioSlotBtns.forEach((btn) => {
-      btn.onclick = (e) => {
-        e.stopPropagation();
-        tgHaptic('selection');
-        btn.classList.toggle('active');
-      };
-    });
 
     voicePeekTab.onclick = (e) => {
       e.stopPropagation();
@@ -8185,40 +9873,35 @@
         state.menuOpen = true;
         studioControls.classList.add('menu-open');
         poemEditor.value = state.poem;
-        dgKeyInput.value = state.dgKey;
-        llmKeyInput.value = state.llmKey;
         syncKeyIndicators();
         scrollContainer.classList.add('hidden');
         editorWrap.classList.add('active');
         menuBtn.classList.add('open');
-        heatmapBarWrap.classList.add('hidden');
-        profileControls.classList.add('hidden');
+        heatmapBarWrap.classList.add('studio-open');
+        studioIconBar.classList.add('active');
         fontBar.classList.add('active');
-        keyBarStt.classList.add('active');
-        keyBarLlm.classList.add('active');
-        keyBarVoice.classList.add('active');
         bgDock.classList.add('active');
         rightControls.classList.add('hidden');
         tullePanel.classList.add('hidden');
         playControls.classList.add('hidden');
-        rightBottomControls.classList.add('hidden');
         micControls.classList.add('hidden');
         applyCurtains(true);
-        requestAnimationFrame(() => { poemEditor.scrollTop = savedScroll; });
+        requestAnimationFrame(() => {
+          poemEditor.scrollTop = savedScroll;
+          resizeHeatmapCanvases();
+          scheduleHeatmapRender();
+        });
       } else {
-        persistKeysFromInputs();
         savedScroll = poemEditor.scrollTop;
         state.menuOpen = false;
         studioControls.classList.remove('menu-open');
         scrollContainer.classList.remove('hidden');
         editorWrap.classList.remove('active');
         menuBtn.classList.remove('open');
-        heatmapBarWrap.classList.remove('hidden');
+        heatmapBarWrap.classList.remove('studio-open');
         if (!state.liveVideoActive) profileControls.classList.remove('hidden');
+        studioIconBar.classList.remove('active');
         fontBar.classList.remove('active');
-        keyBarStt.classList.remove('active');
-        keyBarLlm.classList.remove('active');
-        keyBarVoice.classList.remove('active');
         bgDock.classList.remove('active');
         rightControls.classList.remove('hidden');
         tullePanel.classList.remove('hidden');
@@ -8246,6 +9929,12 @@
       renderPoem();
     });
 
+    poemEditor.addEventListener('scroll', () => {
+      if (state.menuOpen) {
+        scheduleHeatmapRender();
+      }
+    }, { passive: true });
+
     function setFont(val) {
       state.fontSize = Math.max(11, Math.min(22, Math.round(val)));
       localStorage.setItem('stihiya_font', state.fontSize);
@@ -8261,8 +9950,10 @@
 
     function setBlur(val, isAuto = false) {
       const clamped = Math.max(0, Math.min(10, Math.round(val * 2) / 2));
-      if (!isAuto && state.tulleMaskMode !== 'none' && clamped !== state.tulleBlur) {
-        state.maskBlurTouched = true;
+      const changed = clamped !== state.tulleBlur;
+      if (!isAuto && changed) {
+        if (state.tulleMaskMode !== 'none') state.maskBlurTouched = true;
+        Haptics.play(clamped === 0 || clamped === 10 ? 'edge' : 'tick', { forceInSoft: true });
       }
       state.tulleBlur = clamped;
       localStorage.setItem('stihiya_blur_v2', state.tulleBlur);
@@ -8317,7 +10008,6 @@
       e.stopPropagation();
       tgHaptic('light');
       state.tulleVoiceCutoff = !state.tulleVoiceCutoff;
-      localStorage.setItem('stihiya_tulle_cutoff', state.tulleVoiceCutoff ? '1' : '0');
       applyStyles();
       if (state.tulleVoiceCutoff) {
         CutoffBeam.absorbAndSlice();
@@ -8379,13 +10069,49 @@
       }
     };
 
+    function setMeditationRitual(active) {
+      state.meditationActive = Boolean(active);
+      meditationBtn.classList.toggle('active', state.meditationActive);
+      appEl.classList.toggle('warm-lamp-on', state.meditationActive);
+      appEl.classList.toggle('meditation-ritual-on', state.meditationActive);
+
+      if (state.meditationActive) {
+        // Режим тишины (3 мин): тёплая лампа + спокойный фоновый звук + песочные часы на 3 мин
+        state.ambientPlaying = true;
+        state.ambientTrack = state.ambientTrack || 'focus';
+        AmbientSoundEngine.play(state.ambientTrack);
+        syncAmbientUI();
+        startCountdownTimer(3);
+        Haptics.play('latch');
+        if (typeof showMagicPill === 'function') {
+          showMagicPill('Режим тишины · 3 мин — дыши и читай в своём ритме', 2600);
+        }
+      } else {
+        if (state.ambientPlaying) {
+          state.ambientPlaying = false;
+          state.ambientDrawerOpen = false;
+          AmbientSoundEngine.stop();
+          syncAmbientUI();
+        }
+        if (state.timerRunning) stopCountdownTimer();
+        updateLivingBackground();
+      }
+      triggerTulleHUD();
+    }
+
     meditationBtn.onclick = (e) => {
       e.stopPropagation();
       tgHaptic('selection');
-      state.meditationActive = !state.meditationActive;
-      meditationBtn.classList.toggle('active', state.meditationActive);
-      triggerTulleHUD();
+      setMeditationRitual(!state.meditationActive);
     };
+
+    // Периодически обновляем стадию остывания (золото -> синий иней за 1 час) и живой фон
+    setInterval(() => {
+      if (!state.menuOpen && state.wordHeat.length) {
+        scheduleHeatmapRender();
+        updateLivingBackground();
+      }
+    }, 20000);
 
     syncMaskUI();
 
@@ -8861,7 +10587,8 @@
         const remMs = state.timerEndAt - Date.now();
         if (remMs <= 0) {
           stopCountdownTimer();
-          tgHaptic('medium');
+          if (state.meditationActive) setMeditationRitual(false);
+          Haptics.play('timerDone');
           playTimerDoneChime();
           hourglassBtn.classList.add('done-flash');
           triggerTulleHUD();
@@ -8993,6 +10720,7 @@
       state.spokenCount = 0;
       state.missedIndices.clear();
       sessionReadWords.clear();
+      sessionWordChallenge.clear();
       scrollContainer.scrollTop = 0;
       renderPoem();
       syncReverseUI();
@@ -9053,7 +10781,7 @@
 
     reverseMainBtn.onclick = (e) => {
       e.stopPropagation();
-      tgHaptic('selection');
+      Haptics.play('flip');
       state.reverseEnabled = !state.reverseEnabled;
       localStorage.setItem('stihiya_reverse_on', state.reverseEnabled ? '1' : '0');
       applyReversePoemOrder();
@@ -9160,7 +10888,7 @@
           deleted = false;
           holdTimer = setTimeout(() => {
             deleted = true;
-            tgHaptic('medium');
+            Haptics.play('fade');
             const r = btn.getBoundingClientRect();
             if (typeof spawnSessionEchoSmoke === 'function') {
               spawnSessionEchoSmoke(r.left + r.width * 0.5, r.top + r.height * 0.5);
@@ -9288,6 +11016,7 @@
                 [{ transform: 'scale(1.22)' }, { transform: 'scale(1)' }],
                 { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
               );
+              Haptics.play('birth');
               if (typeof spawnMagicSparks === 'function') {
                 spawnMagicSparks(dx + 15, dy + 15, 9, 1.9);
               }
@@ -9366,7 +11095,7 @@
       }
 
       // Жест перетаскивания «+» к Волшебной палочке (или просто тап по «+» -> туманный луч-подсказка)
-      const plusDrag = { active: false, pid: null, sx: 0, sy: 0, dragging: false };
+      const plusDrag = { active: false, pid: null, sx: 0, sy: 0, dragging: false, wasLocked: false };
       tullePlusBtn.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
         e.preventDefault();
@@ -9376,6 +11105,7 @@
         plusDrag.sx = e.clientX;
         plusDrag.sy = e.clientY;
         plusDrag.dragging = false;
+        plusDrag.wasLocked = false;
       });
 
       tullePlusBtn.addEventListener('pointermove', (e) => {
@@ -9395,7 +11125,10 @@
         const pr = tullePlusBtn.getBoundingClientRect();
         const wr = extraBtn.getBoundingClientRect();
         const dWand = Math.hypot((pr.left + pr.width * 0.5) - (wr.left + wr.width * 0.5), (pr.top + pr.height * 0.5) - (wr.top + wr.height * 0.5));
-        extraBtn.classList.toggle('fusion-target-glow', dWand < 64);
+        const locked = dWand < 64;
+        if (locked && !plusDrag.wasLocked) Haptics.play('magnet');
+        plusDrag.wasLocked = locked;
+        extraBtn.classList.toggle('fusion-target-glow', locked);
       });
 
       const endPlusDrag = (e, isCancel = false) => {
@@ -9545,14 +11278,23 @@
       }
 
       const delta = -dx / w;
+      const prevTulle = state.tulleRatio;
+      const prevCurtain = state.curtainRatio;
       if (gesture.mode === 'curtain') {
         state.curtainRatio = Math.max(0.03, Math.min(1, gesture.startCurtain + delta));
         state.tulleRatio = Math.max(state.tulleRatio, state.curtainRatio);
         if (state.curtainRatio >= 0.85) triggerCurtainHUD();
+        if ((prevCurtain < 0.995 && state.curtainRatio >= 0.995) || (prevCurtain > 0.035 && state.curtainRatio <= 0.035)) {
+          Haptics.play('edge');
+        }
       } else {
         state.tulleRatio = Math.max(0.05, Math.min(1, gesture.startTulle + delta));
         state.curtainRatio = Math.min(state.curtainRatio, state.tulleRatio);
+        if (prevTulle < 0.33 && state.tulleRatio >= 0.33) Haptics.play('latch');
         if (state.tulleRatio >= 0.33) triggerTulleHUD();
+        if ((prevTulle < 0.995 && state.tulleRatio >= 0.995) || (prevTulle > 0.055 && state.tulleRatio <= 0.055)) {
+          Haptics.play('edge');
+        }
       }
       applyCurtains(false);
     });
@@ -9728,6 +11470,8 @@
     function processSpokenTokens(rawTokens) {
       let cursor = state.spokenCount;
       let needVisualSync = false;
+      const prevMissedSize = state.missedIndices.size;
+      const prevStanzaEl = (typeof wordEls !== 'undefined' && cursor > 0 && wordEls[cursor - 1] && wordEls[cursor - 1].closest) ? wordEls[cursor - 1].closest('.poem-stanza') : null;
 
       const cleanTokens = [];
       for (let i = 0; i < rawTokens.length; i++) {
@@ -9955,9 +11699,22 @@
       }
 
       if (cursor !== state.spokenCount || needVisualSync) {
+        const hadNewMiss = state.missedIndices.size > prevMissedSize;
+        const nextStanzaEl = (typeof wordEls !== 'undefined' && cursor > 0 && wordEls[cursor - 1] && wordEls[cursor - 1].closest) ? wordEls[cursor - 1].closest('.poem-stanza') : null;
         setSpokenCount(cursor);
         if (state.spokenCount >= normWords.length) {
+          if (typeof Haptics !== 'undefined') Haptics.play('success');
+          if (typeof CurtainGame !== 'undefined' && CurtainGame.isActive()) CurtainGame.onWin();
           stopVoice();
+        } else if (hadNewMiss) {
+          if (typeof Haptics !== 'undefined') Haptics.play('error');
+        } else {
+          if (typeof CurtainGame !== 'undefined' && CurtainGame.isActive() && cursor > state.spokenCount - 1) {
+            CurtainGame.pushBack();
+          }
+          if (prevStanzaEl && nextStanzaEl && prevStanzaEl !== nextStanzaEl) {
+            if (typeof Haptics !== 'undefined') Haptics.play('latch');
+          }
         }
       }
     }
@@ -11177,7 +12934,9 @@
         const missedSet = new Set(state.missedIndices);
         const missedList = Array.from(missedSet).sort((a, b) => a - b);
         const readList = Array.from(sessionReadWords).filter(i => !missedSet.has(i)).sort((a, b) => a - b);
+        const readChallenges = new Map(sessionWordChallenge);
         sessionReadWords.clear();
+        sessionWordChallenge.clear();
 
         sessionToken++;
         releaseAudioHardware();
@@ -11190,7 +12949,7 @@
 
         // Подсветка обоих цветов (верная золотая и ошибочная розовая) взлетает пылью на полоску прогресса
         if (readList.length > 0 || missedList.length > 0) {
-          launchKaraokeDust(readList, missedList);
+          launchKaraokeDust(readList, missedList, readChallenges);
           state.anchorStart = 0;
           state.spokenCount = 0;
           state.missedIndices.clear();
@@ -11468,6 +13227,7 @@
         clearReplayKaraoke();
         sessionEchoWrap.classList.remove('playing');
         sessionEchoBtn.classList.remove('playing');
+        if (typeof EchoVoiceFX !== 'undefined') EchoVoiceFX.hideBar();
 
         if (restartCountdown && ready) {
           startCountdown();
@@ -11523,6 +13283,7 @@
         sessionEchoIcon.innerHTML = STOP_ICON_SVG;
         sessionEchoRing.style.strokeDashoffset = '0';
         sessionEchoCount.textContent = '0:00';
+        if (typeof EchoVoiceFX !== 'undefined') EchoVoiceFX.attachAndShow(audioEl);
 
         const p = audioEl.play();
         if (p && typeof p.catch === 'function') {
@@ -11798,6 +13559,9 @@
 
     function stopVoice() {
       SpeechEngine.stop();
+      if (typeof CurtainGame !== 'undefined' && CurtainGame.isActive()) {
+        CurtainGame.stop(false);
+      }
     }
 
     function startVoice() {
@@ -11819,6 +13583,7 @@
       prevUnmatchedToken = '';
       earlyPrefixPending = null;
       sessionReadWords.clear();
+      sessionWordChallenge.clear();
       state.recording = true;
       if (isTelegramMiniApp) state.locked = true;
       if (state.spokenCount >= normWords.length) {
@@ -12361,7 +14126,10 @@
         if (e.target.closest('#voiceDock') && state.voiceDockOpen) return false;
         return true;
       },
-      onSwipe: () => hideTulleHUD()
+      onSwipe: () => {
+        Haptics.play('latch');
+        hideTulleHUD();
+      }
     });
 
     // 6. Палитра ткани на плотной шторе: смахнуть вправо -> сразу спрятать, не дожидаясь 8 сек
@@ -12370,7 +14138,10 @@
       threshold: 24,
       axisRatio: 1.3,
       guard: () => fabricList.classList.contains('visible'),
-      onSwipe: () => hideCurtainHUD()
+      onSwipe: () => {
+        Haptics.play('latch');
+        hideCurtainHUD();
+      }
     });
 
     /* ==================== ВОЛШЕБНАЯ ПАЛОЧКА (ЗАЛП СТРЕЛ, ФАНТОМ, ШАРОВАЯ МОЛНИЯ, ХАБ ИИ, UNDO/REDO) ==================== */
@@ -12414,8 +14185,14 @@
       try {
         const saved = JSON.parse(localStorage.getItem('stihiya_magic_customs_v1') || 'null');
         if (saved && Array.isArray(saved.history) && saved.history.length) {
-          magicHistory = saved.history;
+          // Очищаем случайную старую прямоугольную box-shadow рамку на #poemDisplay/#poemEditor
+          magicHistory = saved.history.map((snap) =>
+            Array.isArray(snap)
+              ? snap.filter((p) => !(p && (p.sel === '#poemDisplay' || p.sel === '#poemEditor') && typeof p.css === 'string' && p.css.includes('box-shadow: 0 0 22px rgba(252, 232, 138, 0.45)')))
+              : []
+          );
           magicHistIdx = Math.max(0, Math.min(magicHistory.length - 1, Number(saved.idx) || 0));
+          saveMagicHistory();
         }
       } catch (_) {}
       applyCurrentMagicPatches();
@@ -12751,6 +14528,7 @@
         wandState.hoveredEl.classList.remove('magic-hover-outline');
         wandState.hoveredEl = null;
       }
+      document.querySelectorAll('.magic-hover-outline').forEach((el) => el.classList.remove('magic-hover-outline'));
     }
 
     // Многослойное определение ВСЕХ элементов под точкой (cx, cy) — включая Штору, Тюль, Текст, Кнопки, Фон и даже окно Мастерской!
@@ -12766,6 +14544,11 @@
       const rules = [
         { sel: '#magicHubModal', label: 'Окно справки палочки', highlightable: false },
         { sel: '#profileRoom', label: 'Экран Профиля', highlightable: false },
+        { sel: '#studioDeckBtn', label: 'Ярлык: Стихи', highlightable: true },
+        { sel: '#studioBooksBtn', label: 'Ярлык: Книги', highlightable: true },
+        { sel: '#studioTextsBtn', label: 'Ярлык: Законы и тексты', highlightable: true },
+        { sel: '#fontBar', label: 'Капсула размера текста', highlightable: true },
+        { sel: '#bgDock', label: 'Панель фонов', highlightable: true },
         { sel: '#heatmapBarWrap', label: 'Шкала прогресса', highlightable: true },
         { sel: '#menuBtn', label: 'Творческая студия', highlightable: true },
         { sel: '#profileBtn', label: 'Профиль', highlightable: true },
@@ -12775,6 +14558,7 @@
         { sel: '#tullePanel', label: 'Панель тюли', highlightable: true },
         { sel: '#curtainLayer', label: 'Штора', highlightable: true },
         { sel: '#tulleLayer', label: 'Тюль', highlightable: true },
+        { sel: '#poemEditor', label: 'Редактор стиха', highlightable: false },
         { sel: '#poemDisplay', label: 'Текст стиха', highlightable: false },
         { sel: '#app', label: 'Фон сцены', highlightable: false }
       ];
@@ -12783,7 +14567,7 @@
       const seenSel = new Set();
 
       for (const el of stack) {
-        if (!el || el === rightBottomControls || el.closest('#rightBottomControls') || el.closest('#magicCustomPopup')) continue;
+        if (!el || el === rightBottomControls || el.closest('#rightBottomControls') || el.closest('#magicCustomPopup') || el.closest('#magicVoicePill') || el === magicTextToggleBtn || el === magicVoiceToggleBtn) continue;
         for (const r of rules) {
           if (seenSel.has(r.sel)) continue;
           const hit = el.matches && el.matches(r.sel) ? el : (el.closest ? el.closest(r.sel) : null);
@@ -12809,8 +14593,302 @@
       'Любое изменение можно мгновенно откатить или вернуть кнопками ↩ ↪ в хлястике палочки.'
     ];
 
+    /* ==================== ГОЛОСОВОЙ РЕЖИМ ВОЛШЕБНОЙ ПАЛОЧКИ + УМНАЯ КНОПКА ПЕРЕКЛЮЧЕНИЯ В ТЕКСТ ==================== */
+    const MagicVoice = (() => {
+      let rec = null;
+      let listening = false;
+      let thinking = false;
+      let transcript = '';
+      let silenceTimer = null;
+      let mode = 'voice'; // 'voice' | 'text'
+
+      function getSR() {
+        return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+      }
+
+      function clearSilenceTimer() {
+        if (silenceTimer) {
+          clearTimeout(silenceTimer);
+          silenceTimer = null;
+        }
+      }
+
+      function stopListening() {
+        clearSilenceTimer();
+        listening = false;
+        magicPhantomPin.classList.remove('voice-listening');
+        magicVoicePill.classList.remove('listening');
+        if (rec) {
+          try { rec.onresult = null; rec.onend = null; rec.onerror = null; rec.stop(); } catch (_) {}
+          rec = null;
+        }
+      }
+
+      function speakReply(text) {
+        if (!text || typeof window.speechSynthesis === 'undefined') return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ru-RU';
+          u.rate = 1.05;
+          u.pitch = 1.02;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const ruVoice = voices.find((v) => /^ru/i.test(v.lang));
+          if (ruVoice) u.voice = ruVoice;
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+
+      function syncBadges() {
+        const layer = wandState.selectedLayer;
+        const count = (wandState.phantomLayers || []).length;
+        if (layer) {
+          mvpLayerBtn.textContent = count > 1 ? `${layer.label} ▾` : layer.label;
+        }
+        const prov = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.vsellm;
+        const hasKey = state.aiKey.length >= 12;
+        mvpProvBadge.classList.toggle('connected', hasKey);
+        mvpProvBadge.textContent = hasKey ? `${prov.name} ✓` : 'Ключ ИИ';
+      }
+
+      function positionControls(cx, cy, currentMode = mode) {
+        const vw = window.innerWidth || 390;
+        const vh = window.innerHeight || 800;
+        const openBelow = cy < vh * 0.48;
+
+        // Позиция центра фантома (куда «втягивается» неактивная кнопка)
+        const homeX = Math.round(cx - 16);
+        const homeY = Math.round(cy - 16);
+
+        // Две строго противоположные стороны фантома палочки:
+        // по умолчанию — СЛЕВА (микрофон) и СПРАВА (текст); если фантом прижат к боковому краю — СВЕРХУ и СНИЗУ
+        const sideBlocked = cx < 64 || cx > vw - 64;
+        let voiceX, voiceY, textX, textY;
+        if (!sideBlocked) {
+          voiceX = Math.round(cx - 46 - 16);
+          voiceY = Math.round(cy - 16);
+          textX = Math.round(cx + 46 - 16);
+          textY = Math.round(cy - 16);
+        } else {
+          voiceX = Math.round(cx - 16);
+          voiceY = Math.round(cy - 46 - 16);
+          textX = Math.round(cx - 16);
+          textY = Math.round(cy + 46 - 16);
+        }
+
+        voiceX = Math.max(8, Math.min(vw - 40, voiceX));
+        voiceY = Math.max(10, Math.min(vh - 42, voiceY));
+        textX = Math.max(8, Math.min(vw - 40, textX));
+        textY = Math.max(10, Math.min(vh - 42, textY));
+
+        if (currentMode === 'voice') {
+          // Голос активен: кнопка Микрофона прячется внутрь палочки, кнопка Текста выпрыгивает с противоположной стороны!
+          magicVoiceToggleBtn.classList.remove('visible');
+          magicVoiceToggleBtn.style.transform = `translate3d(${homeX}px, ${homeY}px, 0) scale(0.35)`;
+          magicTextToggleBtn.style.transform = `translate3d(${textX}px, ${textY}px, 0) scale(1)`;
+          magicTextToggleBtn.classList.add('visible');
+        } else {
+          // Текст активен: кнопка Текста прячется внутрь палочки, кнопка Микрофона выпрыгивает с противоположной стороны!
+          magicTextToggleBtn.classList.remove('visible');
+          magicTextToggleBtn.style.transform = `translate3d(${homeX}px, ${homeY}px, 0) scale(0.35)`;
+          magicVoiceToggleBtn.style.transform = `translate3d(${voiceX}px, ${voiceY}px, 0) scale(1)`;
+          magicVoiceToggleBtn.classList.add('visible');
+        }
+
+        // Голосовая капсула — с открытой стороны от фантома
+        const pillW = Math.min(296, vw - 28);
+        const px = Math.max(14, Math.min(vw - pillW - 14, cx - pillW * 0.5));
+        const py = openBelow ? Math.min(vh - 118, cy + 38) : Math.max(18, cy - 118);
+        magicVoicePill.style.transform = `translate3d(${Math.round(px)}px, ${Math.round(py)}px, 0) scale(1)`;
+      }
+
+      async function submitSpokenText(spoken) {
+        const clean = (spoken || '').trim();
+        if (!clean || thinking || !wandState.phantomOpen) return;
+        stopListening();
+        thinking = true;
+        magicPhantomPin.classList.add('voice-thinking');
+        magicVoicePill.classList.add('thinking');
+        const prov = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.vsellm;
+        mvpTranscript.textContent = state.aiKey ? `Колдую через ${prov.name}…` : 'Применяю предпросмотр…';
+
+        try {
+          const result = await applyMagicPromptText(clean, true);
+          if (result && result.reply) {
+            mvpTranscript.textContent = `✨ ${result.reply}`;
+            speakReply(result.reply);
+          } else {
+            mvpTranscript.textContent = '✨ Готово! Нажми палочку, чтобы сказать ещё';
+          }
+        } catch (err) {
+          mvpTranscript.textContent = `Ошибка: ${(err && err.message) || 'проверь ключ'}`;
+        } finally {
+          thinking = false;
+          transcript = '';
+          magicPhantomPin.classList.remove('voice-thinking');
+          magicVoicePill.classList.remove('thinking');
+        }
+      }
+
+      function startListening() {
+        if (!wandState.phantomOpen || mode !== 'voice') return;
+        stopListening();
+        if (typeof window.speechSynthesis !== 'undefined') {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        // Не конфликтуем с основным караоке-микрофоном
+        if (state.recording) stopVoice();
+
+        const SR = getSR();
+        if (!SR) {
+          mvpTranscript.textContent = 'Голосовой ввод не поддерживается браузером — нажми кнопку клавиатуры';
+          return;
+        }
+
+        transcript = '';
+        listening = true;
+        magicPhantomPin.classList.add('voice-listening');
+        magicVoicePill.classList.add('listening');
+        mvpTranscript.textContent = 'Слушаю… скажи, что изменить';
+        Haptics.play('light');
+
+        try {
+          rec = new SR();
+          rec.lang = 'ru-RU';
+          rec.interimResults = true;
+          rec.continuous = true;
+          rec.maxAlternatives = 1;
+
+          rec.onresult = (ev) => {
+            if (!listening) return;
+            let full = '';
+            let hasFinal = false;
+            for (let i = 0; i < ev.results.length; i++) {
+              full += ev.results[i][0].transcript;
+              if (ev.results[i].isFinal) hasFinal = true;
+            }
+            transcript = full.trim();
+            if (transcript) {
+              mvpTranscript.textContent = `«${transcript}»`;
+              clearSilenceTimer();
+              silenceTimer = setTimeout(() => {
+                if (transcript) submitSpokenText(transcript);
+              }, hasFinal ? 900 : 1550);
+            }
+          };
+
+          rec.onerror = (ev) => {
+            const code = ev && ev.error;
+            if (code === 'not-allowed' || code === 'service-not-allowed') {
+              stopListening();
+              mvpTranscript.textContent = 'Нет доступа к микрофону — переключись на текст';
+            } else if (code !== 'no-speech' && code !== 'aborted') {
+              stopListening();
+              mvpTranscript.textContent = 'Не расслышал — нажми на фантом, чтобы сказать ещё раз';
+            }
+          };
+
+          rec.onend = () => {
+            if (listening) {
+              const captured = transcript.trim();
+              stopListening();
+              if (captured) {
+                submitSpokenText(captured);
+              } else if (wandState.phantomOpen && mode === 'voice' && !thinking) {
+                mvpTranscript.textContent = 'Нажми на палочку, чтобы продиктовать изменение';
+              }
+            }
+          };
+
+          rec.start();
+        } catch (_) {
+          stopListening();
+          mvpTranscript.textContent = 'Нажми на кнопку текста рядом с фантомом';
+        }
+      }
+
+      function enterVoiceMode() {
+        mode = 'voice';
+        magicCustomPopup.classList.remove('visible');
+        clearInterval(wandState.hintInterval);
+        wandState.hintInterval = null;
+        syncBadges();
+        positionControls(wandState.dropX || 180, wandState.dropY || 320, 'voice');
+        magicVoicePill.classList.add('visible');
+        startListening();
+      }
+
+      function enterTextMode() {
+        const carry = transcript.trim();
+        stopListening();
+        mode = 'text';
+        magicVoicePill.classList.remove('visible');
+        positionControls(wandState.dropX || 180, wandState.dropY || 320, 'text');
+        if (carry && !mcpTextarea.value.trim()) {
+          mcpTextarea.value = carry;
+        }
+        const dropCenterY = wandState.dropY || 320;
+        const vh = window.innerHeight || 800;
+        if (dropCenterY < vh * 0.48) {
+          magicCustomPopup.style.top = `${Math.min(vh - 260, Math.round(dropCenterY + 38))}px`;
+          magicCustomPopup.style.bottom = 'auto';
+        } else {
+          magicCustomPopup.style.top = 'auto';
+          magicCustomPopup.style.bottom = `${Math.min(vh - 260, Math.max(88, Math.round(vh - dropCenterY + 38)))}px`;
+        }
+        magicCustomPopup.classList.add('visible');
+        let hIdx = 0;
+        mcpHintBox.textContent = MCP_HINTS[0];
+        clearInterval(wandState.hintInterval);
+        wandState.hintInterval = setInterval(() => {
+          hIdx = (hIdx + 1) % MCP_HINTS.length;
+          mcpHintBox.textContent = MCP_HINTS[hIdx];
+        }, 4200);
+        setTimeout(() => { try { mcpTextarea.focus(); } catch (_) {} }, 120);
+      }
+
+      function stopAll() {
+        transcript = '';
+        stopListening();
+        thinking = false;
+        magicPhantomPin.classList.remove('voice-thinking');
+        magicVoicePill.classList.remove('thinking', 'visible');
+        magicTextToggleBtn.classList.remove('visible');
+        magicVoiceToggleBtn.classList.remove('visible');
+        if (typeof window.speechSynthesis !== 'undefined') {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+      }
+
+      function handlePinOrActionTap() {
+        if (mode !== 'voice') {
+          closeMagicCustomPopup();
+          return;
+        }
+        if (thinking) return;
+        if (listening && transcript.trim()) {
+          submitSpokenText(transcript);
+        } else if (listening) {
+          stopListening();
+          mvpTranscript.textContent = 'Пауза · нажми на палочку, чтобы говорить';
+        } else {
+          startListening();
+        }
+      }
+
+      return {
+        enterVoiceMode,
+        enterTextMode,
+        stopAll,
+        syncBadges,
+        handlePinOrActionTap,
+        getMode: () => mode
+      };
+    })();
+
     function closeMagicCustomPopup() {
       wandState.phantomOpen = false;
+      MagicVoice.stopAll();
       clearMagicHoverOutline();
       magicPhantomPin.classList.remove('visible');
       magicCustomPopup.classList.remove('visible');
@@ -12862,17 +14940,29 @@
       Array.from(mcpLayers.children).forEach((ch) => {
         ch.classList.toggle('active', ch.dataset.sel === layer.sel);
       });
+      if (typeof MagicVoice !== 'undefined') MagicVoice.syncBadges();
     }
 
     function openPhantomCustomizer(dropCenterX, dropCenterY, layers) {
       wandState.phantomOpen = true;
       wandState.phantomLayers = layers;
+      wandState.dropX = dropCenterX;
+      wandState.dropY = dropCenterY;
       wandState.attachments = [];
       renderMcpAttachments();
       mcpTextarea.value = '';
       mcpStatus.innerHTML = '';
 
-      // 1. Ставим фантом палочки строго на точку сброса
+      // 1. Ставим фантом палочки строго на точку сброса и прячем оба спутника в его центр перед выпрыгиванием
+      const pinHome = `translate3d(${Math.round(dropCenterX - 16)}px, ${Math.round(dropCenterY - 16)}px, 0) scale(0.35)`;
+      magicTextToggleBtn.style.transition = 'none';
+      magicVoiceToggleBtn.style.transition = 'none';
+      magicTextToggleBtn.style.transform = pinHome;
+      magicVoiceToggleBtn.style.transform = pinHome;
+      void magicTextToggleBtn.offsetWidth;
+      magicTextToggleBtn.style.transition = '';
+      magicVoiceToggleBtn.style.transition = '';
+
       magicPhantomPin.style.transform = `translate3d(${Math.round(dropCenterX - 22)}px, ${Math.round(dropCenterY - 22)}px, 0) scale(1)`;
       magicPhantomPin.classList.add('visible');
 
@@ -12892,25 +14982,8 @@
       });
       selectMagicLayer(layers[0]);
 
-      // 3. Позиционируем окно кастома рядом с фантомом (сверху или снизу, чтобы точно влезло в экран)
-      const vh = window.innerHeight || 800;
-      if (dropCenterY < vh * 0.46) {
-        magicCustomPopup.style.top = `${Math.min(vh - 260, Math.round(dropCenterY + 34))}px`;
-        magicCustomPopup.style.bottom = 'auto';
-      } else {
-        magicCustomPopup.style.top = 'auto';
-        magicCustomPopup.style.bottom = `${Math.min(vh - 260, Math.max(88, Math.round(vh - dropCenterY + 34)))}px`;
-      }
-      magicCustomPopup.classList.add('visible');
-
-      // 4. Лёгкая ротация подсказок «как это работает»
-      let hIdx = 0;
-      mcpHintBox.textContent = MCP_HINTS[0];
-      clearInterval(wandState.hintInterval);
-      wandState.hintInterval = setInterval(() => {
-        hIdx = (hIdx + 1) % MCP_HINTS.length;
-        mcpHintBox.textContent = MCP_HINTS[hIdx];
-      }, 4200);
+      // 3. По умолчанию стартуем в голосовом режиме + рядом маленькая кнопка переключения в текст!
+      MagicVoice.enterVoiceMode();
     }
 
     // Возврат палочки «шаровой молнией» из-под фантома обратно в правый нижний угол
@@ -12957,88 +15030,160 @@
     // Локальный офлайн-интерпретатор базовых стилей (чтобы кастом + ↩/↪ можно было тестить сразу без ключа!)
     function buildOfflineDemoCss(sel, promptText, attachedImgUrl) {
       const p = (promptText || '').toLowerCase();
+      const isTextTarget = sel === '#poemDisplay' || sel === '#poemEditor';
       const rules = [];
       if (attachedImgUrl && (sel === '#app' || sel === '#curtainLayer' || sel === '#tulleLayer')) {
         rules.push(`background-image: url("${attachedImgUrl}") !important; background-size: cover !important; background-position: center !important;`);
       }
       if (/изумруд|зелен|зелён|emerald|green/.test(p)) {
-        rules.push(sel === '#poemDisplay' ? 'color: #a7f3d0 !important;' : 'background: linear-gradient(155deg, rgba(16, 78, 62, 0.86), rgba(8, 38, 32, 0.92)) !important;');
+        rules.push(isTextTarget ? 'color: #a7f3d0 !important;' : 'background: linear-gradient(155deg, rgba(16, 78, 62, 0.86), rgba(8, 38, 32, 0.92)) !important;');
       } else if (/золот|янтар|gold|amber/.test(p)) {
-        rules.push(sel === '#poemDisplay' ? 'color: #fce89a !important;' : 'background: linear-gradient(145deg, rgba(168, 122, 28, 0.62), rgba(74, 48, 10, 0.82)) !important;');
+        rules.push(isTextTarget ? 'color: #fce89a !important;' : 'background: linear-gradient(145deg, rgba(168, 122, 28, 0.62), rgba(74, 48, 10, 0.82)) !important;');
       } else if (/бордо|красн|рубин|вишн|crimson|red/.test(p)) {
-        rules.push(sel === '#poemDisplay' ? 'color: #fecaca !important;' : 'background: linear-gradient(155deg, rgba(112, 20, 38, 0.86), rgba(46, 8, 18, 0.92)) !important;');
+        rules.push(isTextTarget ? 'color: #fecaca !important;' : 'background: linear-gradient(155deg, rgba(112, 20, 38, 0.86), rgba(46, 8, 18, 0.92)) !important;');
       } else if (/фиолет|сирен|аметист|пурпур|purple|violet/.test(p)) {
-        rules.push(sel === '#poemDisplay' ? 'color: #ddd6fe !important;' : 'background: linear-gradient(155deg, rgba(72, 34, 114, 0.84), rgba(26, 12, 48, 0.92)) !important;');
+        rules.push(isTextTarget ? 'color: #ddd6fe !important;' : 'background: linear-gradient(155deg, rgba(72, 34, 114, 0.84), rgba(26, 12, 48, 0.92)) !important;');
       } else if (/син|океан|неб|голуб|blue|ocean/.test(p)) {
-        rules.push(sel === '#poemDisplay' ? 'color: #bae6fd !important;' : 'background: linear-gradient(155deg, rgba(18, 56, 102, 0.84), rgba(8, 22, 48, 0.92)) !important;');
+        rules.push(isTextTarget ? 'color: #bae6fd !important;' : 'background: linear-gradient(155deg, rgba(18, 56, 102, 0.84), rgba(8, 22, 48, 0.92)) !important;');
       } else if (/роз|pink|rose/.test(p)) {
-        rules.push(sel === '#poemDisplay' ? 'color: #fbcfe8 !important;' : 'background: linear-gradient(155deg, rgba(132, 38, 82, 0.78), rgba(48, 14, 34, 0.88)) !important;');
+        rules.push(isTextTarget ? 'color: #fbcfe8 !important;' : 'background: linear-gradient(155deg, rgba(132, 38, 82, 0.78), rgba(48, 14, 34, 0.88)) !important;');
       }
       if (/свечен|светящ|светит|неон|сия|glow|neon/.test(p)) {
-        rules.push('box-shadow: 0 0 26px rgba(252, 232, 138, 0.62), inset 0 0 14px rgba(255, 245, 200, 0.25) !important;');
+        rules.push(isTextTarget ? 'text-shadow: 0 0 18px rgba(252, 232, 138, 0.72) !important;' : 'box-shadow: 0 0 26px rgba(252, 232, 138, 0.62), inset 0 0 14px rgba(255, 245, 200, 0.25) !important;');
       }
       if (/прозрачн|стекл|glass/.test(p)) {
         rules.push('background: rgba(215, 235, 255, 0.1) !important; backdrop-filter: blur(16px) !important; -webkit-backdrop-filter: blur(16px) !important;');
       }
       if (/крупн|больш/.test(p)) {
-        rules.push(sel === '#poemDisplay' ? 'font-size: 20px !important;' : 'transform: scale(1.12);');
+        rules.push(isTextTarget ? 'font-size: 20px !important;' : 'transform: scale(1.12);');
       } else if (/мельч|меньш/.test(p)) {
-        rules.push(sel === '#poemDisplay' ? 'font-size: 13px !important;' : 'transform: scale(0.9);');
+        rules.push(isTextTarget ? 'font-size: 13px !important;' : 'transform: scale(0.9);');
       }
       if (!rules.length) {
-        rules.push('box-shadow: 0 0 22px rgba(252, 232, 138, 0.45), inset 0 0 12px rgba(252, 246, 186, 0.16) !important;');
+        if (isTextTarget) {
+          rules.push('text-shadow: 0 0 14px rgba(252, 232, 138, 0.52) !important;');
+        } else {
+          rules.push('box-shadow: 0 0 22px rgba(252, 232, 138, 0.45), inset 0 0 12px rgba(252, 246, 186, 0.16) !important;');
+        }
       }
       return `${sel} { ${rules.join(' ')} }`;
     }
 
     async function requestAiCssPatch(layer, promptText, attachments) {
-      const prov = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.polza;
+      const prov = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.vsellm;
       const endpoint = state.aiProvider === 'custom' ? state.aiCustomUrl : prov.endpoint;
       if (!endpoint || !state.aiKey) return null;
 
-      const userContent = [
-        {
-          type: 'text',
-          text: `Target CSS selector: ${layer.sel} (${layer.label}).\nUser customization request: ${promptText || 'Enhance visual aesthetics'}.\nReturn ONLY raw valid CSS rule(s) scoped strictly to ${layer.sel} (use !important where needed). No markdown fences, no explanation.`
-        }
-      ];
-      attachments.forEach((a) => {
-        if (a.dataUrl && a.type.startsWith('image/')) {
-          userContent.push({ type: 'image_url', image_url: { url: a.dataUrl } });
-        }
-      });
+      const textPrompt = `Target CSS selector: ${layer.sel} (${layer.label}).\nUser customization request: ${promptText || 'Enhance visual aesthetics'}.\nRespond ONLY with compact valid JSON: {"css":"${layer.sel} { ... }","reply":"короткий ответ 3-7 слов по-русски что сделано"}. Use !important where needed. No markdown fences.`;
+
+      const hasImages = Array.isArray(attachments) && attachments.some((a) => a.dataUrl && a.type && a.type.startsWith('image/'));
+      const userContent = hasImages
+        ? [
+            { type: 'text', text: textPrompt },
+            ...attachments
+              .filter((a) => a.dataUrl && a.type && a.type.startsWith('image/'))
+              .map((a) => ({ type: 'image_url', image_url: { url: a.dataUrl } }))
+          ]
+        : textPrompt;
+
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${state.aiKey}`
+      };
+      if (state.aiProvider === 'openrouter') {
+        headers['HTTP-Referer'] = window.location.origin;
+        headers['X-Title'] = 'Stihiya';
+      }
 
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${state.aiKey}`,
-          'HTTP-Referer': window.location.origin,
-          'X-Title': 'Stihiya'
-        },
+        headers,
         body: JSON.stringify({
           model: prov.model,
           messages: [
-            { role: 'system', content: 'You are a CSS visual stylist for a poetic glassmorphism web app. Output ONLY clean, safe CSS rules targeting the requested selector. Never output HTML, JS, or markdown.' },
+            { role: 'system', content: 'You are a CSS visual stylist for a poetic glassmorphism web app. Output ONLY compact JSON {"css":"...","reply":"..."} with clean safe CSS rules strictly targeting the requested selector and a 3-7 word Russian confirmation.' },
             { role: 'user', content: userContent }
           ],
-          max_tokens: 350,
-          temperature: 0.5
+          max_tokens: 420,
+          temperature: 0.45
         })
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.error && errJson.error.message) {
+            detail = `${res.status}: ${String(errJson.error.message).slice(0, 70)}`;
+          }
+        } catch (_) {}
+        throw new Error(detail);
+      }
       const data = await res.json();
       let raw = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
-      raw = raw.replace(/```css|```/gi, '').trim();
-      if (!raw || !raw.includes('{')) throw new Error('empty_css');
-      return raw;
+      raw = raw.replace(/```json|```css|```/gi, '').trim();
+
+      let css = '';
+      let reply = '';
+      try {
+        const start = raw.indexOf('{');
+        const end = raw.lastIndexOf('}');
+        if (start >= 0 && end > start) {
+          const parsed = JSON.parse(raw.slice(start, end + 1));
+          if (parsed && typeof parsed.css === 'string') {
+            css = parsed.css.trim();
+            reply = typeof parsed.reply === 'string' ? parsed.reply.trim() : '';
+          }
+        }
+      } catch (_) {}
+
+      if (!css && raw.includes('{')) {
+        css = raw;
+      }
+      if (!css || !css.includes('{')) throw new Error('empty_css');
+      return { css, reply: reply || `Готово, обновил ${layer.label.toLowerCase()}` };
+    }
+
+    async function applyMagicPromptText(promptText, fromVoice = false) {
+      const layer = wandState.selectedLayer;
+      if (!layer) return null;
+      const text = (promptText || '').trim();
+      const firstImg = wandState.attachments.find(a => a.type && a.type.startsWith('image/') && a.dataUrl);
+      if (!text && !wandState.attachments.length) return null;
+
+      let css = null;
+      let reply = '';
+      let usedAi = false;
+      let aiErr = '';
+
+      if (state.aiKey) {
+        try {
+          const res = await requestAiCssPatch(layer, text, wandState.attachments);
+          if (res && res.css) {
+            css = res.css;
+            reply = res.reply;
+            usedAi = true;
+          }
+        } catch (err) {
+          aiErr = (err && err.message) || 'ошибка сети';
+          css = null;
+        }
+      }
+      if (!css) {
+        css = buildOfflineDemoCss(layer.sel, text, firstImg ? firstImg.dataUrl : '');
+        reply = aiErr ? `Демо (${aiErr})` : `Предпросмотр для «${layer.label}»`;
+      }
+
+      pushMagicPatch({ sel: layer.sel, label: layer.label, css, prompt: text });
+      const pinRect = magicPhantomPin.getBoundingClientRect();
+      spawnMagicSparks(pinRect.left + 22, pinRect.top + 22, 16, 3.3);
+      Haptics.play('birth');
+      return { usedAi, reply, aiErr };
     }
 
     async function applyMagicCustomization() {
       const layer = wandState.selectedLayer;
       if (!layer) return;
       const text = (mcpTextarea.value || '').trim();
-      const firstImg = wandState.attachments.find(a => a.type && a.type.startsWith('image/') && a.dataUrl);
       if (!text && !wandState.attachments.length) {
         mcpStatus.innerHTML = '<span>Напиши идею или прикрепи файл 📎</span>';
         return;
@@ -13048,30 +15193,21 @@
       tgHaptic('medium');
 
       try {
-        let css = null;
-        let usedAi = false;
+        const prov = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.vsellm;
         if (state.aiKey) {
-          mcpStatus.innerHTML = '<span>Колдуем через ИИ…</span>';
-          try {
-            css = await requestAiCssPatch(layer, text, wandState.attachments);
-            usedAi = Boolean(css);
-          } catch (_) {
-            css = null;
-          }
+          mcpStatus.innerHTML = `<span>Колдуем через ${prov.name}…</span>`;
         }
-        if (!css) {
-          css = buildOfflineDemoCss(layer.sel, text, firstImg ? firstImg.dataUrl : '');
-        }
-        pushMagicPatch({ sel: layer.sel, label: layer.label, css, prompt: text });
-
-        const pinRect = magicPhantomPin.getBoundingClientRect();
-        spawnMagicSparks(pinRect.left + 22, pinRect.top + 22, 14, 3.2);
+        const res = await applyMagicPromptText(text, false);
         mcpTextarea.value = '';
         wandState.attachments = [];
         renderMcpAttachments();
 
-        if (usedAi) {
-          mcpStatus.innerHTML = '<span>✨ Готово! Отмена — через ↩ в хлястике</span>';
+        if (res && res.usedAi) {
+          mcpStatus.innerHTML = `<span>✨ ${res.reply} (отмена — ↩ в хлястике)</span>`;
+        } else if (res && res.aiErr) {
+          mcpStatus.innerHTML = `<span>Демо (ошибка ${prov.name}: ${res.aiErr})</span><button class="mcp-key-link" id="mcpOpenKeyBtn">Ключ ИИ</button>`;
+          const btn = document.getElementById('mcpOpenKeyBtn');
+          if (btn) btn.onclick = (e) => { e.stopPropagation(); openMagicHub(); };
         } else {
           mcpStatus.innerHTML = '<span>✨ Применён локальный предпросмотр</span><button class="mcp-key-link" id="mcpOpenKeyBtn">Ключ ИИ</button>';
           const btn = document.getElementById('mcpOpenKeyBtn');
@@ -13133,8 +15269,12 @@
       } else if (clean.startsWith('pza_')) {
         state.aiProvider = 'polza';
         localStorage.setItem('stihiya_ai_provider', 'polza');
+      } else if (clean.startsWith('vsellm_') || clean.startsWith('vse_')) {
+        state.aiProvider = 'vsellm';
+        localStorage.setItem('stihiya_ai_provider', 'vsellm');
       }
       syncMagicHubUI();
+      if (typeof MagicVoice !== 'undefined') MagicVoice.syncBadges();
     }
 
     function bindAiKeyGroup(provsEl, keyInputEl, customUrlEl, pasteBtnEl) {
@@ -13204,7 +15344,78 @@
     };
 
     mcpCloseBtn.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); closeMagicCustomPopup(); };
-    magicPhantomPin.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); closeMagicCustomPopup(); };
+    mcpVoiceSwitchBtn.onclick = (e) => { e.stopPropagation(); tgHaptic('selection'); MagicVoice.enterVoiceMode(); };
+    magicTextToggleBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('selection');
+      MagicVoice.enterTextMode();
+    };
+    magicVoiceToggleBtn.onclick = (e) => {
+      e.stopPropagation();
+      tgHaptic('selection');
+      MagicVoice.enterVoiceMode();
+    };
+    mvpCloseBtn.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); closeMagicCustomPopup(); };
+    mvpActionBtn.onclick = (e) => { e.stopPropagation(); MagicVoice.handlePinOrActionTap(); };
+    mvpLayerBtn.onclick = (e) => {
+      e.stopPropagation();
+      const arr = wandState.phantomLayers || [];
+      if (arr.length <= 1) return;
+      tgHaptic('selection');
+      const curIdx = arr.findIndex((l) => wandState.selectedLayer && l.sel === wandState.selectedLayer.sel);
+      selectMagicLayer(arr[(curIdx + 1) % arr.length]);
+    };
+    mvpProvBadge.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); openMagicHub(); };
+    magicPhantomPin.onclick = (e) => { e.stopPropagation(); MagicVoice.handlePinOrActionTap(); };
+
+    mhubTestAiBtn.onclick = async (e) => {
+      e.stopPropagation();
+      tgHaptic('light');
+      const prov = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.vsellm;
+      const endpoint = state.aiProvider === 'custom' ? state.aiCustomUrl : prov.endpoint;
+      if (!state.aiKey || !endpoint) {
+        mhubKeyStatusText.textContent = 'Сначала вставь API-ключ выше';
+        return;
+      }
+      mhubTestAiBtn.textContent = '…';
+      mhubKeyStatusText.textContent = `Проверяю ${prov.name}…`;
+      try {
+        const headers = {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${state.aiKey}`
+        };
+        if (state.aiProvider === 'openrouter') {
+          headers['HTTP-Referer'] = window.location.origin;
+          headers['X-Title'] = 'Stihiya';
+        }
+        const r = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            model: prov.model,
+            messages: [{ role: 'user', content: 'Ответь одним словом: ОК' }],
+            max_tokens: 12
+          })
+        });
+        if (!r.ok) {
+          let errText = `HTTP ${r.status}`;
+          try {
+            const ej = await r.json();
+            if (ej && ej.error && ej.error.message) errText = `${r.status}: ${String(ej.error.message).slice(0, 60)}`;
+          } catch (_) {}
+          throw new Error(errText);
+        }
+        mhubKeyDot.classList.add('ok');
+        mhubKeyStatusText.textContent = `✓ ${prov.name} отвечает (${prov.model})`;
+        Haptics.play('success');
+      } catch (err) {
+        mhubKeyDot.classList.remove('ok');
+        mhubKeyStatusText.textContent = `Ошибка ${prov.name}: ${(err && err.message) || 'нет связи / CORS'}`;
+        Haptics.play('error');
+      } finally {
+        mhubTestAiBtn.textContent = 'Проверить';
+      }
+    };
     mcpAttachBtn.onclick = (e) => { e.stopPropagation(); mcpFileInput.click(); };
     mcpFileInput.onchange = () => {
       const files = Array.from(mcpFileInput.files || []).slice(0, 4);
@@ -13271,7 +15482,7 @@
       wandState.holdTimer = setTimeout(() => {
         if (!wandState.active) return;
         wandState.holdFired = true;
-        tgHaptic('light');
+        Haptics.play('spark');
         // Резкий залп 4 фантомных стрел-пуль в случайные части экрана с искрами
         fireMagicBulletArrows(ox, oy);
         // Если палец всё ещё держит кнопку и не сдвинул -> выплывают крупные (~2 см) статичные фантомные стрелочки
@@ -13336,6 +15547,8 @@
         // Проверка наведения Волшебной палочки на кнопку «+» на тюли (обратное слияние: палочка → «+»)
         const plusRect = tullePanel.classList.contains('visible') ? tullePlusBtn.getBoundingClientRect() : null;
         const overPlus = Boolean(plusRect && plusRect.width > 0 && Math.hypot(cx - (plusRect.left + plusRect.width * 0.5), cy - (plusRect.top + plusRect.height * 0.5)) < 48);
+        if (overPlus && !wandState.wasOverPlus) Haptics.play('magnet');
+        wandState.wasOverPlus = overPlus;
         tullePlusBtn.classList.toggle('fusion-target-glow', overPlus);
         if (overPlus) {
           clearMagicHoverOutline();
@@ -13492,6 +15705,305 @@
     };
     micBtn.addEventListener('pointerup', endMicHold);
     micBtn.addEventListener('pointercancel', endMicHold);
+
+    /* ==================== КАРТОЧКИ-РОЛИ, ГОЛОСОВЫЕ ФИЛЬТРЫ «ЭХО» И ИГРА «ШТОРА НАСТУПАЕТ» ==================== */
+    const EchoVoiceFX = (() => {
+      let currentFx = 'normal';
+      let fxCtx = null;
+      let fxSource = null;
+      let wiredAudioEl = null;
+      let activeNodes = [];
+
+      function clearGraph() {
+        activeNodes.forEach((n) => {
+          try { if (typeof n.stop === 'function') n.stop(); } catch (_) {}
+          try { n.disconnect(); } catch (_) {}
+        });
+        activeNodes = [];
+        if (fxSource) {
+          try { fxSource.disconnect(); } catch (_) {}
+        }
+      }
+
+      function applyFxToAudio(audioEl, fxName) {
+        if (!audioEl) return;
+        currentFx = fxName || 'normal';
+        echoFxBar.querySelectorAll('.echo-fx-chip').forEach((ch) => {
+          ch.classList.toggle('active', ch.dataset.fx === currentFx);
+        });
+
+        // Питч / скорость для Великана и Бурундука (без сохранения тона -> настоящий смешной сдвиг голоса!)
+        try {
+          if (currentFx === 'giant') {
+            audioEl.preservesPitch = false;
+            audioEl.mozPreservesPitch = false;
+            audioEl.webkitPreservesPitch = false;
+            audioEl.playbackRate = 0.78;
+          } else if (currentFx === 'chipmunk') {
+            audioEl.preservesPitch = false;
+            audioEl.mozPreservesPitch = false;
+            audioEl.webkitPreservesPitch = false;
+            audioEl.playbackRate = 1.38;
+          } else {
+            audioEl.preservesPitch = true;
+            audioEl.mozPreservesPitch = true;
+            audioEl.webkitPreservesPitch = true;
+            audioEl.playbackRate = 1.0;
+          }
+        } catch (_) {}
+
+        // WebAudio эффекты (Пещера и Робот)
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!fxCtx) fxCtx = new AC();
+          if (fxCtx.state === 'suspended') fxCtx.resume().catch(() => {});
+          if (wiredAudioEl !== audioEl) {
+            fxSource = fxCtx.createMediaElementSource(audioEl);
+            wiredAudioEl = audioEl;
+          }
+          clearGraph();
+
+          if (currentFx === 'cave') {
+            const dry = fxCtx.createGain();
+            dry.gain.value = 0.85;
+            const delay = fxCtx.createDelay(1.0);
+            delay.delayTime.value = 0.24;
+            const fb = fxCtx.createGain();
+            fb.gain.value = 0.46;
+            const lp = fxCtx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 1850;
+            const wet = fxCtx.createGain();
+            wet.gain.value = 0.55;
+
+            fxSource.connect(dry);
+            dry.connect(fxCtx.destination);
+            fxSource.connect(delay);
+            delay.connect(lp);
+            lp.connect(fb);
+            fb.connect(delay);
+            lp.connect(wet);
+            wet.connect(fxCtx.destination);
+            activeNodes = [dry, delay, fb, lp, wet];
+          } else if (currentFx === 'robot') {
+            // Ринг-модуляция 44 Гц для металлического голоса робота
+            const ringGain = fxCtx.createGain();
+            ringGain.gain.value = 0.45;
+            const osc = fxCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.value = 44;
+            const depth = fxCtx.createGain();
+            depth.gain.value = 0.55;
+            const bp = fxCtx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.value = 1100;
+            bp.Q.value = 1.1;
+
+            osc.connect(depth);
+            depth.connect(ringGain.gain);
+            fxSource.connect(bp);
+            bp.connect(ringGain);
+            ringGain.connect(fxCtx.destination);
+            osc.start();
+            activeNodes = [osc, depth, bp, ringGain];
+          } else if (currentFx === 'giant') {
+            const bass = fxCtx.createBiquadFilter();
+            bass.type = 'lowshelf';
+            bass.frequency.value = 220;
+            bass.gain.value = 7;
+            fxSource.connect(bass);
+            bass.connect(fxCtx.destination);
+            activeNodes = [bass];
+          } else {
+            fxSource.connect(fxCtx.destination);
+          }
+        } catch (_) {}
+      }
+
+      echoFxBar.querySelectorAll('.echo-fx-chip').forEach((chip) => {
+        chip.onclick = (e) => {
+          e.stopPropagation();
+          tgHaptic('selection');
+          applyFxToAudio(wiredAudioEl, chip.dataset.fx || 'normal');
+        };
+      });
+
+      return {
+        attachAndShow(audioEl) {
+          roleCardToast.classList.remove('visible');
+          roleCardBtn.classList.remove('active');
+          applyFxToAudio(audioEl, currentFx);
+          echoFxBar.classList.add('visible');
+        },
+        setPreset(fxName) {
+          currentFx = fxName || 'normal';
+          echoFxBar.querySelectorAll('.echo-fx-chip').forEach((ch) => {
+            ch.classList.toggle('active', ch.dataset.fx === currentFx);
+          });
+        },
+        hideBar() {
+          echoFxBar.classList.remove('visible');
+        }
+      };
+    })();
+
+    const RoleDeck = (() => {
+      const ROLES = [
+        { emoji: '🕵️', text: 'Прочитай шёпотом, как секретный шпион', fx: 'cave' },
+        { emoji: '⚓', text: 'Громко и смело, как капитан корабля!', fx: 'giant' },
+        { emoji: '🤖', text: 'Чётко по слогам, как железный робот', fx: 'robot' },
+        { emoji: '⚡', text: 'На скорости ×2 — как скороговорку!', fx: 'chipmunk' },
+        { emoji: '👑', text: 'Торжественно, как король со сцены', fx: 'cave' },
+        { emoji: '🧙', text: 'Загадочно и медленно, как волшебник у костра', fx: 'giant' },
+        { emoji: '🎭', text: 'Как актёр в театре — с паузой перед главным словом', fx: 'normal' }
+      ];
+      let idx = -1;
+      let open = false;
+
+      function drawNext(autoStartMic = false) {
+        let next = Math.floor(Math.random() * ROLES.length);
+        if (next === idx) next = (next + 1) % ROLES.length;
+        idx = next;
+        const r = ROLES[idx];
+        roleCardEmoji.textContent = r.emoji;
+        roleCardText.textContent = r.text;
+        open = true;
+        echoFxBar.classList.remove('visible');
+        roleCardToast.classList.add('visible');
+        roleCardBtn.classList.add('active');
+        if (typeof EchoVoiceFX !== 'undefined') EchoVoiceFX.setPreset(r.fx);
+        Haptics.play('flip');
+
+        // Автоматически включаем микрофон в режиме замка, чтобы сразу читать в роли и потом послушать себя в «Эхо»
+        if (autoStartMic && !state.recording && !state.menuOpen) {
+          state.locked = true;
+          startVoice();
+        }
+      }
+
+      function close() {
+        open = false;
+        roleCardToast.classList.remove('visible');
+        roleCardBtn.classList.remove('active');
+      }
+
+      roleCardBtn.onclick = (e) => {
+        e.stopPropagation();
+        drawNext(true);
+      };
+      roleCardBody.onclick = (e) => {
+        e.stopPropagation();
+        drawNext(false);
+      };
+      roleCardCloseBtn.onclick = (e) => {
+        e.stopPropagation();
+        tgHaptic('light');
+        close();
+      };
+
+      return { drawNext, close, isOpen: () => open };
+    })();
+
+    const CurtainGame = (() => {
+      let active = false;
+      let raf = null;
+      let lastTs = 0;
+      let wordsPushed = 0;
+
+      function step(now) {
+        if (!active) return;
+        const dt = Math.min(0.12, Math.max(0.008, (now - lastTs) / 1000));
+        lastTs = now;
+
+        // Штора неумолимо и плавно наползает справа налево (~2.4% в секунду)
+        state.curtainRatio = Math.min(0.98, state.curtainRatio + dt * 0.024);
+        state.tulleRatio = Math.max(state.tulleRatio, state.curtainRatio + 0.04);
+        applyCurtains(false);
+
+        if (state.curtainRatio >= 0.96) {
+          stop(false);
+          Haptics.play('error');
+          if (typeof showMagicPill === 'function') {
+            showMagicPill(`Штора победила! Отбито слов: ${wordsPushed} — попробуй ещё раз`, 2800);
+          }
+          stopVoice();
+          return;
+        }
+        raf = requestAnimationFrame(step);
+      }
+
+      function start() {
+        if (state.menuOpen) return;
+        active = true;
+        wordsPushed = 0;
+        curtainGameBtn.classList.add('active');
+        state.curtainRatio = 0.12;
+        state.tulleRatio = 0.18;
+        applyCurtains(true);
+        Haptics.play('spark');
+        if (typeof showMagicPill === 'function') {
+          showMagicPill('⚔️ Штора наступает! Читай вслух, чтобы оттолкнуть её!', 2400);
+        }
+        if (!state.recording) {
+          state.locked = true;
+          startVoice();
+        }
+        lastTs = performance.now();
+        if (raf) cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(step);
+      }
+
+      function pushBack() {
+        if (!active) return;
+        wordsPushed += 1;
+        state.curtainRatio = Math.max(0.06, state.curtainRatio - 0.042);
+        state.tulleRatio = Math.max(state.tulleRatio - 0.03, state.curtainRatio + 0.04);
+        applyCurtains(false);
+        const w = appEl.clientWidth || window.innerWidth || 390;
+        const h = window.innerHeight || 800;
+        const edgeX = (1 - state.curtainRatio) * w;
+        if (typeof spawnMagicSparks === 'function') {
+          spawnMagicSparks(edgeX, h * (0.28 + Math.random() * 0.44), 5, 2.0);
+        }
+      }
+
+      function onWin() {
+        if (!active) return;
+        stop(false);
+        state.curtainRatio = 0.06;
+        applyCurtains(true);
+        const w = appEl.clientWidth || window.innerWidth || 390;
+        const h = window.innerHeight || 800;
+        if (typeof spawnMagicSparks === 'function') {
+          spawnMagicSparks(w * 0.5, h * 0.42, 24, 3.8);
+        }
+        if (typeof showMagicPill === 'function') {
+          showMagicPill(`🏆 Ты победил Штору! Слов отбито: ${wordsPushed}`, 3200);
+        }
+      }
+
+      function stop(alsoStopMic = true) {
+        active = false;
+        curtainGameBtn.classList.remove('active');
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = null;
+        }
+        if (alsoStopMic && state.recording) {
+          stopVoice();
+        }
+      }
+
+      curtainGameBtn.onclick = (e) => {
+        e.stopPropagation();
+        tgHaptic('medium');
+        if (active) stop(true);
+        else start();
+      };
+
+      return { start, stop, pushBack, onWin, isActive: () => active };
+    })();
 
     const onViewportResize = () => {
       measureCharPositions();
