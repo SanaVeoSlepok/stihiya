@@ -17024,8 +17024,11 @@
           else if (v < 0.92) col = mix(c4, c5, (v - 0.78) / 0.14);
           else col = mix(c5, c6, (v - 0.92) / 0.08);
 
-          vec3 ice = mix(vec3(0.30, 0.74, 0.99), vec3(0.80, 0.95, 1.00), clamp(v * 0.72, 0.0, 1.0));
-          return mix(col, ice, clamp(frost, 0.0, 1.0));
+          vec3 iceFull = mix(vec3(0.26, 0.80, 1.00), vec3(0.86, 0.97, 1.00), clamp(v * 0.78, 0.0, 1.0));
+          vec3 iceMatte = mix(vec3(0.42, 0.68, 0.91), vec3(0.70, 0.86, 0.96), clamp(v * 0.68, 0.0, 1.0));
+          if (frost > 0.78) return iceFull;
+          if (frost > 0.25) return iceMatte;
+          return col;
         }
 
         // Бинарный поиск по 17 vec4 (68 строк Кольриджа, знак минус = иней ❄️) — 100% WebGL 1 совместимо без динамической индексации!
@@ -17080,8 +17083,17 @@
 
         vec4 evalBundleState(float lineIdx, float wakeRank) {
           float lineVal = fetchPackedLine(lineIdx);
-          float sVal = abs(lineVal);
-          float sFr = lineVal < -0.001 ? 1.0 : 0.0;
+          float sFr = 0.0;
+          float sVal = lineVal;
+          if (lineVal < -1.002) {
+            // Глубокий мороз (как льдышки на шкале прогресса, frost >= 0.62) -> 3D-кристаллы инея!
+            sFr = 1.0;
+            sVal = abs(lineVal) - 1.0;
+          } else if (lineVal < -0.001) {
+            // Матовый холод (подтаявшие льдышки «как в холодильнике», 0.30 <= frost < 0.62) -> без иголочек
+            sFr = 0.55;
+            sVal = abs(lineVal);
+          }
 
           if (sVal <= 0.008) return vec4(0.0);
 
@@ -17094,7 +17106,7 @@
           float lv = clamp(sVal * (0.76 + relAge * 0.36), 0.14, 1.0);
           float reach = clamp(0.36 + pow(sVal, 0.72) * 0.72 + relAge * 0.10, 0.0, 1.0);
           float mastery = clamp((sVal - 0.66) / 0.34, 0.0, 1.0);
-          return vec4(lv, reach, sFr * 0.98, mastery);
+          return vec4(lv, reach, sFr, mastery);
         }
       `;
 
@@ -17103,10 +17115,11 @@
       // kind = 1: ствол мозга (базовые серебристые нити)
       // kind = 2: Zettelkasten-связи коры и мозжечка
       // kind = 4: ЖИВЫЕ АКТИВНЫЕ НЕЙРОНЫ МОЗЖЕЧКА (68 построчных нитей ритма!)
+      // kind = 5: 3D-КРИСТАЛЛЫ ИНЕЯ И МИКРО-ЛЬДЫШКИ на замёрзших пучках (проявляются только при frost >= 0.62!)
       const FIBER_VS = `
         precision highp float;
         attribute vec3 aPos;
-        attribute vec4 aMeta;  // x: tAlong, y: lineIdx (0..67), z: wakeRank, w: kind (0,1,2,4)
+        attribute vec4 aMeta;  // x: tAlong, y: lineIdx (0..67), z: wakeRank, w: kind (0,1,2,4,5)
         attribute vec2 aExtra; // x: phase, y: weight
 
         uniform mat4 uMVP;
@@ -17172,18 +17185,40 @@
           // Zettelkasten-связи (kind = 2)
           if (kind > 1.5 && kind < 2.5) {
             if (uPass < 0.5) { vColor = vec4(0.0); return; }
-            float strength = clamp((lv - tAlong) / 0.28, 0.0, 1.0);
+            float effLv = frost > 0.78 ? max(lv, 0.56) : lv;
+            float strength = clamp((effLv - tAlong) / 0.28, 0.0, 1.0);
             if (strength <= 0.01) { vColor = vec4(0.0); return; }
-            vec3 col = sampleMemoryColor(mastery > 0.68 ? 0.96 : lv, frost);
+            vec3 col = sampleMemoryColor(mastery > 0.68 ? 0.96 : effLv, frost);
             float shim = 0.88 + 0.12 * sin(uTime * 1.9 + phase);
             float miniTrim = mix(1.0, 0.38, uMiniFactor);
-            if (uPass < 1.5) vColor = vec4(col, strength * (0.14 + mastery * 0.22) * depthFade * shim * miniTrim * uHdrScale);
+            float frostLinkBoost = frost > 0.78 ? 1.38 : 1.0;
+            if (uPass < 1.5) vColor = vec4(col, strength * (0.14 + mastery * 0.22) * frostLinkBoost * depthFade * shim * miniTrim * uHdrScale);
             else vColor = vec4(col, strength * (0.04 + mastery * 0.07) * depthFade * shim * miniTrim);
             return;
           }
 
+          // 3D-КРИСТАЛЛЫ ИНЕЯ И МИКРО-ЛЬДЫШКИ на замёрзших пучках (kind = 5)
+          // Невидимы на тёплых и подтаявших пучках; вспыхивают хрустальными иголочками, когда пучок покрылся льдом!
+          if (kind > 4.5) {
+            if (uPass < 0.5 || frost < 0.78 || lv <= 0.04) { vColor = vec4(0.0); return; }
+            float growMaskF = 1.0 - smoothstep(reach - 0.14, reach + 0.04, tAlong);
+            if (growMaskF <= 0.01) { vColor = vec4(0.0); return; }
+            vec3 cRoot = vec3(0.38, 0.86, 1.00);
+            vec3 cTip = vec3(0.95, 0.992, 1.00);
+            vec3 col = mix(cRoot, cTip, clamp(weight, 0.0, 1.0));
+            float glint = 0.76 + 0.24 * sin(uTime * 3.0 + phase * 2.3 + tAlong * 9.0);
+            if (uPass < 1.5) {
+              float a = (0.30 + lv * 0.34) * mix(0.82, 1.15, weight) * growMaskF * depthFade * glint * mix(1.0, 0.62, uMiniFactor) * uHdrScale;
+              vColor = vec4(col, clamp(a, 0.0, 0.72));
+            } else {
+              float a = (0.045 + lv * 0.055) * mix(0.92, 0.58, weight) * growMaskF * depthFade * glint * mix(1.0, 0.32, uMiniFactor);
+              vColor = vec4(vec3(0.42, 0.88, 1.00), clamp(a, 0.0, 0.14));
+            }
+            return;
+          }
+
           // ЖИВЫЕ НЕЙРОНЫ МОЗЖЕЧКА (kind = 4) — ВСЕГДА плотные и объёмные с 0% (даже на 1 см!), а при изучении подкрашиваются золотом/цветом!
-          if (kind > 3.5) {
+          if (kind > 3.5 && kind < 4.5) {
             float growMaskC = 1.0 - smoothstep(reach - 0.14, reach + 0.05, tAlong);
             if (uPass < 0.5) {
               // На 0% видны ВСЕ 100% тонких серебристо-голубых волокон мозжечка -> богатый 3D-объём на телефонах и десктопе!
@@ -17197,15 +17232,21 @@
             if (lv <= 0.05) { vColor = vec4(0.0); return; }
             float cerLv = clamp((lv - 0.06) * 1.08, 0.0, 1.0);
             if (growMaskC <= 0.005) { vColor = vec4(0.0); return; }
+            float isIceFullC = step(0.78, frost);
+            float isFrostAnyC = step(0.25, frost);
             vec3 col = sampleMemoryColor(mix(cerLv, 0.98, smoothstep(0.66, 0.94, mastery)), frost);
+            if (isIceFullC > 0.5) {
+              col = mix(col, vec3(0.90, 0.98, 1.00), pow(tAlong, 1.4) * 0.42);
+            }
             float rhythmWave = 0.82 + 0.18 * sin(uTime * 2.6 - tAlong * 6.0 + phase);
             float profile = mix(0.95, 0.42, pow(tAlong, 1.15)) * smoothstep(0.0, 0.14, tAlong);
+            float cerFrostBoost = isIceFullC > 0.5 ? 1.34 : (isFrostAnyC > 0.5 ? 1.10 : 1.0);
             if (uPass < 1.5) {
-              float a = (0.105 + cerLv * 0.190) * profile * growMaskC * depthFade * rhythmWave * uHdrScale;
-              vColor = vec4(col, clamp(a, 0.0, 0.46));
+              float a = (0.105 + cerLv * 0.190) * profile * growMaskC * depthFade * rhythmWave * uHdrScale * cerFrostBoost;
+              vColor = vec4(col, clamp(a, 0.0, 0.54));
             } else {
-              float a = smoothstep(0.12, 0.95, cerLv) * growMaskC * profile * (0.065 + mastery * 0.088) * depthFade * rhythmWave * mix(1.0, 0.40, uMiniFactor);
-              vColor = vec4(col, clamp(a, 0.0, 0.20));
+              float a = smoothstep(0.12, 0.95, cerLv) * growMaskC * profile * (0.065 + mastery * 0.088) * depthFade * rhythmWave * mix(1.0, 0.40, uMiniFactor) * (isIceFullC > 0.5 ? 1.18 : 1.0);
+              vColor = vec4(col, clamp(a, 0.0, 0.22));
             }
             return;
           }
@@ -17240,23 +17281,35 @@
             0.98,
             smoothstep(0.64, 0.94, mastery)
           );
+          float isIceFull = step(0.78, frost);
+          float isFrostAny = step(0.25, frost);
           vec3 activeCol = sampleMemoryColor(localLv, frost);
-          float greyTip = (1.0 - smoothstep(0.60, 0.92, mastery)) * pow(tAlong, 2.0) * 0.34;
-          activeCol = mix(activeCol, vec3(0.58, 0.70, 0.84), greyTip);
+          if (isIceFull > 0.5) {
+            // Заиндевевший пучок: свежий ледяной бирюзово-белый иней к краям коры (чётко выделяется на фоне серебра!)
+            activeCol = mix(activeCol, vec3(0.90, 0.98, 1.00), pow(tAlong, 1.35) * 0.46);
+          } else if (isFrostAny > 0.5) {
+            // Матовый холод (без льдышек, подтаяло)
+            activeCol = mix(activeCol, vec3(0.72, 0.87, 0.97), pow(tAlong, 1.6) * 0.24);
+          } else {
+            float greyTip = (1.0 - smoothstep(0.60, 0.92, mastery)) * pow(tAlong, 2.0) * 0.34;
+            activeCol = mix(activeCol, vec3(0.58, 0.70, 0.84), greyTip);
+          }
 
           float breath = 0.90 + 0.10 * sin(uTime * 2.1 - tAlong * 5.2 + phase);
           float airyProfile = mix(0.96, 0.44, pow(tAlong, 1.18)) * (0.86 + 0.20 * weight);
           float coreCalm = smoothstep(0.0, 0.26, tAlong) * 0.82 + 0.18;
           float miniGain = mix(1.0, mix(1.42, 0.78, lv), uMiniFactor);
+          float frostGain = isIceFull > 0.5 ? 1.38 : (isFrostAny > 0.5 ? 1.12 : 1.0);
+          float frostBloom = isIceFull > 0.5 ? 1.24 : (isFrostAny > 0.5 ? 0.80 : 1.0);
 
           if (uPass < 1.5) {
-            float a = (0.095 + lv * 0.155) * airyProfile * coreCalm * growMask * depthFade * breath * miniGain * uHdrScale;
-            vColor = vec4(activeCol, clamp(a, 0.0, 0.45));
+            float a = (0.095 + lv * 0.155) * airyProfile * coreCalm * growMask * depthFade * breath * miniGain * uHdrScale * frostGain;
+            vColor = vec4(activeCol, clamp(a, 0.0, 0.56));
           } else {
             float bloomRoot = smoothstep(0.08, 0.36, tAlong) * 0.74 + 0.16;
             float miniBloomCalm = mix(1.0, 0.38, uMiniFactor);
-            float a = smoothstep(0.10, 0.95, lv) * growMask * bloomRoot * airyProfile * (0.058 + mastery * 0.078) * depthFade * breath * miniBloomCalm;
-            vColor = vec4(activeCol, clamp(a, 0.0, 0.18));
+            float a = smoothstep(0.10, 0.95, lv) * growMask * bloomRoot * airyProfile * (0.058 + mastery * 0.078) * depthFade * breath * miniBloomCalm * frostBloom;
+            vColor = vec4(activeCol, clamp(a, 0.0, 0.21));
           }
         }
       `;
@@ -17333,13 +17386,31 @@
             return;
           }
 
+          // Кристальные ледяные искорки на замёрзших пучках (kind = 3.0)
+          if (kind > 2.5) {
+            if (frost < 0.78 || lv <= 0.08) {
+              gl_PointSize = 0.0; vColor = vec4(0.0); vSoftness = 2.0; return;
+            }
+            float tAlong = aAux.y;
+            if (tAlong > st.y + 0.04) {
+              gl_PointSize = 0.0; vColor = vec4(0.0); vSoftness = 2.0; return;
+            }
+            float tw = pow(0.5 + 0.5 * sin(uTime * 2.9 + phase * 3.7), 1.9);
+            vec3 iceSpark = mix(vec3(0.54, 0.91, 1.00), vec3(0.97, 0.996, 1.00), 0.45 + 0.55 * tw);
+            gl_PointSize = max(1.3, baseSize * (0.72 + 0.48 * tw) * perspScale * uDPR * (uBloomPass > 0.5 ? 1.55 : 1.0) * mix(1.0, 0.65, uMiniFactor));
+            vColor = vec4(iceSpark, (0.30 + 0.58 * tw) * (uBloomPass > 0.5 ? 0.32 : uHdrScale * 1.55));
+            vSoftness = 3.0;
+            return;
+          }
+
           if (lv < 0.14) {
             gl_PointSize = 0.0; vColor = vec4(0.0); vSoftness = 2.0; return;
           }
           vec3 col = sampleMemoryColor(0.96, frost);
           float fade = sin(phase * 3.14159);
+          float pulseCalm = frost > 0.78 ? 0.68 : 1.0;
           gl_PointSize = max(1.3, baseSize * (0.85 + mastery * 0.4) * perspScale * uDPR * (uBloomPass > 0.5 ? 1.8 : 1.0));
-          vColor = vec4(mix(col, vec3(1.0), 0.28), fade * (0.42 + mastery * 0.28) * (uBloomPass > 0.5 ? 0.75 : uHdrScale * 1.4));
+          vColor = vec4(mix(col, vec3(1.0), 0.28), fade * (0.42 + mastery * 0.28) * pulseCalm * (uBloomPass > 0.5 ? 0.75 : uHdrScale * 1.4));
           vSoftness = 2.5;
         }
       `;
@@ -17687,7 +17758,9 @@
           vec3 col = total * (mappedLum / lum);
 
           float metalPeak = smoothstep(0.58, 0.94, mappedLum) * 0.095;
-          col = mix(col, vec3(0.98, 0.92, 0.74), metalPeak);
+          float isWarmPx = smoothstep(0.92, 1.16, col.r / max(0.001, col.b));
+          vec3 peakSheen = mix(vec3(0.88, 0.98, 1.00), vec3(0.98, 0.92, 0.74), isWarmPx);
+          col = mix(col, peakSheen, metalPeak);
 
           float alpha = clamp(mappedLum * 1.32, 0.0, 0.96);
           gl_FragColor = vec4(min(col, vec3(alpha)), alpha);
@@ -17715,6 +17788,73 @@
         linePositions.push(a.x, a.y, a.z, b.x, b.y, b.z);
         lineMeta.push(tA, stanzaIdx, wakeRank, kind, tB, stanzaIdx, wakeRank, kind);
         lineExtra.push(phase, weight, phase, weight);
+      }
+
+      // Сегмент 3D-кристалла инея с раздельным весом корня (wA=0, бирюза) и острия (wB=1, искрящийся белый лёд!)
+      function pushFrostSeg(a, b, tAlong, lineIdx, wakeRank, phase, wA, wB) {
+        linePositions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+        lineMeta.push(tAlong, lineIdx, wakeRank, 5, tAlong, lineIdx, wakeRank, 5);
+        lineExtra.push(phase, wA, phase, wB);
+      }
+
+      // Хрустальный веер 3D-иголочек инея и микро-льдышек, нарастающий прямо на замёрзшем нейронном волокне
+      function pushFrostCrystalCluster(pts, idx, segsTotal, lineIdx, wakeRank, phase, scale, addFeather) {
+        const p = pts[idx];
+        const pPrev = pts[Math.max(0, idx - 1)];
+        const pNext = pts[Math.min(segsTotal, idx + 1)];
+        let tx = pNext.x - pPrev.x, ty = pNext.y - pPrev.y, tz = pNext.z - pPrev.z;
+        const tLen = Math.hypot(tx, ty, tz) || 1;
+        tx /= tLen; ty /= tLen; tz /= tLen;
+
+        // Ортонормированный базис (U, V) перпендикулярно направлению волокна
+        let hx = 0, hy = 1, hz = 0;
+        if (Math.abs(ty) > 0.86) { hx = 1; hy = 0; hz = 0; }
+        let ux = ty * hz - tz * hy, uy = tz * hx - tx * hz, uz = tx * hy - ty * hx;
+        const uLen = Math.hypot(ux, uy, uz) || 1;
+        ux /= uLen; uy /= uLen; uz /= uLen;
+        const vx = ty * uz - tz * uy, vy = tz * ux - tx * uz, vz = tx * uy - ty * ux;
+
+        const tAlong = idx / segsTotal;
+        const ang1 = rand() * Math.PI * 2;
+        const c1 = Math.cos(ang1), s1 = Math.sin(ang1);
+        const fwd1 = 0.24 + rand() * 0.24;
+        // Лёгкий наклон -0.22 по Y даёт ощущение настоящих хрупких микро-сосулек и бахромы инея
+        let dx1 = tx * fwd1 + (ux * c1 + vx * s1) * 0.90;
+        let dy1 = ty * fwd1 + (uy * c1 + vy * s1) * 0.90 - 0.22;
+        let dz1 = tz * fwd1 + (uz * c1 + vz * s1) * 0.90;
+        const d1Len = Math.hypot(dx1, dy1, dz1) || 1;
+        dx1 /= d1Len; dy1 /= d1Len; dz1 /= d1Len;
+
+        const len1 = scale * (0.025 + rand() * 0.032);
+        const tip1 = { x: p.x + dx1 * len1, y: p.y + dy1 * len1, z: p.z + dz1 * len1 };
+        pushFrostSeg(p, tip1, tAlong, lineIdx, wakeRank, phase, 0.0, 1.0);
+
+        // Парная встречная кристаллическая иголочка (V-образный узор инея)
+        const ang2 = ang1 + Math.PI + (rand() - 0.5) * 0.82;
+        const c2 = Math.cos(ang2), s2 = Math.sin(ang2);
+        const fwd2 = 0.16 + rand() * 0.24;
+        let dx2 = tx * fwd2 + (ux * c2 + vx * s2) * 0.90;
+        let dy2 = ty * fwd2 + (uy * c2 + vy * s2) * 0.90 - 0.18;
+        let dz2 = tz * fwd2 + (uz * c2 + vz * s2) * 0.90;
+        const d2Len = Math.hypot(dx2, dy2, dz2) || 1;
+        dx2 /= d2Len; dy2 /= d2Len; dz2 /= d2Len;
+
+        const len2 = len1 * (0.58 + rand() * 0.34);
+        const tip2 = { x: p.x + dx2 * len2, y: p.y + dy2 * len2, z: p.z + dz2 * len2 };
+        pushFrostSeg(p, tip2, tAlong, lineIdx, wakeRank, phase + 1.1, 0.0, 0.92);
+
+        // Тонкий боковой дендрит-зубец на главной игле (эффект снежного кристалла!)
+        if (addFeather) {
+          const mid1 = { x: p.x + dx1 * len1 * 0.52, y: p.y + dy1 * len1 * 0.52, z: p.z + dz1 * len1 * 0.52 };
+          const sideSign = rand() > 0.5 ? 1 : -1;
+          let fx = dx1 * 0.52 + (tx * 0.65 + (ux * (-s1) + vx * c1) * 0.55 * sideSign);
+          let fy = dy1 * 0.52 + (ty * 0.65 + (uy * (-s1) + vy * c1) * 0.55 * sideSign) - 0.14;
+          let fz = dz1 * 0.52 + (tz * 0.65 + (uz * (-s1) + vz * c1) * 0.55 * sideSign);
+          const fLen = Math.hypot(fx, fy, fz) || 1;
+          const bLen = len1 * (0.42 + rand() * 0.22);
+          const fTip = { x: mid1.x + (fx / fLen) * bLen, y: mid1.y + (fy / fLen) * bLen, z: mid1.z + (fz / fLen) * bLen };
+          pushFrostSeg(mid1, fTip, tAlong, lineIdx, wakeRank, phase + 2.2, 0.45, 1.0);
+        }
       }
 
       const SEGS = 16;
@@ -17832,6 +17972,24 @@
               }
 
               bundleFibers.push({ sIdx: L, hemi, pts, tip, wakeRank, phase });
+
+              // 3D-кристаллы инея вдоль коркового волокна (строго внутри стеклянной вуали, видны только при frost >= 0.62!)
+              if ((k % 2) === 0) {
+                pushFrostCrystalCluster(pts, 4, SEGS, L, wakeRank, phase + 0.3, 0.72, false);
+                pushFrostCrystalCluster(pts, 8, SEGS, L, wakeRank, phase + 1.4, 1.06, rand() < 0.52);
+                pushFrostCrystalCluster(pts, 12, SEGS, L, wakeRank, phase + 2.5, 0.90, rand() < 0.46);
+              } else if ((k % 3) === 1) {
+                pushFrostCrystalCluster(pts, 10, SEGS, L, wakeRank, phase + 0.9, 0.88, false);
+                pushFrostCrystalCluster(pts, 14, SEGS, L, wakeRank, phase + 1.9, 0.54, false);
+              }
+
+              // Ледяные алмазные микро-искры вдоль замёрзшего пучка (kind = 3.0)
+              if ((k % 3) === 0) {
+                const fp1 = pts[6], fp2 = pts[12];
+                tipSparkPos.push(fp1.x, fp1.y, fp1.z, fp2.x, fp2.y, fp2.z);
+                tipSparkMeta.push(2.5 + rand() * 1.5, phase + 0.7, 3.0, L, 2.8 + rand() * 1.7, phase + 2.1, 3.0, L);
+                tipSparkAux.push(wakeRank, 6 / SEGS, 0.0, wakeRank, 12 / SEGS, 0.0);
+              }
 
               if ((sparkCounter++ % 6) === 0) {
                 tipSparkPos.push(tip.x, tip.y, tip.z);
@@ -17971,7 +18129,16 @@
 
             cerFibers.push({ sIdx: L, hemi, pts, tip, wakeRank: wr, phase: phNoise });
 
+            // Миниатюрные 3D-кристаллы инея внутри мозжечка для замёрзших строчек (строго внутри оболочки!)
+            if (k === 0 || k === 2) {
+              pushFrostCrystalCluster(pts, 5, 10, L, wr, phNoise + 0.5, 0.44, false);
+              pushFrostCrystalCluster(pts, 7, 10, L, wr, phNoise + 1.6, 0.40, false);
+            }
             if (k === 0) {
+              const cfp = pts[6];
+              tipSparkPos.push(cfp.x, cfp.y, cfp.z);
+              tipSparkMeta.push(2.2 + rand() * 1.2, phNoise + 1.3, 3.0, L);
+              tipSparkAux.push(wr, 0.6, 0.0);
               tipSparkPos.push(tip.x, tip.y, tip.z);
               tipSparkMeta.push(2.8 + rand() * 1.3, phNoise, 1.0, L);
               tipSparkAux.push(wr, 0.0, 0.0);
@@ -18896,6 +19063,7 @@
 
       /* ==================== ГЛАВНЫЙ 60 FPS GPU-ЦИКЛ ==================== */
       let prevNow = performance.now();
+      let lastPoemSyncAt = 0;
       let fpsFrames = 0;
       let fpsLast = prevNow;
 
@@ -18907,6 +19075,11 @@
         const dt = Math.min(0.05, Math.max(0.004, (now - prevNow) / 1000));
         prevNow = now;
         const timeSec = now * 0.001;
+        // Живая синхронизация со шкалой прогресса (иней нарастает и тает в 3D-мозге в реальном времени!)
+        if (now - lastPoemSyncAt > 450) {
+          lastPoemSyncAt = now;
+          syncFromPoemInternal();
+        }
 
         const zDiff = cam.targetZoom - cam.zoom;
         if (Math.abs(zDiff) > 0.0004) {
@@ -19133,19 +19306,28 @@
             if (ok > 0.01) {
               // Делаем прогресс наглядным уже с первых прочтений стиха
               const lvl = Math.min(1, Math.max(0.24, heatToLevel(ok) * 1.18));
+              const wF = displayFrost[i] !== undefined ? displayFrost[i] : getWordFrost(i);
               hSum[slot] += lvl;
-              fSum[slot] += getWordFrost(i);
+              fSum[slot] += wF;
               hCnt[slot] += 1;
             }
           }
+          const icicleThr = typeof FROST_ICICLE_THRESHOLD === 'number' ? FROST_ICICLE_THRESHOLD : 0.62;
           for (let L = 0; L < TOTAL_POEM_LINES; L++) {
             if (hCnt[L] > 0) {
               const v = Math.min(1, hSum[L] / hCnt[L]);
               const avgF = fSum[L] / hCnt[L];
-              const fr = avgF >= 0.42 ? 1 : 0;
+              const isFullIce = avgF >= icicleThr;
+              const isMatteFrost = !isFullIce && avgF >= 0.30;
               lineHeat[L] = v;
-              lineFrost[L] = fr;
-              linePack[L] = (fr && v > 0.004) ? -v : v;
+              lineFrost[L] = isFullIce ? 1.0 : (isMatteFrost ? 0.55 : 0.0);
+              if (v > 0.004) {
+                if (isFullIce) linePack[L] = -(1.0 + v);
+                else if (isMatteFrost) linePack[L] = -v;
+                else linePack[L] = v;
+              } else {
+                linePack[L] = 0;
+              }
             } else {
               lineHeat[L] = 0;
               lineFrost[L] = 0;
