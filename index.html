@@ -807,13 +807,17 @@
       transform: translate3d(0, 0, 0);
     }
 
-    /* Крупное схематичное лого «Мозг» над Медитацией (в ~2.3× больше нижних иконок, с полыми долями-прожилками под прогресс) */
+    /* Крупное схематичное лого «Мозг» (+5% крупнее на стандартных экранах, адаптивно уменьшается на малых):
+       вынесено из вертикального потока колонки, чтобы ВСЕГДА стоять ровно посередине между «Профиль» и «Медитация»,
+       а капсула блюра тюли ВСЕГДА оставалась строго по вертикальному центру экрана! */
     .tulle-brain-unit {
-      position: relative;
+      position: absolute;
+      right: 0;
+      top: -64px;
       width: 34px;
-      height: 64px;
-      margin: 0 0 10px 0;
-      flex-shrink: 0;
+      height: 0;
+      margin: 0;
+      overflow: visible;
       display: flex;
       align-items: center;
       justify-content: flex-end;
@@ -822,10 +826,11 @@
     .brain-logo-btn {
       position: absolute;
       right: -3px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 78px;
-      height: 64px;
+      top: 0;
+      transform-origin: right center;
+      transform: translateY(-50%) scale(var(--brain-scale, 1));
+      width: 82px;
+      height: 68px;
       padding: 0;
       border: none;
       background: transparent;
@@ -838,12 +843,12 @@
     }
 
     .brain-logo-btn:active {
-      transform: translateY(-50%) scale(0.92);
+      transform: translateY(-50%) scale(calc(var(--brain-scale, 1) * 0.92));
     }
 
     .brain-logo-svg {
-      width: 78px;
-      height: 64px;
+      width: 82px;
+      height: 68px;
       display: block;
       overflow: visible;
       filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.26));
@@ -926,6 +931,7 @@
 
     .tulle-col-main,
     .tulle-col-left {
+      position: relative;
       width: 34px;
       display: flex;
       flex-direction: column;
@@ -1501,7 +1507,7 @@
     }
 
     .tulle-slider-unit {
-      margin: 0 0 24px 0;
+      margin: 0 0 22px 0;
       padding: 4px 0;
       width: 28px;
       border-radius: 9999px;
@@ -4463,8 +4469,6 @@
 
     /* Адаптация под компактные экраны по высоте (iPhone SE 1/2, браузер с полосками, горизонтальный режим) — большие экраны не затрагиваются */
     @media (max-height: 670px) {
-      .tulle-brain-unit { height: 54px; margin-bottom: 6px; }
-      .brain-logo-btn, .brain-logo-svg { width: 66px; height: 54px; }
       .meditation-sculpt-btn { margin-bottom: 7px; }
       .tulle-timer-unit { margin-bottom: 7px; }
       .tulle-sound-unit { margin-bottom: 7px; }
@@ -9497,18 +9501,72 @@
       }
     }
 
+    /* Вычисляет и применяет идеальную вертикальную геометрию панели тюли:
+       1) Капсула блюра тюли ВСЕГДА ровно по вертикальному центру экрана (h * 0.5);
+       2) Логотип «Мозг» (+5% крупнее, адаптивный) ВСЕГДА ровно посередине между кнопкой «Профиль» и «Медитацией»! */
     function computeTulleCorridor() {
       const w = appEl.clientWidth || window.innerWidth || 390;
       const h = window.innerHeight || 800;
       const pRect = profileControls.getBoundingClientRect();
       const bRect = rightBottomControls.getBoundingClientRect();
-      const safeTop = (pRect && pRect.height > 0 ? pRect.bottom : 68) + 14;
+      const profileBottom = (pRect && pRect.height > 0) ? pRect.bottom : 68;
+      const safeTop = profileBottom + 14;
       const safeBottom = (bRect && bRect.height > 0 ? bRect.top : (h - 72)) - 14;
       const corridorH = Math.max(160, safeBottom - safeTop);
-      const naturalH = tullePanel.offsetHeight || 528;
-      const scale = Math.min(1, Math.max(0.54, corridorH / naturalH));
-      const centerY = (safeTop + safeBottom) * 0.5;
-      return { w, h, safeTop, safeBottom, corridorH, naturalH, scale, centerY };
+      return { w, h, profileBottom, safeTop, safeBottom, corridorH };
+    }
+
+    function applyTulleVerticalLayout(m) {
+      const colH = tulleColMain.offsetHeight || 422;
+      const panelH = tullePanel.offsetHeight || colH;
+      const sliderLocalCenter = tulleSliderUnitEl
+        ? (tulleSliderUnitEl.offsetTop + tulleSliderUnitEl.offsetHeight * 0.5)
+        : (colH * 0.56);
+      const aboveSlider = Math.max(60, sliderLocalCenter);
+      const belowSlider = Math.max(60, colH - sliderLocalCenter);
+
+      // Капсула блюра целится ровно в вертикальный центр экрана (50%)
+      const targetSliderY = m.h * 0.5;
+      // Резервируем гармоничный просвет сверху под лого Мозга между Профилем и Медитацией
+      const minBrainReserve = m.h < 640 ? 48 : 66;
+      const availTop = Math.max(96, targetSliderY - (m.profileBottom + minBrainReserve));
+      const availBot = Math.max(96, m.safeBottom - targetSliderY);
+      const scale = Math.min(1, Math.max(0.54, Math.min(availTop / aboveSlider, availBot / belowSlider)));
+
+      // Позиция центра #tullePanel так, чтобы центр самой капсулы блюра оказался строго на targetSliderY (h * 0.5)
+      const colTopInPanel = (panelH - colH) * 0.5;
+      const sliderInPanel = colTopInPanel + sliderLocalCenter;
+      const panelTop = targetSliderY - (sliderInPanel - panelH * 0.5) * scale;
+
+      tullePanel.style.top = `${Math.round(panelTop)}px`;
+      tullePanel.style.setProperty('--tulle-scale', scale.toFixed(3));
+
+      // Верхняя точка «Медитации» (или верхнего видимого элемента колонки на малых экранах)
+      const topFlowEl = (meditationBtn && meditationBtn.parentElement === tulleColMain)
+        ? meditationBtn
+        : Array.from(tulleColMain.children).find((el) => el !== tulleBrainUnit);
+      const topFlowLocalY = topFlowEl ? topFlowEl.offsetTop : 0;
+      const medTopScreen = panelTop + (colTopInPanel + topFlowLocalY - panelH * 0.5) * scale;
+
+      // Логотип Мозга строго посередине между нижней границей «Профиля» и верхней границей «Медитации»!
+      const gapH = Math.max(36, medTopScreen - m.profileBottom);
+      const brainCenterScreenY = (m.profileBottom + medTopScreen) * 0.5;
+      const naturalBrainH = 68;
+      const naturalBrainW = 82;
+      const maxBrainPx = Math.max(34, gapH - 12);
+      const brainExtraScale = Math.min(1.0, maxBrainPx / Math.max(1, naturalBrainH * scale));
+
+      const brainLocalY = colH * 0.5 + (brainCenterScreenY - panelTop) / scale;
+      tulleBrainUnit.style.top = `${brainLocalY.toFixed(1)}px`;
+      tulleBrainUnit.style.setProperty('--brain-scale', brainExtraScale.toFixed(3));
+
+      return {
+        scale,
+        panelTop,
+        brainCenterScreenY,
+        brainW: naturalBrainW * scale * brainExtraScale,
+        brainH: naturalBrainH * scale * brainExtraScale
+      };
     }
 
     function positionBrainSoloAnchor() {
@@ -9521,21 +9579,15 @@
       const idealLeft = Math.min(m.w - panelW - margin, cx - panelW - margin);
       const targetLeft = Math.round(Math.max(8, idealLeft));
       tullePanel.style.left = `${targetLeft}px`;
-      tullePanel.style.top = `${Math.round(m.centerY)}px`;
-      tullePanel.style.setProperty('--tulle-scale', m.scale.toFixed(3));
+      const lay = applyTulleVerticalLayout(m);
 
       // Возвращаем точные экранные координаты приземления для логотипа Мозга (без смещения от анимации выезда)
       const colMainLeft = targetLeft + (hasLeftCol ? 42 : 0);
-      const btnW = (window.innerHeight <= 670 ? 66 : 78) * m.scale;
-      const btnH = (window.innerHeight <= 670 ? 54 : 64) * m.scale;
-      const unitH = btnH;
-      const totalScaledH = m.naturalH * m.scale;
-      const topOfPanel = m.centerY - totalScaledH * 0.5;
       return {
-        left: colMainLeft + (34 + 3) * m.scale - btnW,
-        top: topOfPanel + (unitH - btnH) * 0.5,
-        width: btnW,
-        height: btnH
+        left: colMainLeft + (34 + 3) * lay.scale - lay.brainW,
+        top: lay.brainCenterScreenY - lay.brainH * 0.5,
+        width: lay.brainW,
+        height: lay.brainH
       };
     }
 
@@ -9567,7 +9619,7 @@
         return false;
       }
 
-      // Авто-переход в 2 ряда на экранах-тамагочи + масштабирование и центрирование строго между Профилем и Палочкой
+      // Авто-переход в 2 ряда на экранах-тамагочи + точная центровка блюра на 50% экрана и Мозга между Профилем и Медитацией
       const m = computeTulleCorridor();
       syncTulleColumns(m.corridorH, visibleTulleWidth);
 
@@ -9578,10 +9630,7 @@
       const clampedLeft = Math.max(tx + 6, idealLeft);
       tullePanel.style.left = `${Math.round(clampedLeft)}px`;
 
-      const naturalH = tullePanel.offsetHeight || 528;
-      const scale = Math.min(1, Math.max(0.54, m.corridorH / naturalH));
-      tullePanel.style.top = `${Math.round(m.centerY)}px`;
-      tullePanel.style.setProperty('--tulle-scale', scale.toFixed(3));
+      applyTulleVerticalLayout(m);
       return true;
     }
 
