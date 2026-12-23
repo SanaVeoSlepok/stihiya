@@ -77,7 +77,6 @@
 
     .stage {
       position: relative;
-      z-index: 1;
       width: 100%;
       height: calc(100dvh - (11px + var(--safe-top)));
       touch-action: none;
@@ -505,14 +504,14 @@
       );
     }
 
-    /* Верхняя полоска: на одном слое с текстом (под тюлью z=20 и шторой z=30), фиксирована сверху */
+    /* Верхняя полоска: строго НА ТЮЛИ (z=24 > 20) и ПОД ШТОРОЙ (z=24 < 30), фиксирована сверху */
     .heatmap-bar-wrap {
       position: fixed;
       top: calc(24px + var(--safe-top));
       left: 72px;
       right: 72px;
       height: 44px;
-      z-index: 15;
+      z-index: 24;
       display: flex;
       align-items: center;
       cursor: pointer;
@@ -719,13 +718,13 @@
       box-shadow: 0 0 10px rgba(245, 204, 88, 0.85);
     }
 
-    /* Слой полёта пыли караоке на одном уровне с текстом и полоской (под тюлью и шторой) */
+    /* Слой полёта пыли караоке над тюлью, полоской и лого Мозга, но строго ПОД шторой (z=30) */
     .dust-canvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
-      z-index: 16;
+      z-index: 27;
       pointer-events: none;
     }
 
@@ -783,6 +782,148 @@
       transform: translate3d(0, -50%, 0) scale(var(--tulle-scale, 1));
     }
 
+    /* Сольный выезд ТОЛЬКО логотипа Мозга (при прилёте пыли караоке ИЛИ при открытом 3D-мозге) — остальные кнопки остаются за правым торцом! */
+    .tulle-col-main > *,
+    .tulle-col-left {
+      transition: opacity 0.30s ease, transform 0.36s cubic-bezier(0.22, 1.14, 0.36, 1);
+    }
+
+    .tulle-hud.brain-solo:not(.visible) {
+      opacity: 1;
+      pointer-events: none;
+      transform: translate3d(0, -50%, 0) scale(var(--tulle-scale, 1));
+    }
+
+    .tulle-hud.brain-solo:not(.visible) .tulle-col-left,
+    .tulle-hud.brain-solo:not(.visible) .tulle-col-main > :not(.tulle-brain-unit) {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(54px, 0, 0);
+    }
+
+    .tulle-hud.brain-solo:not(.visible) .tulle-brain-unit {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* Крупное схематичное лого «Мозг» над Медитацией (в ~2.3× больше нижних иконок, с полыми долями-прожилками под прогресс) */
+    .tulle-brain-unit {
+      position: relative;
+      width: 34px;
+      height: 64px;
+      margin: 0 0 10px 0;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .brain-logo-btn {
+      position: absolute;
+      right: -3px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 78px;
+      height: 64px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.16s ease, filter 0.28s ease;
+    }
+
+    .brain-logo-btn:active {
+      transform: translateY(-50%) scale(0.92);
+    }
+
+    .brain-logo-svg {
+      width: 78px;
+      height: 64px;
+      display: block;
+      overflow: visible;
+      filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.26));
+      transition: filter 0.3s ease;
+    }
+
+    .brain-cell {
+      fill: rgba(248, 214, 102, 0);
+      fill-opacity: 0;
+      transition: fill 0.8s ease, fill-opacity 0.8s ease;
+    }
+
+    .brain-cell.dust-hit {
+      transition: fill 0.18s ease, fill-opacity 0.18s ease;
+    }
+
+    .brain-outline {
+      fill: none;
+      stroke: rgba(215, 232, 255, 0.28);
+      stroke-width: 2.0;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.28s ease, stroke-width 0.28s ease;
+    }
+
+    .brain-gyri {
+      fill: none;
+      stroke: rgba(215, 232, 255, 0.19);
+      stroke-width: 1.45;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.28s ease;
+    }
+
+    /* При нажатии на лого Мозга загораются ТОЛЬКО очертания мягким золотом — пустые пространства внутри живут строго от прогресса! */
+    .brain-logo-btn.active .brain-logo-svg {
+      filter: drop-shadow(0 0 11px rgba(248, 214, 102, 0.36));
+    }
+
+    .brain-logo-btn.active .brain-outline {
+      stroke: rgba(252, 240, 185, 0.78);
+    }
+
+    .brain-logo-btn.active .brain-gyri {
+      stroke: rgba(252, 232, 158, 0.56);
+    }
+
+    /* Полноэкранная сцена 3D Нейро-Мозга прямо НА ТЮЛИ (z=22 > 20), но строго ПОД ШТОРОЙ (z=22 < 30) и под шкалой прогресса (z=24) */
+    .brain-3d-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 22;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.93);
+      transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      touch-action: none;
+      will-change: opacity, transform;
+    }
+
+    .brain-3d-stage.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .brain-3d-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .brain-3d-canvas:active {
+      cursor: grabbing;
+    }
+
     .tulle-col-main,
     .tulle-col-left {
       width: 34px;
@@ -802,6 +943,7 @@
     .tulle-col-left .meditation-sculpt-btn,
     .tulle-col-left .tulle-timer-unit,
     .tulle-col-left .tulle-sound-unit,
+    .tulle-col-left .tulle-lamp-unit,
     .tulle-col-left .tulle-mask-unit,
     .tulle-col-left .tulle-reverse-unit {
       margin: 0 !important;
@@ -1194,15 +1336,34 @@
       background: rgba(226, 141, 141, 0.24);
     }
 
-    /* Кнопка звукового сопровождения над капсулой блюра + выдвижная капсула влево */
+    /* Кнопка звукового сопровождения + «Тёплая лампа» прямо над капсулой блюра */
     .tulle-sound-unit {
       position: relative;
       width: 30px;
       height: 30px;
-      margin: 0 0 24px 0;
+      margin: 0 0 10px 0;
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    .tulle-lamp-unit {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      margin: 0 0 22px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lamp-main-btn {
+      position: relative;
+      z-index: 3;
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      touch-action: manipulation;
     }
 
     .ambient-main-btn {
@@ -1562,6 +1723,7 @@
     }
 
     .menu-anim { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+    .brain-anim { transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1) !important; }
 
     .fingerprint {
       pointer-events: none;
@@ -4236,58 +4398,77 @@
       justify-content: center;
     }
 
-    /* Панель смешных голосовых фильтров во время воспроизведения «Эхо из прошлого» */
+    /* Полукруглая дуга смайликов-фильтров вокруг кнопки прослушивания «Эхо из прошлого» (без текста, с туманной волной) */
     .echo-fx-bar {
       position: fixed;
-      left: 50%;
-      bottom: calc(max(24px, var(--safe-bottom)) + 78px);
-      transform: translateX(-50%) translateY(8px) scale(0.92);
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
       z-index: 64;
-      padding: 5px 7px;
-      border-radius: 9999px;
-      background: rgba(11, 16, 28, 0.86);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(252, 236, 158, 0.3);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .echo-fx-bar.visible {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateX(-50%) translateY(0) scale(1);
     }
 
     .echo-fx-chip {
-      padding: 4px 8px;
-      border-radius: 9999px;
-      border: 1px solid transparent;
-      background: rgba(215, 232, 255, 0.06);
-      color: rgba(226, 238, 252, 0.82);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 10.5px;
-      white-space: nowrap;
+      position: absolute;
+      left: -13px;
+      top: -13px;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(225, 240, 255, 0.24);
+      background: radial-gradient(circle at 34% 28%, rgba(232, 244, 255, 0.16), rgba(12, 18, 32, 0.72));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.42), inset 0 1px 2px rgba(255, 255, 255, 0.16);
+      font-size: 13px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(0, 0, 0) scale(0.32);
+      transition:
+        transform 0.34s cubic-bezier(0.22, 1.18, 0.36, 1) var(--fx-delay, 0ms),
+        opacity 0.22s ease var(--fx-delay, 0ms),
+        background 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.2s ease;
+    }
+
+    .echo-fx-bar.visible .echo-fx-chip {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(var(--fx-x, 0px), var(--fx-y, -62px), 0) scale(1);
+    }
+
+    .echo-fx-bar.visible .echo-fx-chip:active {
+      transform: translate3d(var(--fx-x, 0px), var(--fx-y, -62px), 0) scale(0.88);
     }
 
     .echo-fx-chip.active {
-      background: rgba(248, 224, 140, 0.22);
-      border-color: rgba(252, 240, 185, 0.55);
-      color: var(--gold-light);
+      background: radial-gradient(circle at 34% 28%, rgba(252, 232, 146, 0.34), rgba(110, 78, 16, 0.62));
+      border-color: rgba(252, 240, 185, 0.72);
+      box-shadow: 0 0 16px rgba(248, 214, 102, 0.50), inset 0 1px 3px rgba(255, 248, 210, 0.30);
+    }
+
+    .echo-fx-bar.visible .echo-fx-chip.active {
+      transform: translate3d(var(--fx-x, 0px), var(--fx-y, -62px), 0) scale(1.08);
     }
 
     /* Адаптация под компактные экраны по высоте (iPhone SE 1/2, браузер с полосками, горизонтальный режим) — большие экраны не затрагиваются */
     @media (max-height: 670px) {
+      .tulle-brain-unit { height: 54px; margin-bottom: 6px; }
+      .brain-logo-btn, .brain-logo-svg { width: 66px; height: 54px; }
       .meditation-sculpt-btn { margin-bottom: 7px; }
       .tulle-timer-unit { margin-bottom: 7px; }
-      .tulle-sound-unit { margin-bottom: 14px; }
+      .tulle-sound-unit { margin-bottom: 7px; }
+      .tulle-lamp-unit { margin-bottom: 14px; }
       .tulle-slider-unit { margin-bottom: 14px; }
       .blur-slider-wrap { height: 76px; }
       .blur-slider { width: 76px; }
@@ -4353,6 +4534,62 @@
       <div class="tulle-hud" id="tullePanel" data-ui="1">
         <div class="tulle-col-left" id="tulleColLeft"></div>
         <div class="tulle-col-main" id="tulleColMain">
+        <div class="tulle-brain-unit" id="tulleBrainUnit">
+          <button class="brain-logo-btn" id="brainLogoBtn" aria-label="Нейро-Мозг памяти" title="Нейро-Мозг памяти (3D)">
+            <svg class="brain-logo-svg" id="brainLogoSvg" viewBox="0 0 120 96" fill="none">
+              <defs>
+                <filter id="brainCellBlur" x="-15%" y="-15%" width="130%" height="130%">
+                  <feGaussianBlur stdDeviation="1.35"/>
+                </filter>
+                <clipPath id="brainSilClip">
+                  <path d="M18 52 C14 42 18 28 29 21 C38 14 52 11 66 13 C82 15 96 22 103 34 C109 45 108 58 99 66 C92 71 82 71 74 69 C66 67 60 68 54 71 C43 75 30 72 23 64 C19 60 19 56 18 52 Z"/>
+                </clipPath>
+              </defs>
+
+              <!-- 10 полых внутренних долей-прожилок между извилинами (заполняются светом/цветом строго от шкалы прогресса) -->
+              <g clip-path="url(#brainSilClip)" filter="url(#brainCellBlur)">
+                <!-- 0: Передний лоб (верх) -->
+                <path class="brain-cell" data-cell="0" d="M16 44 C17 31 25 22 36 18 L42 35 C34 39 26 44 18 48 Z"/>
+                <!-- 1: Нижний лоб / орбитальная зона -->
+                <path class="brain-cell" data-cell="1" d="M17 48 C25 44 33 41 42 39 L44 58 C34 61 24 62 18 57 Z"/>
+                <!-- 2: Верхний лоб -->
+                <path class="brain-cell" data-cell="2" d="M36 17 C45 12 56 11 65 13 L61 33 C53 33 46 34 41 36 Z"/>
+                <!-- 3: Средняя лобная извилина -->
+                <path class="brain-cell" data-cell="3" d="M41 36 C48 33 56 33 63 34 L62 51 C54 51 47 52 42 54 Z"/>
+                <!-- 4: Макушка / теменная (верх) -->
+                <path class="brain-cell" data-cell="4" d="M65 13 C77 14 88 19 95 27 L81 40 C75 36 68 34 61 33 Z"/>
+                <!-- 5: Центр / височно-теменная -->
+                <path class="brain-cell" data-cell="5" d="M62 34 C70 34 77 37 83 41 L79 56 C71 55 66 53 61 52 Z"/>
+                <!-- 6: Нижняя височная дуга -->
+                <path class="brain-cell" data-cell="6" d="M36 58 C46 53 56 52 67 54 L67 70 C54 73 41 73 30 68 Z"/>
+                <!-- 7: Затылочная доля (верх) -->
+                <path class="brain-cell" data-cell="7" d="M94 26 C103 33 108 44 106 55 L84 54 C85 47 84 42 80 38 Z"/>
+                <!-- 8: Нижний затылок -->
+                <path class="brain-cell" data-cell="8" d="M78 55 L105 55 C102 65 92 71 78 70 L70 67 Z"/>
+              </g>
+              <!-- 9: Полая камера мозжечка -->
+              <path class="brain-cell" data-cell="9" filter="url(#brainCellBlur)" d="M70 70 C77 67 88 68 94 74 C96 80 90 86 80 86 C72 86 67 80 68 74 Z"/>
+
+              <!-- Чистые схематичные очертания мозга (при нажатии загораются ТОЛЬКО эти контуры и извилины!) -->
+              <path class="brain-outline" d="M18 52 C14 42 18 28 29 21 C38 14 52 11 66 13 C82 15 96 22 103 34 C109 45 108 58 99 66 C92 71 82 71 74 69 C66 67 60 68 54 71 C43 75 30 72 23 64 C19 60 19 56 18 52 Z"/>
+              <!-- Схематичный мозжечок и короткий стебель ствола -->
+              <path class="brain-outline" d="M69 70 C76 68 88 68 94 74 C96 80 90 86 80 86 C72 86 67 81 68 74"/>
+              <path class="brain-outline" d="M61 71 C63 77 64 83 66 89 M69 83 C69 86 70 88 71 90"/>
+
+              <!-- Внутренние схематичные извилины (оставляют между собой чистые полые прожилки) -->
+              <path class="brain-gyri" d="M23 44 C31 40 38 35 42 27 C44 23 43 18 40 16"/>
+              <path class="brain-gyri" d="M36 55 C44 48 56 46 66 49 C74 51 82 48 87 42"/>
+              <path class="brain-gyri" d="M46 37 C54 32 64 31 73 35 C80 38 87 35 91 29"/>
+              <path class="brain-gyri" d="M58 14 C61 20 60 27 56 32"/>
+              <path class="brain-gyri" d="M77 17 C77 24 75 30 71 34"/>
+              <path class="brain-gyri" d="M27 58 C34 59 40 57 46 53"/>
+              <path class="brain-gyri" d="M57 50 C59 56 58 62 54 66"/>
+              <path class="brain-gyri" d="M84 52 C91 53 98 52 103 48"/>
+              <path class="brain-gyri" d="M73 75 C79 74 86 75 91 77 M73 80 C79 80 85 80 89 81"/>
+            </svg>
+          </button>
+        </div>
+
         <button class="meditation-sculpt-btn" id="meditationBtn" aria-label="Медитация" title="Медитация">
           <svg class="med-sculpt-svg" viewBox="0 0 100 100" fill="none">
             <defs>
@@ -4492,6 +4729,16 @@
           </button>
         </div>
 
+        <div class="tulle-lamp-unit" id="tulleLampUnit">
+          <button class="ice-btn lamp-main-btn" id="lampMainBtn" aria-label="Тёплая лампа" title="Тёплая лампа чтения">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18h6"/>
+              <path d="M10 21.5h4"/>
+              <path d="M12 2.5a6.8 6.8 0 0 0-4 12.3c.65.5 1 1.2 1 2h6c0-.8.35-1.5 1-2A6.8 6.8 0 0 0 12 2.5z"/>
+            </svg>
+          </button>
+        </div>
+
         <div class="tulle-slider-unit">
           <button class="slider-end-btn" id="blurPlus">+</button>
           <div class="blur-slider-wrap">
@@ -4521,6 +4768,11 @@
 
       <div class="curtain-layer" id="curtainLayer">
         <div class="curtain-folds"></div>
+      </div>
+
+      <!-- Полноэкранная сцена 3D Нейро-Мозга (на тюли z=22, но под шторой z=30) -->
+      <div class="brain-3d-stage" id="brain3dStage">
+        <canvas class="brain-3d-canvas" id="brain3dCanvas"></canvas>
       </div>
 
       <div class="right-controls" id="rightControls" data-ui="1">
@@ -5266,9 +5518,9 @@
       <div class="mcp-hint">Опиши, какую кнопку хочешь добавить — она родится из «+» и взлетит во второй ряд на тюли.</div>
       <div class="cb-presets" id="cbPresets">
         <button class="cb-preset-chip" data-idea="Счётчик повторов">Счётчик повторов</button>
-        <button class="cb-preset-chip" data-idea="Тёплая лампа чтения">Тёплая лампа</button>
         <button class="cb-preset-chip" data-idea="Метроном ритма">Метроном</button>
         <button class="cb-preset-chip" data-idea="Быстрая заметка">Заметка</button>
+        <button class="cb-preset-chip" data-idea="Увеличить шрифт">Шрифт +</button>
       </div>
       <div class="mcp-input-row">
         <textarea class="mcp-textarea" id="cbTextarea" rows="2" placeholder="Какую кнопку создать? (например: счётчик, метроном, лампа…)"></textarea>
@@ -5502,13 +5754,13 @@
       <button class="role-card-close" id="roleCardCloseBtn" aria-label="Скрыть роль">×</button>
     </div>
 
-    <!-- Голосовые фильтры «Эхо из прошлого» (видны при прослушивании своей записи) -->
+    <!-- Голосовые фильтры «Эхо из прошлого» — полукругом смайликами вокруг кнопки прослушивания (🫵 строго сверху в центре) -->
     <div class="echo-fx-bar" id="echoFxBar" data-ui="1">
-      <button class="echo-fx-chip active" data-fx="normal">Обычный</button>
-      <button class="echo-fx-chip" data-fx="giant">👹 Великан</button>
-      <button class="echo-fx-chip" data-fx="chipmunk">🐿️ Бурундук</button>
-      <button class="echo-fx-chip" data-fx="cave">🏔️ Пещера</button>
-      <button class="echo-fx-chip" data-fx="robot">🤖 Робот</button>
+      <button class="echo-fx-chip" data-fx="giant" data-arc="-72" style="--fx-delay:70ms" aria-label="Великан" title="Великан">👹</button>
+      <button class="echo-fx-chip" data-fx="chipmunk" data-arc="-36" style="--fx-delay:35ms" aria-label="Бурундук" title="Бурундук">🐿️</button>
+      <button class="echo-fx-chip active" data-fx="normal" data-arc="0" style="--fx-delay:0ms" aria-label="Обычный голос" title="Обычный голос">🫵</button>
+      <button class="echo-fx-chip" data-fx="cave" data-arc="36" style="--fx-delay:35ms" aria-label="Пещера" title="Пещера">🏔️</button>
+      <button class="echo-fx-chip" data-fx="robot" data-arc="72" style="--fx-delay:70ms" aria-label="Робот" title="Робот">🤖</button>
     </div>
   </div>
 
@@ -5920,6 +6172,8 @@
       maskSavedBlur: null,
       maskBlurTouched: false,
       meditationActive: false,
+      warmLampActive: localStorage.getItem('stihiya_warm_lamp') === '1',
+      brainViewOpen: false,
       ambientTrack: localStorage.getItem('stihiya_ambient_track') || 'white',
       ambientPlaying: false,
       ambientDrawerOpen: false,
@@ -6008,6 +6262,12 @@
     const tullePanel = document.getElementById('tullePanel');
     const tulleColLeft = document.getElementById('tulleColLeft');
     const tulleColMain = document.getElementById('tulleColMain');
+    const tulleBrainUnit = document.getElementById('tulleBrainUnit');
+    const brainLogoBtn = document.getElementById('brainLogoBtn');
+    const brainLogoSvg = document.getElementById('brainLogoSvg');
+    const brainCellEls = Array.from(document.querySelectorAll('#brainLogoSvg .brain-cell'));
+    const brain3dStage = document.getElementById('brain3dStage');
+    const brain3dCanvas = document.getElementById('brain3dCanvas');
     const meditationBtn = document.getElementById('meditationBtn');
     const tulleTimerUnit = document.getElementById('tulleTimerUnit');
     const hourglassBtn = document.getElementById('hourglassBtn');
@@ -6022,6 +6282,8 @@
     const ambientDrawer = document.getElementById('ambientDrawer');
     const ambientCloseBtn = document.getElementById('ambientCloseBtn');
     const ambientModeBtns = Array.from(ambientDrawer.querySelectorAll('.ambient-mode-btn'));
+    const tulleLampUnit = document.getElementById('tulleLampUnit');
+    const lampMainBtn = document.getElementById('lampMainBtn');
     const tulleMaskUnit = document.getElementById('tulleMaskUnit');
     const maskMainBtn = document.getElementById('maskMainBtn');
     const tulleCutoffBtn = document.getElementById('tulleCutoffBtn');
@@ -6269,6 +6531,7 @@
         displayFrost[i] = getWordFrost(i);
       }
       if (typeof updateLivingBackground === 'function') updateLivingBackground();
+      if (typeof updateBrainLogoFill === 'function') updateBrainLogoFill(true);
     }
 
     function saveWordHeat() {
@@ -6305,6 +6568,7 @@
         }));
       } catch (_) {}
       if (typeof updateLivingBackground === 'function') updateLivingBackground();
+      if (typeof updateBrainLogoFill === 'function') updateBrainLogoFill(true);
     }
 
     /* Остывание памяти в рамках 1 часа (3 стадии по 20 мин + плавное локальное оттаивание по строкам)
@@ -7012,6 +7276,7 @@
         }
       }
       ctx.restore();
+      if (typeof updateBrainLogoFill === 'function') updateBrainLogoFill(false);
     }
 
     function drawHeatmapBar() {
@@ -7185,6 +7450,7 @@
       }
 
       ctx.restore();
+      if (typeof updateBrainLogoFill === 'function') updateBrainLogoFill(false);
     }
 
     function scheduleHeatmapRender() {
@@ -7495,6 +7761,8 @@
       updateWordHighlight();
       prepareTextHeatmapVars();
       scheduleHeatmapRender();
+      if (typeof updateBrainLogoFill === 'function') updateBrainLogoFill(true);
+      if (typeof EmbeddedBrain3D !== 'undefined') EmbeddedBrain3D.syncFromPoem();
       hideHeatmapLens();
       Haptics.play('reset');
       setMicStatus('Прогресс сброшен', 1800);
@@ -7794,6 +8062,15 @@
       const targetY = barRect.top + barRect.height * 0.5;
       const now = performance.now();
 
+      // Если есть верно произнесённые слова — сольно выдвигаем логотип Мозга с правого края (БЕЗ остальных кнопок!),
+      // чтобы золотая пыль летела сразу и на полоску прогресса, и в полые прожилки Мозга!
+      const okEntriesCount = entries.reduce((acc, e) => acc + (e.kind === 'ok' ? 1 : 0), 0);
+      let brainTargetBox = null;
+      if (okEntriesCount > 0 && typeof triggerBrainSoloPeek === 'function') {
+        brainTargetBox = triggerBrainSoloPeek(4200);
+      }
+      const brainPerWord = okEntriesCount > 0 ? Math.max(1, Math.min(3, Math.floor(54 / okEntriesCount))) : 0;
+
       // Цвета пыли точно соответствуют подсветке на тексте: золото (верно) и кораллово-розовый (пропуск/ошибка)
       const okColors = ['#fff08a', '#f3c64f', '#ffe074', '#fcf6ba'];
       const missColors = ['#f2a0a0', '#e28d8d', '#d97078', '#ffc2c2'];
@@ -7834,6 +8111,7 @@
           const midY = Math.min(liftY, targetY) + (liftY - targetY) * 0.35 - (10 + Math.random() * 24);
 
           dustParticles.push({
+            targetKind: 'bar',
             wordIdx,
             kind,
             challenge,
@@ -7851,6 +8129,43 @@
             color: palette[Math.floor(Math.random() * palette.length)],
             sparklePhase: Math.random() * Math.PI * 2
           });
+        }
+
+        // Параллельный поток золотых искр прямо в соответствующую долю-прожилку логотипа Мозга!
+        if (kind === 'ok' && brainTargetBox && brainPerWord > 0) {
+          const cellIdx = Math.max(0, Math.min(9, Math.floor(normX * 10)));
+          const cc = BRAIN_CELL_CENTERS[cellIdx] || [0.5, 0.5];
+          const btx = brainTargetBox.left + cc[0] * brainTargetBox.width;
+          const bty = brainTargetBox.top + cc[1] * brainTargetBox.height;
+          let brainLandedFlag = { done: false };
+          for (let bp = 0; bp < brainPerWord; bp++) {
+            const sx = (r.width > 4 ? r.left + Math.random() * r.width : originXBase);
+            const sy = originYBase + (Math.random() - 0.5) * Math.min(12, r.height || 10);
+            const liftY = sy - (16 + Math.random() * 22);
+            const liftX = sx + (Math.random() - 0.5) * 18;
+            const midX = (liftX + btx) * 0.5 + (Math.random() - 0.3) * 34;
+            const midY = (liftY + bty) * 0.5 - (14 + Math.random() * 28);
+            dustParticles.push({
+              targetKind: 'brain',
+              cellIdx,
+              wordIdx,
+              kind: 'ok',
+              challenge,
+              normX,
+              landedFlag: brainLandedFlag,
+              startTime: now + stagger + 55 + Math.random() * 95,
+              liftDur: 220 + Math.random() * 120,
+              flyDur: 640 + Math.random() * 340,
+              sx, sy,
+              liftX, liftY,
+              ctrlX: midX, ctrlY: midY,
+              tx: btx + (Math.random() - 0.5) * 5.0,
+              ty: bty + (Math.random() - 0.5) * 4.5,
+              size: 1.25 + Math.random() * 1.75,
+              color: okColors[Math.floor(Math.random() * okColors.length)],
+              sparklePhase: Math.random() * Math.PI * 2
+            });
+          }
         }
       });
 
@@ -7880,6 +8195,14 @@
 
         const totalDur = pt.liftDur + pt.flyDur;
         if (elapsed >= totalDur) {
+          if (pt.targetKind === 'brain') {
+            if (!pt.landedFlag.done) {
+              pt.landedFlag.done = true;
+              if (typeof onBrainDustLand === 'function') onBrainDustLand(pt.cellIdx);
+            }
+            dustParticles.splice(i, 1);
+            continue;
+          }
           if (!pt.landedFlag.done) {
             pt.landedFlag.done = true;
             let flareKind = pt.kind;
@@ -8365,6 +8688,7 @@
       }
 
       ctx.restore();
+      if (typeof updateBrainLogoFill === 'function') updateBrainLogoFill(false);
     }
 
     async function startLiveVideo() {
@@ -8765,6 +9089,15 @@
       let plusPhase = 'idle'; // 'idle' | 'extending' | 'alive' | 'absorbing' | 'fading'
       let plusStart = 0;
 
+      // Третий независимый туманный луч: кнопка прослушивания записи (Эхо) ↔ активный смайлик-фильтр на полукруге
+      let echoFxPhase = 'idle'; // 'idle' | 'extending' | 'alive' | 'fading'
+      let echoFxStart = 0;
+      let echoFxTargetEl = null;
+      let echoFxFromX = 0, echoFxFromY = 0;
+      let echoFxCurX = 0, echoFxCurY = 0;
+      let echoFxJumpStart = 0;
+      let echoFxJumping = false;
+
       function drawSilkyMist(ctx, now, x0, y0, x1, y1, tailU, headU, masterAlpha, phaseName) {
         const dx = x1 - x0;
         const dy = y1 - y0;
@@ -8951,7 +9284,54 @@
             }
           }
 
-          if (phase !== 'idle' || plusPhase !== 'idle') {
+          // Луч №3: кнопка прослушивания записи («Эхо») ↔ выбранный смайлик-фильтр (перескакивает при переключении!)
+          if (echoFxPhase !== 'idle') {
+            let eHead = 1;
+            let eAlpha = 1;
+            if (echoFxPhase === 'extending') {
+              const raw = Math.min(1, (now - echoFxStart) / 340);
+              eHead = 1 - Math.pow(1 - raw, 3);
+              if (raw >= 1) echoFxPhase = 'alive';
+            } else if (echoFxPhase === 'fading') {
+              const raw = Math.min(1, (now - echoFxStart) / 220);
+              eAlpha = 1 - raw;
+              if (raw >= 1) {
+                echoFxPhase = 'idle';
+                echoFxTargetEl = null;
+              }
+            }
+
+            if (echoFxPhase !== 'idle' && eAlpha > 0.01 && echoFxTargetEl && sessionEchoBtn && echoFxBar.classList.contains('visible') && sessionEchoWrap.classList.contains('playing')) {
+              const sr = sessionEchoBtn.getBoundingClientRect();
+              const tr = echoFxTargetEl.getBoundingClientRect();
+              if (sr.width > 0 && tr.width > 0) {
+                const ex0 = sr.left + sr.width * 0.5;
+                const ey0 = sr.top + sr.height * 0.5;
+                const goalX = tr.left + tr.width * 0.5;
+                const goalY = tr.top + tr.height * 0.5;
+
+                if (echoFxJumping) {
+                  const jRaw = Math.min(1, (now - echoFxJumpStart) / 240);
+                  const jEase = 1 - Math.pow(1 - jRaw, 3);
+                  echoFxCurX = echoFxFromX + (goalX - echoFxFromX) * jEase;
+                  echoFxCurY = echoFxFromY + (goalY - echoFxFromY) * jEase;
+                  if (jRaw >= 1) echoFxJumping = false;
+                } else {
+                  echoFxCurX = goalX;
+                  echoFxCurY = goalY;
+                }
+
+                if (Math.hypot(echoFxCurX - ex0, echoFxCurY - ey0) > 12) {
+                  drawSilkyMist(ctx, now, ex0, ey0, echoFxCurX, echoFxCurY, 0, eHead, eAlpha, echoFxJumping ? 'extending' : echoFxPhase);
+                }
+              }
+            } else if (echoFxPhase === 'alive' && (!echoFxBar.classList.contains('visible') || !sessionEchoWrap.classList.contains('playing') || !echoFxTargetEl)) {
+              echoFxPhase = 'fading';
+              echoFxStart = now;
+            }
+          }
+
+          if (phase !== 'idle' || plusPhase !== 'idle' || echoFxPhase !== 'idle') {
             raf = requestAnimationFrame(step);
           } else {
             raf = null;
@@ -9031,6 +9411,38 @@
         }
       }
 
+      function setEchoFxTarget(chipEl) {
+        if (!chipEl) {
+          stopEchoFxBeam();
+          return;
+        }
+        const now = performance.now();
+        const wasActive = echoFxPhase === 'extending' || echoFxPhase === 'alive';
+        if (wasActive && echoFxTargetEl && echoFxTargetEl !== chipEl) {
+          // Плавно перекидываем туманную волну от предыдущего смайлика к новому!
+          const prevRect = echoFxTargetEl.getBoundingClientRect();
+          echoFxFromX = echoFxCurX || (prevRect.left + prevRect.width * 0.5);
+          echoFxFromY = echoFxCurY || (prevRect.top + prevRect.height * 0.5);
+          echoFxJumpStart = now;
+          echoFxJumping = true;
+          echoFxPhase = 'alive';
+        } else {
+          echoFxJumping = false;
+          echoFxPhase = 'extending';
+          echoFxStart = now;
+        }
+        echoFxTargetEl = chipEl;
+        ensureLoop();
+      }
+
+      function stopEchoFxBeam() {
+        if (echoFxPhase !== 'idle') {
+          echoFxPhase = 'fading';
+          echoFxStart = performance.now();
+          ensureLoop();
+        }
+      }
+
       return {
         onPlayStart,
         extendToCutoff,
@@ -9039,6 +9451,8 @@
         startPlusBeam,
         absorbPlusBeam,
         stopPlusBeam,
+        setEchoFxTarget,
+        stopEchoFxBeam,
         resize,
         isButtonRevealed: () => buttonRevealed
       };
@@ -9056,9 +9470,11 @@
 
       // Сначала возвращаем все системные кнопки в их точный порядок внутри основного (правого) ряда
       const orderedMain = [
+        tulleBrainUnit,
         meditationBtn,
         tulleTimerUnit,
         tulleSoundUnit,
+        tulleLampUnit,
         tulleSliderUnitEl,
         tulleMaskUnit,
         tulleReverseUnit,
@@ -9068,21 +9484,69 @@
         if (el) tulleColMain.appendChild(el);
       });
 
-      // На экранах-тамагочи: в основном ряду ВСЕГДА остаются капсула блюра и «+», остальные мягко уходят во 2-й ряд слева (под кастомными кнопками)
+      // На экранах-тамагочи: в основном ряду ВСЕГДА остаются Мозг, капсула блюра и «+», остальные мягко уходят во 2-й ряд слева (под кастомными кнопками)
       if (desiredLevel >= 1) {
         [meditationBtn, tulleMaskUnit, tulleReverseUnit].forEach((el) => {
           if (el) tulleColLeft.appendChild(el);
         });
       }
       if (desiredLevel >= 2) {
-        [tulleTimerUnit, tulleSoundUnit].forEach((el) => {
+        [tulleTimerUnit, tulleSoundUnit, tulleLampUnit].forEach((el) => {
           if (el) tulleColLeft.appendChild(el);
         });
       }
     }
 
+    function computeTulleCorridor() {
+      const w = appEl.clientWidth || window.innerWidth || 390;
+      const h = window.innerHeight || 800;
+      const pRect = profileControls.getBoundingClientRect();
+      const bRect = rightBottomControls.getBoundingClientRect();
+      const safeTop = (pRect && pRect.height > 0 ? pRect.bottom : 68) + 14;
+      const safeBottom = (bRect && bRect.height > 0 ? bRect.top : (h - 72)) - 14;
+      const corridorH = Math.max(160, safeBottom - safeTop);
+      const naturalH = tullePanel.offsetHeight || 528;
+      const scale = Math.min(1, Math.max(0.54, corridorH / naturalH));
+      const centerY = (safeTop + safeBottom) * 0.5;
+      return { w, h, safeTop, safeBottom, corridorH, naturalH, scale, centerY };
+    }
+
+    function positionBrainSoloAnchor() {
+      const m = computeTulleCorridor();
+      const hasLeftCol = tulleColLeft.children.length > 0;
+      const panelW = hasLeftCol ? 76 : 34;
+      const margin = 10;
+      const cx = (1 - state.curtainRatio) * m.w;
+      // Якоримся на тюли прямо перед кромкой шторы (если штора сдвинута — лого Мозга остаётся видимым перед шторой!)
+      const idealLeft = Math.min(m.w - panelW - margin, cx - panelW - margin);
+      const targetLeft = Math.round(Math.max(8, idealLeft));
+      tullePanel.style.left = `${targetLeft}px`;
+      tullePanel.style.top = `${Math.round(m.centerY)}px`;
+      tullePanel.style.setProperty('--tulle-scale', m.scale.toFixed(3));
+
+      // Возвращаем точные экранные координаты приземления для логотипа Мозга (без смещения от анимации выезда)
+      const colMainLeft = targetLeft + (hasLeftCol ? 42 : 0);
+      const btnW = (window.innerHeight <= 670 ? 66 : 78) * m.scale;
+      const btnH = (window.innerHeight <= 670 ? 54 : 64) * m.scale;
+      const unitH = btnH;
+      const totalScaledH = m.naturalH * m.scale;
+      const topOfPanel = m.centerY - totalScaledH * 0.5;
+      return {
+        left: colMainLeft + (34 + 3) * m.scale - btnW,
+        top: topOfPanel + (unitH - btnH) * 0.5,
+        width: btnW,
+        height: btnH
+      };
+    }
+
     /* Позиционирование кнопок тюли строго на тюли перед шторой + автоскрытие через 4 сек */
     function positionTulleHUD() {
+      if (state.brainViewOpen) {
+        tullePanel.classList.remove('visible');
+        tullePanel.classList.add('brain-solo');
+        positionBrainSoloAnchor();
+        return false;
+      }
       const w = appEl.clientWidth || window.innerWidth || 390;
       const tx = (1 - state.tulleRatio) * w;
       const cx = (1 - state.curtainRatio) * w;
@@ -9104,14 +9568,8 @@
       }
 
       // Авто-переход в 2 ряда на экранах-тамагочи + масштабирование и центрирование строго между Профилем и Палочкой
-      const h = window.innerHeight || 800;
-      const pRect = profileControls.getBoundingClientRect();
-      const bRect = rightBottomControls.getBoundingClientRect();
-      const safeTop = (pRect && pRect.height > 0 ? pRect.bottom : 68) + 16;
-      const safeBottom = (bRect && bRect.height > 0 ? bRect.top : (h - 72)) - 14;
-      const corridorH = Math.max(150, safeBottom - safeTop);
-
-      syncTulleColumns(corridorH, visibleTulleWidth);
+      const m = computeTulleCorridor();
+      syncTulleColumns(m.corridorH, visibleTulleWidth);
 
       const hasLeftCol = tulleColLeft.children.length > 0;
       const panelW = hasLeftCol ? 76 : 34;
@@ -9120,10 +9578,9 @@
       const clampedLeft = Math.max(tx + 6, idealLeft);
       tullePanel.style.left = `${Math.round(clampedLeft)}px`;
 
-      const naturalH = tullePanel.offsetHeight || 442;
-      const scale = Math.min(1, Math.max(0.56, corridorH / naturalH));
-      const centerY = (safeTop + safeBottom) * 0.5;
-      tullePanel.style.top = `${Math.round(centerY)}px`;
+      const naturalH = tullePanel.offsetHeight || 528;
+      const scale = Math.min(1, Math.max(0.54, m.corridorH / naturalH));
+      tullePanel.style.top = `${Math.round(m.centerY)}px`;
       tullePanel.style.setProperty('--tulle-scale', scale.toFixed(3));
       return true;
     }
@@ -9148,7 +9605,10 @@
     }
 
     function triggerTulleHUD() {
+      if (state.brainViewOpen) return;
       if (!positionTulleHUD()) return;
+      tullePanel.classList.remove('brain-solo');
+      clearTimeout(brainSoloTimer);
       tullePanel.classList.add('visible');
       clearTimeout(tulleHideTimer);
       const plusArmed = (typeof PlusFusion !== 'undefined') && PlusFusion.isArmed();
@@ -9651,7 +10111,7 @@
       const w = appEl.clientWidth || window.innerWidth || 390;
       tulleLayer.classList.toggle('menu-anim', animate);
       curtainLayer.classList.toggle('menu-anim', animate);
-      const tx = state.menuOpen ? w : Math.round((1 - state.tulleRatio) * w);
+      const tx = state.menuOpen ? w : (state.brainViewOpen ? 0 : Math.round((1 - state.tulleRatio) * w));
       const cx = state.menuOpen ? w : Math.round((1 - state.curtainRatio) * w);
       tulleLayer.style.transform = `translate3d(${tx}px, 0, 0)`;
       curtainLayer.style.transform = `translate3d(${cx}px, 0, 0)`;
@@ -10069,10 +10529,27 @@
       }
     };
 
+    function syncWarmLampUI() {
+      if (lampMainBtn) lampMainBtn.classList.toggle('active', state.warmLampActive);
+      appEl.classList.toggle('warm-lamp-on', state.warmLampActive || state.meditationActive);
+    }
+
+    if (lampMainBtn) {
+      lampMainBtn.onclick = (e) => {
+        e.stopPropagation();
+        state.warmLampActive = !state.warmLampActive;
+        try { localStorage.setItem('stihiya_warm_lamp', state.warmLampActive ? '1' : '0'); } catch (_) {}
+        syncWarmLampUI();
+        tgHaptic('selection');
+        if (typeof Haptics !== 'undefined') Haptics.play('latch');
+        triggerTulleHUD();
+      };
+    }
+
     function setMeditationRitual(active) {
       state.meditationActive = Boolean(active);
       meditationBtn.classList.toggle('active', state.meditationActive);
-      appEl.classList.toggle('warm-lamp-on', state.meditationActive);
+      syncWarmLampUI();
       appEl.classList.toggle('meditation-ritual-on', state.meditationActive);
 
       if (state.meditationActive) {
@@ -11219,10 +11696,13 @@
       const w = rect.width || 390;
       const curtainEdge = (1 - state.curtainRatio) * w;
 
+      // Когда открыт 3D-мозг, на сцене реагируем ТОЛЬКО на перетаскивание шторы поверх мозга (левую часть забирает вращение 3D-мозга)
+      if (state.brainViewOpen && x < curtainEdge - 32) return;
+
       gesture.active = true;
       gesture.pointerId = e.pointerId;
       gesture.mode = null;
-      gesture.layer = x >= curtainEdge - 32 ? 'curtain' : 'tulle';
+      gesture.layer = state.brainViewOpen ? 'curtain' : (x >= curtainEdge - 32 ? 'curtain' : 'tulle');
       gesture.startX = x;
       gesture.startY = y;
       gesture.startScroll = scrollContainer.scrollTop;
@@ -11282,7 +11762,9 @@
       const prevCurtain = state.curtainRatio;
       if (gesture.mode === 'curtain') {
         state.curtainRatio = Math.max(0.03, Math.min(1, gesture.startCurtain + delta));
-        state.tulleRatio = Math.max(state.tulleRatio, state.curtainRatio);
+        if (!state.brainViewOpen) {
+          state.tulleRatio = Math.max(state.tulleRatio, state.curtainRatio);
+        }
         if (state.curtainRatio >= 0.85) triggerCurtainHUD();
         if ((prevCurtain < 0.995 && state.curtainRatio >= 0.995) || (prevCurtain > 0.035 && state.curtainRatio <= 0.035)) {
           Haptics.play('edge');
@@ -13135,6 +13617,7 @@
         sessionEchoWrap.classList.remove('visible', 'playing', 'evaporating');
         sessionEchoBtn.classList.remove('playing');
         sessionEchoRing.style.strokeDashoffset = '0';
+        if (typeof EchoVoiceFX !== 'undefined') EchoVoiceFX.hideBar();
       }
 
       function evaporate() {
@@ -13155,6 +13638,7 @@
         wipeMemory();
         sessionEchoWrap.classList.remove('playing');
         sessionEchoBtn.classList.remove('playing');
+        if (typeof EchoVoiceFX !== 'undefined') EchoVoiceFX.hideBar();
         sessionEchoWrap.classList.add('evaporating');
         sessionEchoCount.textContent = '';
 
@@ -15726,11 +16210,11 @@
       }
 
       function applyFxToAudio(audioEl, fxName) {
-        if (!audioEl) return;
         currentFx = fxName || 'normal';
         echoFxBar.querySelectorAll('.echo-fx-chip').forEach((ch) => {
           ch.classList.toggle('active', ch.dataset.fx === currentFx);
         });
+        if (!audioEl) return;
 
         // Питч / скорость для Великана и Бурундука (без сохранения тона -> настоящий смешной сдвиг голоса!)
         try {
@@ -15821,11 +16305,44 @@
         } catch (_) {}
       }
 
-      echoFxBar.querySelectorAll('.echo-fx-chip').forEach((chip) => {
+      const fxChips = Array.from(echoFxBar.querySelectorAll('.echo-fx-chip'));
+
+      function positionEchoFxArc() {
+        if (!sessionEchoBtn) return;
+        const r = sessionEchoBtn.getBoundingClientRect();
+        if (r.width <= 0) return;
+        const cx = r.left + r.width * 0.5;
+        const cy = r.top + r.height * 0.5;
+        echoFxBar.style.left = `${cx.toFixed(1)}px`;
+        echoFxBar.style.top = `${cy.toFixed(1)}px`;
+        // Ощутимое комфортное расстояние (~5мм воздушного зазора сверху вокруг кнопки прослушивания)
+        const radius = (window.innerWidth <= 350) ? 50 : 55;
+        fxChips.forEach((ch) => {
+          const deg = Number(ch.dataset.arc) || 0;
+          const rad = (deg * Math.PI) / 180;
+          const ox = Math.sin(rad) * radius;
+          const oy = -Math.cos(rad) * radius;
+          ch.style.setProperty('--fx-x', `${ox.toFixed(1)}px`);
+          ch.style.setProperty('--fx-y', `${oy.toFixed(1)}px`);
+        });
+      }
+
+      function syncEchoFxBeam() {
+        if (typeof CutoffBeam === 'undefined') return;
+        if (!echoFxBar.classList.contains('visible')) {
+          CutoffBeam.stopEchoFxBeam();
+          return;
+        }
+        const activeChip = fxChips.find((ch) => ch.dataset.fx === currentFx) || fxChips[2] || fxChips[0];
+        CutoffBeam.setEchoFxTarget(activeChip);
+      }
+
+      fxChips.forEach((chip) => {
         chip.onclick = (e) => {
           e.stopPropagation();
           tgHaptic('selection');
           applyFxToAudio(wiredAudioEl, chip.dataset.fx || 'normal');
+          syncEchoFxBeam();
         };
       });
 
@@ -15834,16 +16351,27 @@
           roleCardToast.classList.remove('visible');
           roleCardBtn.classList.remove('active');
           applyFxToAudio(audioEl, currentFx);
+          positionEchoFxArc();
           echoFxBar.classList.add('visible');
+          // Запускаем туманную волну от кнопки прослушивания к активному смайлику (по умолчанию 🫵 сверху)
+          requestAnimationFrame(() => {
+            positionEchoFxArc();
+            syncEchoFxBeam();
+          });
         },
         setPreset(fxName) {
           currentFx = fxName || 'normal';
-          echoFxBar.querySelectorAll('.echo-fx-chip').forEach((ch) => {
+          fxChips.forEach((ch) => {
             ch.classList.toggle('active', ch.dataset.fx === currentFx);
           });
+          if (echoFxBar.classList.contains('visible')) syncEchoFxBeam();
+        },
+        reposition() {
+          if (echoFxBar.classList.contains('visible')) positionEchoFxArc();
         },
         hideBar() {
           echoFxBar.classList.remove('visible');
+          if (typeof CutoffBeam !== 'undefined') CutoffBeam.stopEchoFxBeam();
         }
       };
     })();
@@ -15870,6 +16398,7 @@
         roleCardText.textContent = r.text;
         open = true;
         echoFxBar.classList.remove('visible');
+        if (typeof CutoffBeam !== 'undefined') CutoffBeam.stopEchoFxBeam();
         roleCardToast.classList.add('visible');
         roleCardBtn.classList.add('active');
         if (typeof EchoVoiceFX !== 'undefined') EchoVoiceFX.setPreset(r.fx);
@@ -16005,6 +16534,2667 @@
       return { start, stop, pushBack, onWin, isActive: () => active };
     })();
 
+    /* ==================== ЛОГОТИП «МОЗГ» НА ТЮЛИ + СОЛЬНЫЙ ВЫЕЗД ПОД ПЫЛЬ + 3D НЕЙРО-МОЗГ ==================== */
+    const BRAIN_CELL_CENTERS = [
+      [28 / 120, 33 / 96], [30 / 120, 50 / 96], [50 / 120, 23 / 96], [52 / 120, 43 / 96], [76 / 120, 25 / 96],
+      [72 / 120, 44 / 96], [52 / 120, 62 / 96], [94 / 120, 42 / 96], [88 / 120, 62 / 96], [81 / 120, 77 / 96]
+    ];
+    let brainSoloTimer = null;
+    let lastBrainFillSyncAt = 0;
+    const brainCellPulseUntil = new Float64Array(10);
+
+    function updateBrainLogoFill(force = false) {
+      if (!brainCellEls.length) return;
+      const nowPerf = performance.now();
+      if (!force && nowPerf - lastBrainFillSyncAt < 140) return;
+      lastBrainFillSyncAt = nowPerf;
+
+      const len = state.wordHeat.length;
+      if (!len) {
+        brainCellEls.forEach((el) => {
+          el.style.fillOpacity = '0';
+        });
+        return;
+      }
+
+      const cellHeatSum = new Float32Array(10);
+      const cellFrostSum = new Float32Array(10);
+      const cellCount = new Float32Array(10);
+      const cellWarmCount = new Float32Array(10);
+
+      for (let i = 0; i < len; i++) {
+        const norm = wordNormPos[i] !== undefined ? wordNormPos[i] : (len > 1 ? i / (len - 1) : 0);
+        const cIdx = Math.max(0, Math.min(9, Math.floor(norm * 10)));
+        const h = displayHeat[i] !== undefined ? displayHeat[i] : (state.wordHeat[i] || 0);
+        const f = displayFrost[i] !== undefined ? displayFrost[i] : getWordFrost(i);
+        cellCount[cIdx] += 1;
+        if (h > 0.02) {
+          cellHeatSum[cIdx] += heatToLevel(h);
+          cellFrostSum[cIdx] += f;
+          cellWarmCount[cIdx] += 1;
+        }
+      }
+
+      for (let c = 0; c < 10; c++) {
+        const el = brainCellEls[c];
+        if (!el) continue;
+        const pulseBoost = nowPerf < brainCellPulseUntil[c] ? 0.22 : 0;
+        if (cellWarmCount[c] <= 0 && pulseBoost <= 0) {
+          el.style.fillOpacity = '0';
+          continue;
+        }
+        const coverage = cellCount[c] > 0 ? (cellWarmCount[c] / cellCount[c]) : 0;
+        const avgLvl = cellWarmCount[c] > 0 ? (cellHeatSum[c] / cellWarmCount[c]) : 0;
+        const avgFrost = cellWarmCount[c] > 0 ? (cellFrostSum[c] / cellWarmCount[c]) : 0;
+        const strength = Math.min(1, coverage * 0.62 + avgLvl * 0.58);
+        const baseOp = cellWarmCount[c] > 0 ? (0.10 + strength * 0.34) : 0;
+        const op = Math.min(0.62, baseOp + pulseBoost);
+
+        let r = 248, g = 216, b = 108;
+        if (avgFrost >= 0.32 && pulseBoost <= 0) {
+          const fk = Math.min(1, (avgFrost - 0.22) / 0.72);
+          r = Math.round(248 + (116 - 248) * fk);
+          g = Math.round(216 + (206 - 216) * fk);
+          b = Math.round(108 + (252 - 108) * fk);
+        }
+        el.style.fill = `rgb(${r}, ${g}, ${b})`;
+        el.style.fillOpacity = op.toFixed(3);
+      }
+    }
+
+    function onBrainDustLand(cellIdx) {
+      const c = Math.max(0, Math.min(9, cellIdx | 0));
+      brainCellPulseUntil[c] = performance.now() + 520;
+      const el = brainCellEls[c];
+      if (el) {
+        el.classList.add('dust-hit');
+        setTimeout(() => {
+          el.classList.remove('dust-hit');
+          updateBrainLogoFill(true);
+        }, 540);
+      }
+      updateBrainLogoFill(true);
+    }
+
+    function triggerBrainSoloPeek(durationMs = 4000) {
+      if (state.menuOpen) return null;
+      if (state.brainViewOpen) {
+        return positionBrainSoloAnchor();
+      }
+      // Если вся панель тюли уже открыта — пыль спокойно летит в уже видимый логотип Мозга
+      if (tullePanel.classList.contains('visible')) {
+        const r = brainLogoBtn.getBoundingClientRect();
+        if (r && r.width > 10) return r;
+      }
+      const box = positionBrainSoloAnchor();
+      tullePanel.classList.remove('visible');
+      tullePanel.classList.add('brain-solo');
+      clearTimeout(brainSoloTimer);
+      brainSoloTimer = setTimeout(() => {
+        if (!state.brainViewOpen) {
+          tullePanel.classList.remove('brain-solo');
+        }
+      }, durationMs);
+      return box;
+    }
+
+    const EmbeddedBrain3D = (() => {
+      let initialized = false;
+      let running = false;
+      let rafId = null;
+      let apiResize = () => {};
+      let apiSync = () => {};
+      let apiStart = () => {};
+      let apiStop = () => {};
+
+      function initOnce() {
+        if (initialized) return true;
+        const canvas = brain3dCanvas;
+        if (!canvas) return false;
+        const gl = canvas.getContext('webgl', {
+          antialias: true,
+          alpha: true,
+          depth: true,
+          premultipliedAlpha: false,
+          powerPreference: 'high-performance'
+        });
+        if (!gl) return false;
+        initialized = true;
+
+        const TOTAL_POEM_LINES = 68;
+        let showGlassVeil = true;
+        let showThalStem = true;
+        const lineHeat = new Float32Array(TOTAL_POEM_LINES);
+        const lineFrost = new Uint8Array(TOTAL_POEM_LINES);
+        const linePack = new Float32Array(17 * 4);
+
+      const MIN_ZOOM = 0.055;
+      const MAX_ZOOM = 1.90;
+
+      const cam = {
+        yaw: -0.18,
+        pitch: 0.06,
+        velYaw: 0,
+        velPitch: 0,
+        zoom: 1.0,
+        targetZoom: 1.0,
+        userTouched: false
+      };
+
+      let seed = 884217;
+      function rand() {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
+
+      /* ==================== АНАТОМИЧЕСКАЯ 3D-ГЕОМЕТРИЯ МОЗГА (Y ВВЕРХ!) ==================== */
+      // Чистый анатомический силуэт коры (плавный лобный полюс, мягкая орбитальная дуга, височная доля, выемка под мозжечок и округлый затылок)
+      const PROFILE_LOOP = [
+        { x: -1.00, y:  0.05 },
+        { x: -0.92, y:  0.37 },
+        { x: -0.69, y:  0.65 },
+        { x: -0.32, y:  0.81 },
+        { x:  0.09, y:  0.85 },
+        { x:  0.52, y:  0.75 },
+        { x:  0.84, y:  0.49 },
+        { x:  1.00, y:  0.17 },
+        { x:  0.97, y: -0.10 },
+        { x:  0.76, y: -0.24 },
+        { x:  0.42, y: -0.23 },
+        { x:  0.15, y: -0.38 },
+        { x: -0.18, y: -0.40 },
+        { x: -0.45, y: -0.28 },
+        { x: -0.62, y: -0.14 },
+        { x: -0.84, y: -0.11 },
+        { x: -0.97, y: -0.04 }
+      ];
+
+      function sampleProfile(u) {
+        const n = PROFILE_LOOP.length;
+        const tRaw = (((u % 1) + 1) % 1) * n;
+        const i1 = Math.floor(tRaw) % n;
+        const f = tRaw - Math.floor(tRaw);
+        const p0 = PROFILE_LOOP[(i1 - 1 + n) % n];
+        const p1 = PROFILE_LOOP[i1];
+        const p2 = PROFILE_LOOP[(i1 + 1) % n];
+        const p3 = PROFILE_LOOP[(i1 + 2) % n];
+        const f2 = f * f, f3 = f2 * f;
+        return {
+          x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * f + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * f2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * f3),
+          y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * f + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * f2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * f3)
+        };
+      }
+
+      // Центр парного таламуса — именно из него выходят все корковые нейроны!
+      const THAL = { x: 0.02, y: -0.14 };
+      const DOME_CENTER = { x: 0.01, y: 0.08 };
+
+      function gyroidJS(px, py, pz) {
+        return Math.sin(px) * Math.cos(py) + Math.sin(py) * Math.cos(pz) + Math.sin(pz) * Math.cos(px);
+      }
+
+      function evalSulcusFieldJS(x, y, z, hemiSign) {
+        // Тонкие анатомические извилины реального масштаба (11–14 плавных складок на долю — без пятен!)
+        const wx = Math.sin(y * 5.4 + z * 4.8 * hemiSign) * 0.46;
+        const wy = Math.cos(x * 5.2 - z * 5.0) * 0.46;
+        const wz = Math.sin(x * 4.8 + y * 5.6) * 0.46;
+        const g1 = Math.abs(gyroidJS(x * 11.4 + wx, y * 11.4 + wy, z * 11.4 + wz));
+
+        // Сильвиева и центральная борозды
+        const sylvY = -0.16 + (x + 0.44) * 0.40;
+        const sylvDist = absVal(y - sylvY);
+        const absZ = Math.abs(z);
+        const sylvZ = Math.max(0, Math.min(1, (absZ - 0.16) / 0.26));
+        const sylvCut = Math.exp(-Math.pow(sylvDist / 0.055, 2)) * Math.exp(-Math.pow((x + 0.10) / 0.44, 2)) * sylvZ;
+
+        const centX = -0.04 + (y - 0.34) * 0.28;
+        const centY = Math.max(0, Math.min(1, (y - 0.10) / 0.32));
+        const centZ = Math.max(0, Math.min(1, (absZ - 0.10) / 0.22));
+        const centCut = Math.exp(-Math.pow((x - centX) / 0.048, 2)) * centY * centZ;
+
+        // Плавная округлая выпуклость гребня извилины (0 в глубине борозды -> 1 на округлой вершине!)
+        const t = Math.max(0, Math.min(1, g1 / 0.72));
+        const ridge = t * t * (3 - 2 * t);
+        return ridge * (1.0 - sylvCut * 0.85) * (1.0 - centCut * 0.55);
+      }
+      function absVal(v) { return v < 0 ? -v : v; }
+
+      // Анатомическая горизонтальная огибающая ширины мозга (вид сверху и снизу!):
+      // У человека мозг НЕ заострённый «мяч для регби», а мягко-округлый овал:
+      // чуть шире в теменно-височной области (x ≈ +0.18), плавно и округло скругляется к лобному (-X) и затылочному (+X) полюсам!
+      function brainApWidth(x) {
+        const parietalBulge = 0.085 * Math.exp(-Math.pow((x - 0.18) / 0.44, 2));
+        const gentleTaper = 1.0 - 0.12 * Math.pow(Math.min(1, Math.abs(x - 0.06) / 1.04), 2.2);
+        return gentleTaper + parietalBulge;
+      }
+
+      function sampleHemisphereForFiber(u, lat, hemi, inset = 0.95) {
+        const rim = sampleProfile(u);
+        const dx = (rim.x - DOME_CENTER.x) * inset;
+        const dy = (rim.y - DOME_CENTER.y) * inset;
+        const latAng = Math.max(0, Math.min(1, lat)) * Math.PI * 0.5;
+        const radial = Math.pow(Math.cos(latAng), 0.72);
+        const x = DOME_CENTER.x + dx * radial;
+        const y = DOME_CENTER.y + dy * radial;
+        const apW = brainApWidth(x);
+        // Плотнейшая анатомическая межполушарная щель (0.011 вместо широкого пробора!)
+        const z = hemi * (0.011 + Math.pow(Math.sin(latAng), 0.62) * 0.640 * apW * inset);
+        return { x, y, z };
+      }
+
+      function sampleClosedGlassHemisphere(u, v, hemi) {
+        const rim = sampleProfile(u);
+        const dx = rim.x - DOME_CENTER.x;
+        const dy = rim.y - DOME_CENTER.y;
+        const SPLIT = 0.76;
+
+        let x, y, z, corticalMask;
+        if (v <= SPLIT) {
+          const t = v / SPLIT;
+          const psi = t * Math.PI * 0.5;
+          const s = Math.sin(psi), c = Math.cos(psi);
+          const rad = Math.pow(s, 0.72);
+          x = DOME_CENTER.x + dx * rad;
+          y = DOME_CENTER.y + dy * rad;
+          const apW = brainApWidth(x);
+          // Суперэллиптический мягкий завал c^0.62 -> тупые анатомически округлые лобные и затылочные полюса сверху/снизу (НЕ регби!)
+          const bevel = Math.pow(c, 0.62);
+          z = hemi * (0.011 + bevel * 0.640 * apW);
+          // Деликатная анатомическая ложбинка-выемка между парой округлых полюсов спереди и сзади (вид сверху и снизу!)
+          if (t > 0.78) {
+            const pT = (t - 0.78) / 0.22;
+            const poleFactor = Math.max(0, (Math.abs(x - DOME_CENTER.x) - 0.45) / 0.55);
+            x -= Math.sign(x - DOME_CENTER.x) * pT * pT * 0.042 * poleFactor;
+          }
+          if (t > 0.86 && y > -0.08) {
+            const edgeT = (t - 0.86) / 0.14;
+            y -= edgeT * edgeT * 0.018;
+          }
+          // Плавное затухание маски к срединной щели, чтобы внутренние плоские стенки не светились белой «молнией» сверху/снизу!
+          corticalMask = 1.0 - Math.pow(Math.max(0, (t - 0.84) / 0.16), 2.0) * 0.55;
+        } else {
+          const tm = (v - SPLIT) / (1.0 - SPLIT);
+          const rad = Math.cos(tm * Math.PI * 0.5);
+          x = DOME_CENTER.x + dx * rad;
+          y = DOME_CENTER.y + dy * rad - (1.0 - tm) * (y > -0.08 ? 0.018 : 0);
+          z = hemi * (0.011 - Math.sin(tm * Math.PI) * 0.004);
+          // Внутренняя медиальная стенка почти полностью гасится в шейдере (никаких двойных белых рельсов по центру!)
+          corticalMask = 0.28 * Math.pow(1.0 - tm, 2.8);
+        }
+
+        // Сидит КАК ВЛИТАЯ прямо по кончикам нейронов!
+        const S = 0.976;
+        x *= S; y *= S; z *= S;
+
+        // Настоящий физический рельеф извилин прямо на 3D-поверхности и на силуэтной кромке
+        const tDome = v <= SPLIT ? (v / SPLIT) : 1.0;
+        const poleSmooth = Math.min(1, tDome / 0.14);
+        const foldStrength = v <= SPLIT
+          ? (0.28 + 0.72 * Math.sin(Math.min(1, tDome) * Math.PI * 0.62)) * poleSmooth * poleSmooth
+          : Math.pow(Math.max(0, 1 - (v - SPLIT) / (1 - SPLIT)), 2.5) * 0.25;
+        if (foldStrength > 0.001) {
+          const h = evalSulcusFieldJS(x, y, z, hemi);
+          const disp = (h - 0.62) * 0.040 * foldStrength;
+          const cx = x - DOME_CENTER.x, cy = y - DOME_CENTER.y, cz = z - hemi * 0.16;
+          const cl = Math.hypot(cx, cy, cz) || 1;
+          x += (cx / cl) * disp;
+          y += (cy / cl) * disp;
+          z += (cz / cl) * disp;
+        }
+
+        return { x, y, z, corticalMask };
+      }
+
+      // Единая анатомическая 3D-форма мозжечка (используется И для стеклянной оболочки inset=1.0, И для нейронов inset<=0.89 -> ни одна нить не вылезет наружу!)
+      // В профиль: покатый верхний скат (намёт мозжечка под затылочной долей), округлый задне-нижний край и вогнутая передняя выемка к Варолиеву мосту.
+      // Сзади/сверху: два пышных полушария («бабочка») с центральной выемкой червя (vermis), горизонтальной щелью и тонкими параллельными фолиями!
+      const CER_CENTER = { x: 0.455, y: -0.455, z: 0.0 };
+      function sampleCerebellumPoint(ph, th, inset = 1.0) {
+        const sx = Math.sin(th) * Math.cos(ph); // <0: спереди к мосту, >0: сзади к затылку
+        const sy = Math.cos(th);                // >0: верхний скат (tentorium), <0: нижнее полушарие
+        const sz = Math.sin(th) * Math.sin(ph); // ±Z: левое и правое полушария мозжечка
+        const absZ = Math.abs(sz);
+
+        // 1) Центральная выемка червя (vermis): глубже сзади и снизу, мягче сверху (как в настоящем мозжечке!)
+        const vermisBell = Math.exp(-Math.pow(absZ / 0.25, 2));
+        const vermisDepth = (sx > 0 ? 0.20 : 0.10) + (sy < 0 ? 0.09 : 0.0);
+        const vermisDip = 1.0 - vermisDepth * vermisBell;
+
+        // 2) Передняя выемка-ворота (hilum) вокруг Варолиева моста и 4-го желудочка
+        const frontFace = Math.max(0, -sx);
+        const anteriorNotch = 1.0 - 0.34 * frontFace * Math.exp(-Math.pow(absZ / 0.50, 2));
+
+        // 3) Горизонтальная щель мозжечка (fissura horizontalis) + тонкие параллельные анатомические фолии
+        const backWeight = 0.35 + 0.65 * Math.max(0, sx * 0.5 + 0.5);
+        const horizFissure = Math.exp(-Math.pow((sy + 0.08 + sx * 0.10) / 0.11, 2)) * 0.042 * backWeight;
+        const foliaAmp = inset > 0.96 ? 0.015 : 0.0;
+        const folia = 1.0 - horizFissure + foliaAmp * Math.sin((sy + sx * 0.20) * 44.0);
+
+        // 4) Анатомические пропорции в профиль:
+        //    - верхний скат плавно опускается от передне-верхнего края к заднему краю (повторяет нижнюю дугу затылочной доли!)
+        //    - нижне-задний живот округлый и чуть более пышный (миндалины + нижняя полулунная долька)
+        const rx = (sx < 0 ? 0.255 : 0.315) * anteriorNotch * vermisDip * folia;
+        const ry = (sy > 0 ? 0.195 : 0.218) * (0.94 + 0.12 * Math.sin(absZ * Math.PI)) * vermisDip * folia;
+        const rz = 0.425 * (0.92 + 0.10 * Math.max(0, -sy * 0.3 + sx * 0.2)) * folia;
+
+        // Наклон верхнего ската под затылком + мягкий охват ствола крыльями полушарий вперёд
+        const tentorialSlope = (-sx * 0.056) * Math.max(0, sy + 0.25);
+        const wingSweepForward = -(absZ * absZ) * 0.088;
+        const lowerFullness = (sy < 0 ? -0.014 * Math.abs(sy) * Math.max(0, sx + 0.3) : 0.0);
+
+        const lx = (sx * rx + wingSweepForward) * inset;
+        const ly = (sy * ry + tentorialSlope + lowerFullness) * inset;
+        const lz = (sz * rz) * inset;
+
+        return {
+          x: CER_CENTER.x + lx,
+          y: CER_CENTER.y + ly,
+          z: CER_CENTER.z + lz
+        };
+      }
+
+      /* ==================== УТИЛИТЫ ШЕЙДЕРОВ И МАТРИЦ ==================== */
+      function compileShader(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          throw new Error('Shader compile error: ' + gl.getShaderInfoLog(sh));
+        }
+        return sh;
+      }
+
+      function createProgram(vsSrc, fsSrc) {
+        const prog = gl.createProgram();
+        gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          throw new Error('Program link error: ' + gl.getProgramInfoLog(prog));
+        }
+        return prog;
+      }
+
+      function mat4Perspective(fovRad, aspect, near, far) {
+        const f = 1 / Math.tan(fovRad * 0.5);
+        const nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, (2 * far * near) * nf, 0
+        ]);
+      }
+
+      function mat4Mul(a, b) {
+        const out = new Float32Array(16);
+        for (let c = 0; c < 4; c++) {
+          for (let r = 0; r < 4; r++) {
+            out[c * 4 + r] =
+              a[0 * 4 + r] * b[c * 4 + 0] +
+              a[1 * 4 + r] * b[c * 4 + 1] +
+              a[2 * 4 + r] * b[c * 4 + 2] +
+              a[3 * 4 + r] * b[c * 4 + 3];
+          }
+        }
+        return out;
+      }
+
+      function mat4RotY(rad) {
+        const c = Math.cos(rad), s = Math.sin(rad);
+        return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]);
+      }
+
+      function mat4RotX(rad) {
+        const c = Math.cos(rad), s = Math.sin(rad);
+        return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]);
+      }
+
+      function mat4Translate(tx, ty, tz) {
+        return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, tx, ty, tz, 1]);
+      }
+
+      /* ==================== GLSL-ШЕЙДЕРЫ ==================== */
+
+      const MEMORY_GLSL = `
+        vec3 sampleMemoryColor(float lv, float frost) {
+          float v = clamp(lv, 0.0, 1.0);
+          vec3 c0 = vec3(0.54, 0.66, 0.80);
+          vec3 c1 = vec3(0.99, 0.95, 0.74);
+          vec3 c2 = vec3(0.96, 0.84, 0.48);
+          vec3 c3 = vec3(0.92, 0.50, 0.25);
+          vec3 c4 = vec3(0.76, 0.46, 0.90);
+          vec3 c5 = vec3(0.98, 0.88, 0.56);
+          vec3 c6 = vec3(0.99, 0.93, 0.68);
+
+          vec3 col = c0;
+          if (v < 0.16) col = mix(c0, c1, v / 0.16);
+          else if (v < 0.38) col = mix(c1, c2, (v - 0.16) / 0.22);
+          else if (v < 0.62) col = mix(c2, c3, (v - 0.38) / 0.24);
+          else if (v < 0.78) col = mix(c3, c4, (v - 0.62) / 0.16);
+          else if (v < 0.92) col = mix(c4, c5, (v - 0.78) / 0.14);
+          else col = mix(c5, c6, (v - 0.92) / 0.08);
+
+          vec3 ice = mix(vec3(0.30, 0.74, 0.99), vec3(0.80, 0.95, 1.00), clamp(v * 0.72, 0.0, 1.0));
+          return mix(col, ice, clamp(frost, 0.0, 1.0));
+        }
+
+        // Бинарный поиск по 17 vec4 (68 строк Кольриджа, знак минус = иней ❄️) — 100% WebGL 1 совместимо без динамической индексации!
+        float fetchPackedLine(float lineIdx) {
+          float fi = clamp(floor(lineIdx + 0.5), 0.0, 67.0);
+          float vi = floor(fi * 0.25);
+          float ci = fi - vi * 4.0;
+          vec4 pv;
+          if (vi < 8.5) {
+            if (vi < 4.5) {
+              if (vi < 2.5) {
+                if (vi < 0.5) pv = uLinePack[0];
+                else if (vi < 1.5) pv = uLinePack[1];
+                else pv = uLinePack[2];
+              } else {
+                if (vi < 3.5) pv = uLinePack[3];
+                else pv = uLinePack[4];
+              }
+            } else {
+              if (vi < 6.5) {
+                if (vi < 5.5) pv = uLinePack[5];
+                else pv = uLinePack[6];
+              } else {
+                if (vi < 7.5) pv = uLinePack[7];
+                else pv = uLinePack[8];
+              }
+            }
+          } else {
+            if (vi < 12.5) {
+              if (vi < 10.5) {
+                if (vi < 9.5) pv = uLinePack[9];
+                else pv = uLinePack[10];
+              } else {
+                if (vi < 11.5) pv = uLinePack[11];
+                else pv = uLinePack[12];
+              }
+            } else {
+              if (vi < 14.5) {
+                if (vi < 13.5) pv = uLinePack[13];
+                else pv = uLinePack[14];
+              } else {
+                if (vi < 15.5) pv = uLinePack[15];
+                else pv = uLinePack[16];
+              }
+            }
+          }
+          if (ci < 0.5) return pv.x;
+          if (ci < 1.5) return pv.y;
+          if (ci < 2.5) return pv.z;
+          return pv.w;
+        }
+
+        vec4 evalBundleState(float lineIdx, float wakeRank) {
+          float lineVal = fetchPackedLine(lineIdx);
+          float sVal = abs(lineVal);
+          float sFr = lineVal < -0.001 ? 1.0 : 0.0;
+
+          if (sVal <= 0.008) return vec4(0.0);
+
+          // Наглядное нарастание плотности пучка строки от 0% к 100%:
+          // сначала пробиваются первые тонкие ростки, затем пучок ощутимо густеет и заполняет оба микро-пучка строки!
+          float density = smoothstep(0.0, 0.04, sVal) * (0.18 + 0.82 * pow(sVal, 0.74));
+          if (wakeRank > density) return vec4(0.0);
+
+          float relAge = 1.0 - (wakeRank / max(0.001, density));
+          float lv = clamp(sVal * (0.76 + relAge * 0.36), 0.14, 1.0);
+          float reach = clamp(0.36 + pow(sVal, 0.72) * 0.72 + relAge * 0.10, 0.0, 1.0);
+          float mastery = clamp((sVal - 0.66) / 0.34, 0.0, 1.0);
+          return vec4(lv, reach, sFr * 0.98, mastery);
+        }
+      `;
+
+      // 1) Шейдер волокон:
+      // kind = 0: 68 построчных пар пучков Кольриджа (все видны бархатным серебром с 0% и подкрашиваются построчно!)
+      // kind = 1: ствол мозга (базовые серебристые нити)
+      // kind = 2: Zettelkasten-связи коры и мозжечка
+      // kind = 4: ЖИВЫЕ АКТИВНЫЕ НЕЙРОНЫ МОЗЖЕЧКА (68 построчных нитей ритма!)
+      const FIBER_VS = `
+        precision highp float;
+        attribute vec3 aPos;
+        attribute vec4 aMeta;  // x: tAlong, y: lineIdx (0..67), z: wakeRank, w: kind (0,1,2,4)
+        attribute vec2 aExtra; // x: phase, y: weight
+
+        uniform mat4 uMVP;
+        uniform mat4 uMV;
+        uniform float uCamDist;
+        uniform float uMiniFactor;
+        uniform vec4 uLinePack[17];
+        uniform vec2 uGlobalHeat; // x: warmSum (0..1), y: iceSum (0..1)
+        uniform float uTime;
+        uniform float uPass;
+        uniform float uHdrScale;
+        uniform float uShowStem;
+
+        varying vec4 vColor;
+
+        ${MEMORY_GLSL}
+
+        void main() {
+          vec4 mvPos = uMV * vec4(aPos, 1.0);
+          gl_Position = uMVP * vec4(aPos, 1.0);
+
+          float tAlong = aMeta.x;
+          float lineIdx = aMeta.y;
+          float wakeRank = aMeta.z;
+          float kind = aMeta.w;
+          float phase = aExtra.x;
+          float weight = aExtra.y;
+
+          float relZ = mvPos.z + uCamDist;
+          float depthFade = clamp(0.52 + relZ * 0.28, 0.26, 1.08);
+          float avgWarm = uGlobalHeat.x;
+
+          // Внутренние серые фоновые нити коры и мозжечка (kind = 3)
+          if (kind > 2.5 && kind < 3.5) {
+            if (uPass > 0.5) { vColor = vec4(0.0); return; }
+            if (uMiniFactor > 0.45 && wakeRank > 0.54) { vColor = vec4(0.0); return; }
+            vec3 baseC = vec3(0.54, 0.66, 0.80);
+            float ends = (0.35 + 0.65 * smoothstep(0.0, 0.20, tAlong)) * (1.0 - smoothstep(0.60, 1.0, tAlong) * 0.56);
+            float a = (0.115 + 0.095 * ends) * depthFade * mix(1.0, 0.82, uMiniFactor);
+            vColor = vec4(baseC, clamp(a, 0.0, 0.24));
+            return;
+          }
+
+          // Ствол мозга (kind = 1) — скрывается полностью, если деталь «Таламус и ствол» отключена!
+          if (kind > 0.5 && kind < 1.5) {
+            if (uPass > 0.5 || uShowStem < 0.5) { vColor = vec4(0.0); return; }
+            if (uMiniFactor > 0.45 && wakeRank > 0.50) { vColor = vec4(0.0); return; }
+            float stemWarm = clamp((avgWarm - 0.45) / 0.55, 0.0, 1.0);
+            vec3 baseC = vec3(0.52, 0.64, 0.78);
+            vec3 warmC = vec3(0.96, 0.84, 0.52);
+            vec3 col = mix(baseC, warmC, stemWarm * 0.48);
+            float ends = smoothstep(0.0, 0.18, tAlong) * (1.0 - smoothstep(0.68, 1.0, tAlong) * 0.65);
+            vColor = vec4(col, (0.055 + 0.065 * ends) * depthFade * mix(1.0, 0.62, uMiniFactor));
+            return;
+          }
+
+          vec4 st = evalBundleState(lineIdx, wakeRank);
+          float lv = st.x;
+          float reach = st.y;
+          float frost = st.z;
+          float mastery = st.w;
+
+          // Zettelkasten-связи (kind = 2)
+          if (kind > 1.5 && kind < 2.5) {
+            if (uPass < 0.5) { vColor = vec4(0.0); return; }
+            float strength = clamp((lv - tAlong) / 0.28, 0.0, 1.0);
+            if (strength <= 0.01) { vColor = vec4(0.0); return; }
+            vec3 col = sampleMemoryColor(mastery > 0.68 ? 0.96 : lv, frost);
+            float shim = 0.88 + 0.12 * sin(uTime * 1.9 + phase);
+            float miniTrim = mix(1.0, 0.38, uMiniFactor);
+            if (uPass < 1.5) vColor = vec4(col, strength * (0.14 + mastery * 0.22) * depthFade * shim * miniTrim * uHdrScale);
+            else vColor = vec4(col, strength * (0.04 + mastery * 0.07) * depthFade * shim * miniTrim);
+            return;
+          }
+
+          // ЖИВЫЕ НЕЙРОНЫ МОЗЖЕЧКА (kind = 4) — ВСЕГДА плотные и объёмные с 0% (даже на 1 см!), а при изучении подкрашиваются золотом/цветом!
+          if (kind > 3.5) {
+            float growMaskC = 1.0 - smoothstep(reach - 0.14, reach + 0.05, tAlong);
+            if (uPass < 0.5) {
+              // На 0% видны ВСЕ 100% тонких серебристо-голубых волокон мозжечка -> богатый 3D-объём даже на 1 см!
+              float litDim = 1.0 - smoothstep(0.04, 0.26, lv) * growMaskC * 0.84;
+              vec3 baseC = vec3(0.50, 0.64, 0.80);
+              float ends = smoothstep(0.0, 0.15, tAlong) * (1.0 - smoothstep(0.68, 1.0, tAlong) * 0.46);
+              float a = (0.082 + 0.095 * ends) * depthFade * litDim * mix(1.0, 1.45, uMiniFactor);
+              vColor = vec4(baseC, clamp(a, 0.0, 0.28));
+              return;
+            }
+            if (lv <= 0.05) { vColor = vec4(0.0); return; }
+            float cerLv = clamp((lv - 0.06) * 1.08, 0.0, 1.0);
+            if (growMaskC <= 0.005) { vColor = vec4(0.0); return; }
+            vec3 col = sampleMemoryColor(mix(cerLv, 0.98, smoothstep(0.66, 0.94, mastery)), frost);
+            float rhythmWave = 0.82 + 0.18 * sin(uTime * 2.6 - tAlong * 6.0 + phase);
+            float profile = mix(0.95, 0.42, pow(tAlong, 1.15)) * smoothstep(0.0, 0.14, tAlong);
+            if (uPass < 1.5) {
+              float a = (0.105 + cerLv * 0.190) * profile * growMaskC * depthFade * rhythmWave * uHdrScale;
+              vColor = vec4(col, clamp(a, 0.0, 0.46));
+            } else {
+              float a = smoothstep(0.12, 0.95, cerLv) * growMaskC * profile * (0.065 + mastery * 0.088) * depthFade * rhythmWave * mix(1.0, 0.40, uMiniFactor);
+              vColor = vec4(col, clamp(a, 0.0, 0.20));
+            }
+            return;
+          }
+
+          // Бесшовные корковые пучки 7 строф Кольриджа (kind = 0)
+          // На 0% ВСЕ ~2240+ волокон и веточек УЖЕ присутствуют в мозге бархатным серебристо-сизым 3D-объёмом (читается даже на 1 см!),
+          // а при движении ползунка строфы её пучок мягко наливается цветом, светом и золотом от таламуса к коре!
+          float growMask = 1.0 - smoothstep(reach - 0.14, reach + 0.04, tAlong);
+          if (uPass < 0.5) {
+            if (uMiniFactor > 0.45 && mod(phase * 100.0, 1.0) > 0.72) {
+              vColor = vec4(0.0);
+              return;
+            }
+            float litDim = 1.0 - smoothstep(0.02, 0.25, lv) * growMask * 0.86;
+            vec3 baseC = vec3(0.50, 0.63, 0.80);
+            float ends = (0.30 + 0.70 * smoothstep(0.0, 0.22, tAlong)) * (1.0 - smoothstep(0.68, 1.0, tAlong) * 0.44);
+            float coreQuiet = smoothstep(0.0, 0.18, tAlong) * 0.74 + 0.26;
+            float a = (0.068 + 0.082 * ends) * coreQuiet * depthFade * litDim * mix(1.0, 1.50, uMiniFactor);
+            vColor = vec4(baseC, clamp(a, 0.0, 0.26));
+            return;
+          }
+          if (lv <= 0.015) { vColor = vec4(0.0); return; }
+          if (growMask <= 0.005) { vColor = vec4(0.0); return; }
+
+          if (uMiniFactor > 0.35 && mod(phase * 100.0, 1.0) > mix(1.0, 0.54, uMiniFactor)) {
+            vColor = vec4(0.0);
+            return;
+          }
+
+          float localLv = mix(
+            clamp(lv * (1.14 - tAlong * 0.56), 0.14, 1.0),
+            0.98,
+            smoothstep(0.64, 0.94, mastery)
+          );
+          vec3 activeCol = sampleMemoryColor(localLv, frost);
+          float greyTip = (1.0 - smoothstep(0.60, 0.92, mastery)) * pow(tAlong, 2.0) * 0.34;
+          activeCol = mix(activeCol, vec3(0.58, 0.70, 0.84), greyTip);
+
+          float breath = 0.90 + 0.10 * sin(uTime * 2.1 - tAlong * 5.2 + phase);
+          float airyProfile = mix(0.96, 0.44, pow(tAlong, 1.18)) * (0.86 + 0.20 * weight);
+          float coreCalm = smoothstep(0.0, 0.26, tAlong) * 0.82 + 0.18;
+          float miniGain = mix(1.0, mix(1.42, 0.78, lv), uMiniFactor);
+
+          if (uPass < 1.5) {
+            float a = (0.095 + lv * 0.155) * airyProfile * coreCalm * growMask * depthFade * breath * miniGain * uHdrScale;
+            vColor = vec4(activeCol, clamp(a, 0.0, 0.45));
+          } else {
+            float bloomRoot = smoothstep(0.08, 0.36, tAlong) * 0.74 + 0.16;
+            float miniBloomCalm = mix(1.0, 0.38, uMiniFactor);
+            float a = smoothstep(0.10, 0.95, lv) * growMask * bloomRoot * airyProfile * (0.058 + mastery * 0.078) * depthFade * breath * miniBloomCalm;
+            vColor = vec4(activeCol, clamp(a, 0.0, 0.18));
+          }
+        }
+      `;
+
+      const FIBER_FS = `
+        precision highp float;
+        varying vec4 vColor;
+        void main() {
+          if (vColor.a < 0.002) discard;
+          gl_FragColor = vColor;
+        }
+      `;
+
+      // 2) Шейдер световых точек (ядро таламуса + микро-искры коры и мозжечка + живые импульсы)
+      const SPARK_VS = `
+        precision highp float;
+        attribute vec3 aPos;
+        attribute vec4 aMeta;
+        attribute vec3 aAux;
+
+        uniform mat4 uMVP;
+        uniform mat4 uMV;
+        uniform float uMiniFactor;
+        uniform vec4 uLinePack[17];
+        uniform vec2 uGlobalHeat;
+        uniform float uTime;
+        uniform float uDPR;
+        uniform float uBloomPass;
+        uniform float uHdrScale;
+
+        varying vec4 vColor;
+        varying float vSoftness;
+
+        ${MEMORY_GLSL}
+
+        void main() {
+          vec4 mvPos = uMV * vec4(aPos, 1.0);
+          gl_Position = uMVP * vec4(aPos, 1.0);
+          float perspScale = clamp(3.6 / max(1.2, -mvPos.z), 0.05, 2.2);
+
+          float baseSize = aMeta.x;
+          float phase = aMeta.y;
+          float kind = aMeta.z;
+
+          if (kind < 0.5) {
+            float sumVal = uGlobalHeat.x + uGlobalHeat.y;
+            float sumIce = uGlobalHeat.y;
+            float pulse = 0.94 + 0.06 * sin(uTime * 2.0);
+            float iceRatio = sumVal > 0.01 ? clamp(sumIce / sumVal, 0.0, 1.0) : 0.0;
+            vec3 activeTint = mix(vec3(0.99, 0.89, 0.58), vec3(0.42, 0.82, 1.00), iceRatio);
+            vec3 col = mix(vec3(0.58, 0.70, 0.84), activeTint, clamp(sumVal * 1.8, 0.0, 1.0));
+            float miniCalm = mix(1.0, 0.50, uMiniFactor);
+            float alpha = (0.06 + clamp(sumVal * 1.4, 0.0, 1.0) * 0.14) * pulse * miniCalm * (uBloomPass > 0.5 ? 0.45 : uHdrScale * 1.35);
+            gl_PointSize = min(56.0, baseSize * (0.66 + clamp(sumVal, 0.0, 1.0) * 0.34) * perspScale * uDPR);
+            vColor = vec4(col, alpha);
+            vSoftness = 3.2;
+            return;
+          }
+
+          vec4 st = evalBundleState(aMeta.w, aAux.x);
+          float lv = st.x;
+          float frost = st.z;
+          float mastery = st.w;
+
+          if (kind < 1.5) {
+            if (mastery < 0.72) {
+              gl_PointSize = 0.0; vColor = vec4(0.0); vSoftness = 2.0; return;
+            }
+            float tw = 0.48 + 0.52 * sin(uTime * 2.5 + phase);
+            vec3 sparkCol = frost > 0.25 ? vec3(0.74, 0.94, 1.00) : vec3(1.0, 0.95, 0.76);
+            gl_PointSize = max(1.2, baseSize * perspScale * uDPR * (uBloomPass > 0.5 ? 1.8 : 1.0));
+            vColor = vec4(sparkCol, (0.34 + 0.42 * tw) * (uBloomPass > 0.5 ? 0.45 : uHdrScale * 1.65));
+            vSoftness = 2.2;
+            return;
+          }
+
+          if (lv < 0.14) {
+            gl_PointSize = 0.0; vColor = vec4(0.0); vSoftness = 2.0; return;
+          }
+          vec3 col = sampleMemoryColor(0.96, frost);
+          float fade = sin(phase * 3.14159);
+          gl_PointSize = max(1.3, baseSize * (0.85 + mastery * 0.4) * perspScale * uDPR * (uBloomPass > 0.5 ? 1.8 : 1.0));
+          vColor = vec4(mix(col, vec3(1.0), 0.28), fade * (0.42 + mastery * 0.28) * (uBloomPass > 0.5 ? 0.75 : uHdrScale * 1.4));
+          vSoftness = 2.5;
+        }
+      `;
+
+      const SPARK_FS = `
+        precision highp float;
+        varying vec4 vColor;
+        varying float vSoftness;
+        void main() {
+          if (vColor.a < 0.002) discard;
+          vec2 d = gl_PointCoord - vec2(0.5);
+          float dist = length(d) * 2.0;
+          if (dist > 1.0) discard;
+          float falloff = pow(1.0 - dist, vSoftness);
+          gl_FragColor = vec4(vColor.rgb, vColor.a * falloff);
+        }
+      `;
+
+      // 3) Шейдер хрустальной стеклянной вуали коры и мозжечка
+      const GLASS_VS = `
+        precision highp float;
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute float aMask;
+
+        uniform mat4 uMVP;
+        uniform mat4 uMV;
+        uniform mat3 uNormalMat;
+
+        varying vec3 vObjPos;
+        varying vec3 vObjNorm;
+        varying vec3 vViewPos;
+        varying float vMask;
+
+        void main() {
+          vec4 mvPos = uMV * vec4(aPos, 1.0);
+          vViewPos = mvPos.xyz;
+          vObjPos = aPos;
+          vObjNorm = normalize(aNorm);
+          vMask = aMask;
+          gl_Position = uMVP * vec4(aPos, 1.0);
+        }
+      `;
+
+      const GLASS_FS = `
+        precision highp float;
+        varying vec3 vObjPos;
+        varying vec3 vObjNorm;
+        varying vec3 vViewPos;
+        varying float vMask;
+
+        uniform mat3 uNormalMat;
+        uniform vec3 uBaseTint;
+        uniform vec3 uRimTint;
+        uniform vec3 uWarmGlow;
+        uniform float uOpacity;
+        uniform float uWarmAmt;
+        uniform float uRimPower;
+        uniform float uMeshKind;
+        uniform float uMiniFactor;
+
+        float gyroid(vec3 p) {
+          return dot(sin(p), cos(p.yzx));
+        }
+
+        // Возвращает: x = чистая высота гребня извилины (0..1), y = тончайшая линия борозды (1 в центре щели -> 0 на гребне!)
+        vec2 evalSulcusInfo(vec3 p) {
+          float hemiSign = p.z >= 0.0 ? 1.0 : -1.0;
+          vec3 warp = vec3(
+            sin(p.y * 5.4 + p.z * 4.8 * hemiSign),
+            cos(p.x * 5.2 - p.z * 5.0),
+            sin(p.x * 4.8 + p.y * 5.6)
+          ) * 0.46;
+          float g1 = abs(gyroid(p * 11.4 + warp));
+
+          float sylvY = -0.16 + (p.x + 0.44) * 0.40;
+          float sylvDist = abs(p.y - sylvY);
+          float sylvZ = smoothstep(0.16, 0.42, abs(p.z));
+          float sylvCut = exp(-pow(sylvDist / 0.055, 2.0)) * exp(-pow((p.x + 0.10) / 0.44, 2.0)) * sylvZ;
+
+          float centX = -0.04 + (p.y - 0.34) * 0.28;
+          float centCut = exp(-pow((p.x - centX) / 0.048, 2.0)) * smoothstep(0.10, 0.42, p.y) * smoothstep(0.10, 0.32, abs(p.z));
+
+          float ridge = smoothstep(0.0, 0.72, g1) * (1.0 - sylvCut * 0.85) * (1.0 - centCut * 0.55);
+          // Ультра-деликатная мягкая борозда без резких белых меловых петель по стеклу!
+          float hairline = exp(-pow(g1 / 0.21, 2.0)) * 0.62;
+          hairline = max(hairline, max(sylvCut * 0.72, centCut * 0.48));
+          return vec2(ridge, hairline);
+        }
+
+        float evalFoliaLine(vec3 p) {
+          // Ультра-деликатные параллельные анатомические фолии без резких белых полос!
+          float coord = (p.y + 0.455) * 34.0 + (p.x - 0.455) * 6.5 + sin(p.z * 6.0) * 0.45;
+          float s = abs(sin(coord));
+          float horiz = exp(-pow(((p.y + 0.472) + (p.x - 0.455) * 0.14) / 0.026, 2.0));
+          return max(exp(-pow(s / 0.22, 2.0)) * 0.50, horiz * 0.62);
+        }
+
+        void main() {
+          vec3 Nobj = normalize(vObjNorm);
+          vec3 Ngeom = normalize(uNormalMat * Nobj);
+          if (!gl_FrontFacing) Ngeom = -Ngeom;
+          vec3 V = normalize(-vViewPos);
+          float ndvGeom = clamp(abs(dot(Ngeom, V)), 0.0, 1.0);
+          float edgeBias = pow(1.0 - ndvGeom, 1.45);
+
+          float fineLine = 0.0;
+          float detailAmt = mix(1.0, 0.15, uMiniFactor);
+
+          if (uMeshKind < 0.5 && vMask > 0.26) {
+            float e = 0.008;
+            vec2 s0 = evalSulcusInfo(vObjPos);
+            float hx = evalSulcusInfo(vObjPos + vec3(e, 0.0, 0.0)).x - s0.x;
+            float hy = evalSulcusInfo(vObjPos + vec3(0.0, e, 0.0)).x - s0.x;
+            float hz = evalSulcusInfo(vObjPos + vec3(0.0, 0.0, e)).x - s0.x;
+            vec3 grad = vec3(hx, hy, hz) / e;
+            vec3 gradT = grad - Nobj * dot(grad, Nobj);
+            float bumpAmt = 0.075 * smoothstep(0.28, 0.92, vMask) * detailAmt;
+            Nobj = normalize(Nobj - gradT * bumpAmt);
+
+            // Минимум белых полос по форме: лишь шёпот рельефа извилин ближе к изгибу края!
+            fineLine = s0.y * smoothstep(0.32, 0.88, vMask) * (0.16 + 0.84 * edgeBias) * detailAmt;
+          } else if (uMeshKind > 0.5 && uMeshKind < 1.5) {
+            fineLine = evalFoliaLine(vObjPos) * (0.20 + 0.80 * edgeBias) * detailAmt;
+          }
+
+          vec3 N = normalize(uNormalMat * Nobj);
+          if (!gl_FrontFacing) N = -N;
+
+          float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+          float fresnel = pow(1.0 - ndv, uRimPower);
+          // Спокойный, благородный дымчато-хрустальный контур БЕЗ выжженных белых бликов!
+          float outerRim = pow(1.0 - ndvGeom, 2.55);
+          float crispEdge = pow(1.0 - ndvGeom, 4.8);
+
+          vec3 L1 = normalize(vec3(-0.52, 0.82, 0.58));
+          vec3 H1 = normalize(L1 + V);
+          // Почти полностью гасим белые блики (только мягкий прохладный стеклянный отсвет!)
+          float spec = pow(max(dot(N, H1), 0.0), 64.0) * 0.045 * (0.25 + 0.75 * edgeBias);
+          float diff = max(dot(N, L1), 0.0) * 0.14 + 0.07;
+
+          float coreDist = length(vObjPos - vec3(0.03, -0.14, 0.0));
+          float innerWarm = exp(-coreDist * 1.65) * uWarmAmt;
+
+          // Чисто гасим ребро плоской внутренней медиальной стенки, чтобы сверху и снизу не было белых «рельсов» по центру!
+          float medialClean = uMeshKind < 0.5 ? smoothstep(0.26, 0.80, vMask) : 1.0;
+
+          // Задняя стенка ультра-тихая (0.11) — никакого двойного белого звона насквозь!
+          float faceMult = gl_FrontFacing ? 1.0 : 0.11;
+          // На 1 см миниатюрный силуэт остаётся уверенно читаемым и элегантным
+          float miniRimGain = mix(1.0, 2.60, uMiniFactor);
+
+          vec3 rimCol = mix(uRimTint, mix(uRimTint, uWarmGlow, 0.22), uWarmAmt);
+          vec3 col = uBaseTint * (diff + 0.12)
+                   + rimCol * (outerRim * 0.70 * miniRimGain + crispEdge * 0.48 * miniRimGain + fresnel * 0.18 + fineLine * 0.24)
+                   + rimCol * (spec * 0.95)
+                   + uWarmGlow * (innerWarm * 0.15);
+          // Жёсткий потолок яркости стекла: НИКОГДА не уходит в слепящий белый — всегда дымчатый сапфировый хрусталь!
+          col = min(col, vec3(0.68, 0.79, 0.92));
+
+          // Сверхпрозрачный центр (0.022) + деликатный непрерывный контур + минимум полос (0.068)!
+          float mistBody = mix(0.022, 0.155, uMiniFactor);
+          float rawA = (mistBody + outerRim * 0.41 * miniRimGain + crispEdge * 0.34 * miniRimGain + fineLine * 0.068 + spec * 0.05)
+                     * uOpacity * medialClean * faceMult;
+          gl_FragColor = vec4(col, clamp(rawA, 0.0, mix(0.50, 0.84, uMiniFactor)));
+        }
+      `;
+
+      // 4) ШЕЙДЕР АНАТОМИЧЕСКОГО ПОЛУПРОЗРАЧНОГО ТАЛАМУСА И СТВОЛА (лёгкие мягкие акварельно-шёлковые мазки-полоски!)
+      // aPart: 0 = Таламус (мягкий сиреневый), 1 = Гипоталамус + зрительный перекрёст (индиго-лаванда),
+      //        2 = Средний мозг / ножки мозга (нежная морская бирюза), 3 = Варолиев мост (светлая мята-нефрит),
+      //        4 = Продолговатый мозг / пирамиды -> спинной мозг (изумруд -> нежно-розовый кончик)
+      const ANATOMY_VS = `
+        precision highp float;
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute vec3 aPartUV; // x: partId (0..4), y: uAlong (0..1), z: vAround (0..1)
+
+        uniform mat4 uMVP;
+        uniform mat4 uMV;
+        uniform mat3 uNormalMat;
+
+        varying vec3 vNorm;
+        varying vec3 vViewPos;
+        varying vec3 vObjPos;
+        varying vec3 vPartUV;
+
+        void main() {
+          vec4 mvPos = uMV * vec4(aPos, 1.0);
+          vViewPos = mvPos.xyz;
+          vObjPos = aPos;
+          vNorm = normalize(uNormalMat * aNorm);
+          vPartUV = aPartUV;
+          gl_Position = uMVP * vec4(aPos, 1.0);
+        }
+      `;
+
+      const ANATOMY_FS = `
+        precision highp float;
+        varying vec3 vNorm;
+        varying vec3 vViewPos;
+        varying vec3 vObjPos;
+        varying vec3 vPartUV;
+
+        uniform float uWarmAmt;
+        uniform float uOpacity;
+
+        void main() {
+          vec3 N = normalize(vNorm);
+          if (!gl_FrontFacing) N = -N;
+          vec3 V = normalize(-vViewPos);
+
+          float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+          float fresnel = pow(1.0 - ndv, 1.85);
+
+          vec3 L1 = normalize(vec3(-0.48, 0.72, 0.68));
+          vec3 L2 = normalize(vec3(0.65, -0.25, 0.62));
+          vec3 H1 = normalize(L1 + V);
+          // Мягкое светлое акварельно-шёлковое освещение (никогда не проваливается в темноту и без резких белых бликов!)
+          float diff = 0.56 + max(dot(N, L1), 0.0) * 0.36 + max(dot(N, L2), 0.0) * 0.14;
+          float spec = pow(max(dot(N, H1), 0.0), 30.0) * 0.12;
+
+          float part = vPartUV.x;
+          float u = vPartUV.y;
+          float v = vPartUV.z;
+
+          vec3 baseCol = vec3(0.74, 0.58, 0.94);
+          vec3 rimCol  = vec3(0.92, 0.84, 1.00);
+          float strokeMain = 0.5;
+          float strokeFine = 0.5;
+
+          if (part < 0.5) {
+            // 0: ТАЛАМУС — мягкий светлый лавандово-сиреневый + нежные веерные продольные мазки-полоски
+            baseCol = vec3(0.76, 0.59, 0.96);
+            rimCol  = vec3(0.95, 0.87, 1.00);
+            strokeMain = 0.5 + 0.5 * sin(v * 24.0 + sin(u * 6.0) * 0.90);
+            strokeFine = 0.5 + 0.5 * sin(v * 52.0 - u * 3.5);
+            // Мягкое тёплое дыхание из центра таламуса по мере изучения стиха
+            float innerBreath = exp(-pow(u - 0.52, 2.0) * 5.0) * uWarmAmt;
+            baseCol = mix(baseCol, vec3(0.96, 0.84, 0.72), innerBreath * 0.34);
+          } else if (part < 1.5) {
+            // 1: ГИПОТАЛАМУС + СОСЦЕВИДНЫЕ ТЕЛА — глубокий мягкий королевский индиго-фиолетовый
+            baseCol = vec3(0.45, 0.39, 0.88);
+            rimCol  = vec3(0.78, 0.72, 1.00);
+            strokeMain = 0.5 + 0.5 * sin(v * 20.0 + u * 4.0);
+            strokeFine = 0.5 + 0.5 * sin(u * 28.0);
+          } else if (part < 2.5) {
+            // 2: СРЕДНИЙ МОЗГ (ножки мозга Crus Cerebri) — светлая морская бирюза + выразительные диагональные мазки!
+            baseCol = vec3(0.40, 0.80, 0.69);
+            rimCol  = vec3(0.74, 0.97, 0.90);
+            strokeMain = 0.5 + 0.5 * sin(v * 34.0 + u * 6.0);
+            strokeFine = 0.5 + 0.5 * sin(v * 68.0 - u * 3.0);
+          } else if (part < 3.5) {
+            // 3: ВАРОЛИЕВ МОСТ (Pons + ножки мозжечка) — нежный светло-мятный нефрит + ГОРИЗОНТАЛЬНЫЕ широкие мазки-полосы!
+            baseCol = vec3(0.68, 0.90, 0.83);
+            rimCol  = vec3(0.91, 0.99, 0.96);
+            strokeMain = 0.5 + 0.5 * sin(u * 36.0 + sin(v * 6.0) * 0.55);
+            strokeFine = 0.5 + 0.5 * sin(u * 72.0 + sin(v * 12.0) * 0.4);
+          } else if (part < 4.5) {
+            // 4: ПРОДОЛГОВАТЫЙ МОЗГ (Medulla) — мягкий изумруд с вертикальными полосами -> нежный жемчужно-розовый спинной мозг!
+            float spinalFade = smoothstep(0.68, 0.98, u);
+            baseCol = mix(vec3(0.28, 0.72, 0.60), vec3(0.88, 0.66, 0.68), spinalFade);
+            rimCol  = mix(vec3(0.64, 0.94, 0.85), vec3(0.98, 0.82, 0.84), spinalFade);
+            strokeMain = 0.5 + 0.5 * sin(v * 30.0);
+            strokeFine = 0.5 + 0.5 * sin(v * 62.0 + u * 4.0);
+          } else if (part < 5.5) {
+            // 5: ПОЛУКРУГЛАЯ ДУГА ЗРИТЕЛЬНОГО ПЕРЕКРЁСТА И ТРАКТОВ (Optic Chiasma + Tracts) — жемчужная сирень-барвинок с продольными шёлковыми мазками!
+            baseCol = vec3(0.70, 0.63, 0.98);
+            rimCol  = vec3(0.96, 0.92, 1.00);
+            strokeMain = 0.5 + 0.5 * sin(v * 20.0 + u * 3.0);
+            strokeFine = 0.5 + 0.5 * sin(v * 44.0);
+          } else {
+            // 6: МОЗОЛИСТОЕ ТЕЛО (Corpus Callosum) — воздушный лунно-жемчужный С-мост над таламусом с нежными поперечными комиссуральными мазками!
+            baseCol = mix(vec3(0.72, 0.76, 0.90), vec3(0.92, 0.84, 0.70), uWarmAmt * 0.32);
+            rimCol  = mix(vec3(0.88, 0.92, 0.98), vec3(0.98, 0.92, 0.80), uWarmAmt * 0.32);
+            // Тонкие шёлковые поперечные волокна, связывающие левое и правое полушария
+            strokeMain = 0.5 + 0.5 * sin(u * 44.0 + sin(v * 6.0) * 0.35);
+            strokeFine = 0.5 + 0.5 * sin(u * 88.0);
+          }
+
+          // Общие мягкие акварельные мазки-полоски (и по цвету, и по лёгкой прозрачности!)
+          float brush = strokeMain * 0.72 + strokeFine * 0.28;
+          float strokeBand = smoothstep(0.18, 0.92, brush);
+          float faceMult = gl_FrontFacing ? 1.0 : 0.24;
+
+          // Нижний край спинного мозга плавно и чисто растворяется в темноте
+          float bottomSoft = (part > 3.5 && part < 4.5) ? (1.0 - smoothstep(0.80, 1.0, u) * 0.85) : 1.0;
+          // Мозолистое тело делаем чуть более воздушным и шёлковым (0.76), чтобы золотые нейроны свободно просвечивали сквозь него!
+          float partOpacity = part > 5.5 ? 0.76 : 1.0;
+
+          vec3 col = baseCol * (diff * (0.88 + strokeBand * 0.26))
+                   + rimCol * (fresnel * 0.62 + strokeBand * 0.18 + spec);
+
+          // Воздушная, лёгкая, хорошо читаемая полупрозрачность: видны и мягкие цвета с мазками, и все нейроны сквозь них!
+          float alpha = (0.21 + strokeBand * 0.15 + fresnel * 0.32 + spec * 0.10) * uOpacity * partOpacity * faceMult * bottomSoft;
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.64));
+        }
+      `;
+
+      // 5) Шейдеры Gaussian Bloom + Плёночный Hue-Preserving Тон-Маппинг
+      const QUAD_VS = `
+        precision highp float;
+        attribute vec2 aPos;
+        varying vec2 vUV;
+        void main() {
+          vUV = aPos * 0.5 + 0.5;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+      const BLUR_FS = `
+        precision highp float;
+        varying vec2 vUV;
+        uniform sampler2D uTex;
+        uniform vec2 uDir;
+
+        void main() {
+          vec4 sum = texture2D(uTex, vUV) * 0.204164;
+          vec2 o1 = uDir * 1.407333;
+          vec2 o2 = uDir * 3.294215;
+          vec2 o3 = uDir * 5.200000;
+          sum += (texture2D(uTex, vUV + o1) + texture2D(uTex, vUV - o1)) * 0.268000;
+          sum += (texture2D(uTex, vUV + o2) + texture2D(uTex, vUV - o2)) * 0.105000;
+          sum += (texture2D(uTex, vUV + o3) + texture2D(uTex, vUV - o3)) * 0.025000;
+          gl_FragColor = sum;
+        }
+      `;
+
+      const TONEMAP_FS = `
+        precision highp float;
+        varying vec2 vUV;
+        uniform sampler2D uSceneTex;
+        uniform sampler2D uBloomTex;
+        uniform float uBloomIntensity;
+
+        void main() {
+          vec3 hdr = texture2D(uSceneTex, vUV).rgb * 2.55;
+          vec3 bloom = texture2D(uBloomTex, vUV).rgb * uBloomIntensity;
+          vec3 total = hdr + bloom * 0.92;
+
+          float lum = max(total.r, max(total.g, total.b));
+          if (lum < 0.002) discard;
+
+          float mappedLum = (lum * 1.48) / (1.0 + lum * 1.38);
+          vec3 col = total * (mappedLum / lum);
+
+          float metalPeak = smoothstep(0.58, 0.94, mappedLum) * 0.095;
+          col = mix(col, vec3(0.98, 0.92, 0.74), metalPeak);
+
+          float alpha = clamp(mappedLum * 1.32, 0.0, 0.96);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `;
+
+      const progFiber = createProgram(FIBER_VS, FIBER_FS);
+      const progSpark = createProgram(SPARK_VS, SPARK_FS);
+      const progGlass = createProgram(GLASS_VS, GLASS_FS);
+      const progAnatomy = createProgram(ANATOMY_VS, ANATOMY_FS);
+      const progBlur = createProgram(QUAD_VS, BLUR_FS);
+      const progTonemap = createProgram(QUAD_VS, TONEMAP_FS);
+
+      /* ==================== ГЕНЕРАЦИЯ ВОЛОКОН (БЕЗ ПОПЕРЕЧНЫХ СТРУН + ЖИВОЙ МОЗЖЕЧОК!) ==================== */
+
+      const linePositions = [];
+      const lineMeta = [];
+      const lineExtra = [];
+      const bundleFibers = [];
+      const tipSparkPos = [];
+      const tipSparkMeta = [];
+      const tipSparkAux = [];
+
+      function pushLineSeg(a, b, tA, tB, stanzaIdx, wakeRank, kind, phase, weight) {
+        linePositions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+        lineMeta.push(tA, stanzaIdx, wakeRank, kind, tB, stanzaIdx, wakeRank, kind);
+        lineExtra.push(phase, weight, phase, weight);
+      }
+
+      const SEGS = 16;
+
+      // 1) ПОСТРОЧНЫЕ КОРКОВЫЕ ПУЧКИ ДЛЯ ВСЕХ 68 СТРОК КОЛЬРИДЖА (к каждой строке привязана своя пара органических пучков в каждом полушарии!)
+      // 68 строк × 2 пучка × 10 волокон = 1360 волокон на полушарие (2720 + ветвления = ~4200 нитей!)
+      // При 100% все 136 пучков идеально смыкаются в плотный бесшовный мозг без пробора; при 1 строке видно именно 1–2 её изящных пучка!
+      const FIBERS_PER_TWIN = 10;
+      let sparkCounter = 0;
+
+      for (const hemi of [-1, 1]) {
+        for (let L = 0; L < TOTAL_POEM_LINES; L++) {
+          const frac = (L + 0.5) / TOTAL_POEM_LINES;
+          // Золотое сечение распределяет медиально-латеральные слои так, чтобы соседние строки не накладывались и плотно заполняли центр!
+          const g1 = (L * 0.6180339887) % 1;
+          const g2 = (L * 0.6180339887 + 0.48) % 1;
+
+          // Пучок А (верхняя/основная дуга коры от лба к затылку) + Пучок Б (второй парный пучок или височно-нижняя дуга!)
+          const uA = 0.008 + frac * 0.480;
+          const latA = Math.pow(g1, 1.58) * 0.94;
+          const isTemporal = (L % 3 === 1);
+          const uB = isTemporal
+            ? (0.962 - frac * 0.425) // височная / орбитальная / нижне-затылочная зона!
+            : ((uA + (L % 2 === 0 ? 0.018 : -0.018) + 1) % 1);
+          const latB = isTemporal
+            ? (Math.pow((L * 0.381966 + 0.23) % 1, 1.48) * 0.90)
+            : (Math.pow(g2, 1.58) * 0.94);
+
+          const twinTargets = [
+            { uC: uA, latC: latA, fSeed: L * 2 },
+            { uC: uB, latC: latB, fSeed: L * 2 + 1 }
+          ];
+
+          for (let sub = 0; sub < 2; sub++) {
+            const tgt = twinTargets[sub];
+            for (let k = 0; k < FIBERS_PER_TWIN; k++) {
+              const u = (tgt.uC + (rand() - 0.5) * 0.028 + 1) % 1;
+              const lat = Math.max(0.0, Math.min(0.96, tgt.latC + (rand() - 0.5) * 0.11));
+              const tip = sampleHemisphereForFiber(u, lat, hemi, 0.95);
+
+              const rawDx = tip.x - THAL.x, rawDy = tip.y - THAL.y, rawDz = tip.z - hemi * 0.05;
+              const rawLen = Math.hypot(rawDx, rawDy, rawDz) || 1;
+              const dirX = rawDx / rawLen, dirY = rawDy / rawLen, dirZ = rawDz / rawLen;
+
+              // Выходят прямо из таламуса; медиальные волокна (lat < 0.24) стартуют ближе к центру — плотнечковый мозг без пробора!
+              const origSpread = 0.028 + rand() * 0.050;
+              const medialWeight = Math.max(0, 1 - lat / 0.24);
+              const origin = {
+                x: THAL.x + dirX * origSpread * 1.15,
+                y: THAL.y + dirY * origSpread * 0.75,
+                z: hemi * (0.018 + (1 - medialWeight) * 0.036 + rand() * 0.030) + dirZ * origSpread * 0.24
+              };
+
+              const vx = tip.x - origin.x, vy = tip.y - origin.y, vz = tip.z - origin.z;
+              const archLift = tip.y > -0.18 ? 0.19 + Math.abs(dirX) * 0.13 : -0.05 + (rand() - 0.5) * 0.04;
+              const fascCurve = Math.sin(tgt.fSeed * 1.7 + hemi * 0.8) * 0.042 + (rand() - 0.5) * 0.038;
+
+              const c1 = {
+                x: origin.x + vx * 0.28 + fascCurve * 0.5 - dirY * 0.08,
+                y: origin.y + vy * 0.24 + archLift,
+                z: origin.z + vz * 0.30 + (rand() - 0.5) * (0.011 + (1 - medialWeight) * 0.014)
+              };
+              const c2 = {
+                x: origin.x + vx * 0.70 - fascCurve * 0.32 + dirY * 0.04,
+                y: origin.y + vy * 0.74 + archLift * 0.40 + (rand() - 0.5) * 0.030,
+                z: origin.z + vz * 0.74 + (rand() - 0.5) * (0.010 + (1 - medialWeight) * 0.013)
+              };
+
+              const pts = [];
+              for (let s = 0; s <= SEGS; s++) {
+                const t = s / SEGS, omt = 1 - t;
+                const omt2 = omt * omt, omt3 = omt2 * omt, t2 = t * t, t3 = t2 * t;
+                pts.push({
+                  x: omt3 * origin.x + 3 * omt2 * t * c1.x + 3 * omt * t2 * c2.x + t3 * tip.x,
+                  y: omt3 * origin.y + 3 * omt2 * t * c1.y + 3 * omt * t2 * c2.y + t3 * tip.y,
+                  z: omt3 * origin.z + 3 * omt2 * t * c1.z + 3 * omt * t2 * c2.z + t3 * tip.z
+                });
+              }
+
+              // Плавный порядок просыпания внутри микро-пучка строки (k/10 + лёгкий джиттер) -> нарастание ощущается даже на 1 строке!
+              const wakeRank = Math.max(0.01, Math.min(0.99, (k + rand() * 0.85) / FIBERS_PER_TWIN));
+              const phase = rand() * Math.PI * 2;
+              const weight = 0.78 + rand() * 0.42;
+
+              for (let s = 0; s < SEGS; s++) {
+                pushLineSeg(pts[s], pts[s + 1], s / SEGS, (s + 1) / SEGS, L, wakeRank, 0, phase, weight);
+              }
+
+              if (rand() < 0.54) {
+                const splitIdx = 10 + Math.floor(rand() * 3);
+                const splitT = splitIdx / SEGS;
+                const pStart = pts[splitIdx];
+                const uFork = (u + (rand() > 0.5 ? 1 : -1) * (0.014 + rand() * 0.024) + 1) % 1;
+                const latFork = Math.max(0.0, Math.min(0.94, lat + (rand() - 0.5) * 0.12));
+                const forkTip = sampleHemisphereForFiber(uFork, latFork, hemi, 0.95);
+                const midFork = {
+                  x: (pStart.x + forkTip.x) * 0.5 + (rand() - 0.5) * 0.025,
+                  y: (pStart.y + forkTip.y) * 0.5 + 0.018,
+                  z: (pStart.z + forkTip.z) * 0.5 + (rand() - 0.5) * 0.018
+                };
+                let prev = pStart;
+                const FSEGS = 6;
+                for (let fk = 1; fk <= FSEGS; fk++) {
+                  const ft = fk / FSEGS, omt = 1 - ft;
+                  const cur = {
+                    x: omt * omt * pStart.x + 2 * omt * ft * midFork.x + ft * ft * forkTip.x,
+                    y: omt * omt * pStart.y + 2 * omt * ft * midFork.y + ft * ft * forkTip.y,
+                    z: omt * omt * pStart.z + 2 * omt * ft * midFork.z + ft * ft * forkTip.z
+                  };
+                  const t0 = splitT + ((fk - 1) / FSEGS) * (1 - splitT);
+                  const t1 = splitT + (fk / FSEGS) * (1 - splitT);
+                  pushLineSeg(prev, cur, t0, t1, L, wakeRank, 0, phase + 0.6, weight * 0.85);
+                  prev = cur;
+                }
+              }
+
+              bundleFibers.push({ sIdx: L, hemi, pts, tip, wakeRank, phase });
+
+              if ((sparkCounter++ % 6) === 0) {
+                tipSparkPos.push(tip.x, tip.y, tip.z);
+                tipSparkMeta.push(3.0 + rand() * 1.4, phase, 1.0, L);
+                tipSparkAux.push(wakeRank, 0.0, 0.0);
+              }
+            }
+          }
+        }
+      }
+
+      // 2) Zettelkasten-связи коры
+      const stride = 2;
+      for (let i = 0; i < bundleFibers.length; i += stride) {
+        const a = bundleFibers[i];
+        let best1 = -1, bestD1 = 99, best2 = -1, bestD2 = 99;
+        for (let j = i + stride; j < bundleFibers.length; j += stride) {
+          const b = bundleFibers[j];
+          if (a.hemi !== b.hemi) continue;
+          const dx = a.tip.x - b.tip.x, dy = a.tip.y - b.tip.y, dz = a.tip.z - b.tip.z;
+          const d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 > 0.0020 && d2 < 0.038) {
+            if (d2 < bestD1) { bestD2 = bestD1; best2 = best1; bestD1 = d2; best1 = j; }
+            else if (d2 < bestD2) { bestD2 = d2; best2 = j; }
+          }
+        }
+        const targets = best2 >= 0 ? [best1, best2] : (best1 >= 0 ? [best1] : []);
+        for (let k = 0; k < targets.length; k++) {
+          const b = bundleFibers[targets[k]];
+          const idxNode = k === 0 ? SEGS - 1 : SEGS - 3;
+          const pA = a.pts[idxNode], pB = b.pts[idxNode];
+          const mid = {
+            x: (pA.x + pB.x) * 0.5,
+            y: (pA.y + pB.y) * 0.5 + 0.018,
+            z: (pA.z + pB.z) * 0.5 + a.hemi * 0.012
+          };
+          const thresh = 0.30 + rand() * 0.40;
+          const maxWake = Math.max(a.wakeRank, b.wakeRank);
+          let prev = pA;
+          for (let s = 1; s <= 4; s++) {
+            const ft = s / 4, omt = 1 - ft;
+            const cur = {
+              x: omt * omt * pA.x + 2 * omt * ft * mid.x + ft * ft * pB.x,
+              y: omt * omt * pA.y + 2 * omt * ft * mid.y + ft * ft * pB.y,
+              z: omt * omt * pA.z + 2 * omt * ft * mid.z + ft * ft * pB.z
+            };
+            pushLineSeg(prev, cur, thresh, thresh, a.sIdx, maxWake, 2, a.phase, 0.5);
+            prev = cur;
+          }
+        }
+      }
+
+      // (3) Отдельные фоновые нити больше не нужны — все ~2240 реальных корковых нейронов + ветвления сами рисуют богатый серебристый 3D-объём на 0% и оживают цветом по строфам!
+
+      // 4) Ствол мозга (76 плавных волокон, проходящих внутри анатомического ствола)
+      for (let i = 0; i < 76; i++) {
+        const u = (i / 75) * 2 - 1;
+        const zOff = u * 0.105;
+        const xOff = (rand() - 0.5) * 0.07;
+        const p0 = { x: 0.02 + xOff * 0.5, y: -0.17, z: zOff * 0.72 };
+        const p1 = { x: 0.04 + xOff - 0.045 * Math.cos(u * 1.4), y: -0.46, z: zOff * 0.94 };
+        const p2 = { x: 0.25 + xOff * 0.35, y: -0.95, z: zOff * 0.44 };
+        const wr = rand();
+        let prev = p0;
+        for (let s = 1; s <= 12; s++) {
+          const t = s / 12, omt = 1 - t;
+          const cur = {
+            x: omt * omt * p0.x + 2 * omt * t * p1.x + t * t * p2.x,
+            y: omt * omt * p0.y + 2 * omt * t * p1.y + t * t * p2.y,
+            z: omt * omt * p0.z + 2 * omt * t * p1.z + t * t * p2.z
+          };
+          pushLineSeg(prev, cur, (s - 1) / 12, s / 12, 0, wr, 1, i * 0.2, 0.5);
+          prev = cur;
+        }
+      }
+
+      // 5) ЖИВОЙ АКТИВНЫЙ МОЗЖЕЧОК («Древо Жизни» — kind = 4 + микро-искры + бегущие импульсы!)
+      // Все кончики и ветвления строятся через единую анатомическую функцию sampleCerebellumPoint(..., inset <= 0.89),
+      // поэтому НИ ОДНА нейронная полоска гарантированно не вылезет за стеклянную оболочку мозжечка ни с какого ракурса!
+      const cerFibers = [];
+      for (const hemi of [-1, 1]) {
+        // Вход через среднюю ножку мозжечка в центр белого вещества полушария (строго внутри объёма!)
+        const peduncle = { x: 0.21, y: -0.455, z: hemi * 0.115 };
+        const cerHub = { x: 0.34, y: -0.455, z: hemi * 0.155 };
+
+        // 68 строк × 4 волокна на полушарие = 544 волокна мозжечка -> каждая строка зажигает и свою веточку ритма в мозжечке!
+        for (let L = 0; L < TOTAL_POEM_LINES; L++) {
+          const uCer = (L + 0.5) / TOTAL_POEM_LINES;
+          const thBase = 0.20 + uCer * (Math.PI - 0.40);
+          const phCluster = (((L * 0.6180339887) % 1) * 0.82 + 0.08) * Math.PI;
+
+          for (let k = 0; k < 4; k++) {
+            const th = Math.max(0.18, Math.min(Math.PI - 0.18, thBase + (rand() - 0.5) * 0.10));
+            const phSpan = Math.max(0.06 * Math.PI, Math.min(0.94 * Math.PI, phCluster + (rand() - 0.5) * 0.28));
+            const ph = hemi > 0 ? (phSpan - 0.22) : -(phSpan - 0.22);
+
+            // Гарантированный отступ внутрь (inset = 0.885) — строго внутри хрустальной оболочки!
+            const tip = sampleCerebellumPoint(ph, th, 0.885);
+            const midInner = sampleCerebellumPoint(ph, th, 0.62);
+
+            const c1 = {
+              x: peduncle.x + (cerHub.x - peduncle.x) * 0.72 + (midInner.x - cerHub.x) * 0.22,
+              y: peduncle.y + (cerHub.y - peduncle.y) * 0.72 + (midInner.y - cerHub.y) * 0.25,
+              z: peduncle.z + (cerHub.z - peduncle.z) * 0.72 + (midInner.z - cerHub.z) * 0.22
+            };
+            const c2 = {
+              x: cerHub.x * 0.28 + midInner.x * 0.72,
+              y: cerHub.y * 0.28 + midInner.y * 0.72,
+              z: cerHub.z * 0.28 + midInner.z * 0.72
+            };
+
+            const wr = Math.max(0.02, Math.min(0.98, (k + rand() * 0.85) / 4));
+            const phNoise = rand() * Math.PI * 2;
+
+            const pts = [];
+            for (let s = 0; s <= 10; s++) {
+              const t = s / 10, omt = 1 - t;
+              const omt2 = omt * omt, omt3 = omt2 * omt, t2 = t * t, t3 = t2 * t;
+              pts.push({
+                x: omt3 * peduncle.x + 3 * omt2 * t * c1.x + 3 * omt * t2 * c2.x + t3 * tip.x,
+                y: omt3 * peduncle.y + 3 * omt2 * t * c1.y + 3 * omt * t2 * c2.y + t3 * tip.y,
+                z: omt3 * peduncle.z + 3 * omt2 * t * c1.z + 3 * omt * t2 * c2.z + t3 * tip.z
+              });
+            }
+            for (let s = 0; s < 10; s++) {
+              pushLineSeg(pts[s], pts[s + 1], s / 10, (s + 1) / 10, L, wr, 4, phNoise, 0.85);
+            }
+
+            // Деликатные веточки-фолии «Древа Жизни» — кончик ТОЖЕ через sampleCerebellumPoint(..., 0.875), строго внутри!
+            if (rand() < 0.44) {
+              const pS = pts[6];
+              const th2 = Math.max(0.18, Math.min(Math.PI - 0.18, th + (rand() > 0.5 ? 1 : -1) * (0.10 + rand() * 0.14)));
+              const ph2 = ph + (rand() - 0.5) * 0.16;
+              const fTip = sampleCerebellumPoint(ph2, th2, 0.875);
+              pushLineSeg(pS, fTip, 0.6, 1.0, L, wr, 4, phNoise + 0.8, 0.72);
+            }
+
+            cerFibers.push({ sIdx: L, hemi, pts, tip, wakeRank: wr, phase: phNoise });
+
+            if (k === 0) {
+              tipSparkPos.push(tip.x, tip.y, tip.z);
+              tipSparkMeta.push(2.8 + rand() * 1.3, phNoise, 1.0, L);
+              tipSparkAux.push(wr, 0.0, 0.0);
+            }
+          }
+        }
+      }
+
+      // Zettelkasten-связи внутри мозжечка (горизонтальные параллельные волокна коры мозжечка!)
+      for (let i = 0; i < cerFibers.length; i += 2) {
+        const a = cerFibers[i];
+        let best = -1, bestD = 99;
+        for (let j = i + 2; j < cerFibers.length; j += 2) {
+          const b = cerFibers[j];
+          if (a.hemi !== b.hemi) continue;
+          const d2 = Math.pow(a.tip.x - b.tip.x, 2) + Math.pow(a.tip.y - b.tip.y, 2) + Math.pow(a.tip.z - b.tip.z, 2);
+          if (d2 > 0.0012 && d2 < 0.018 && d2 < bestD) { bestD = d2; best = j; }
+        }
+        if (best >= 0) {
+          const b = cerFibers[best];
+          const thresh = 0.28 + rand() * 0.38;
+          pushLineSeg(a.tip, b.tip, thresh, thresh, a.sIdx, Math.max(a.wakeRank, b.wakeRank), 2, a.phase, 0.5);
+        }
+      }
+
+      const lineVertCount = linePositions.length / 3;
+      const bufLinePos = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufLinePos);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(linePositions), gl.STATIC_DRAW);
+
+      const bufLineMeta = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufLineMeta);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lineMeta), gl.STATIC_DRAW);
+
+      const bufLineExtra = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufLineExtra);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lineExtra), gl.STATIC_DRAW);
+
+      const coreSparkPos = [THAL.x, THAL.y, 0.0, THAL.x, THAL.y, 0.0];
+      const coreSparkMeta = [38.0, 0.0, 0.0, 0.5, 18.0, 1.5, 0.0, 0.5];
+      const coreSparkAux = [0, 0, 0, 0, 0, 0];
+
+      // Живые бегущие импульсы — бегают И по коре (60), И по мозжечку (24)!
+      const PULSE_COUNT = 84;
+      const pulses = [];
+      for (let i = 0; i < PULSE_COUNT; i++) {
+        const isCer = i >= 60;
+        pulses.push({
+          isCer,
+          fiberIdx: Math.floor(rand() * (isCer ? cerFibers.length : bundleFibers.length)),
+          t: rand(),
+          speed: (isCer ? 0.34 : 0.24) + rand() * 0.34
+        });
+      }
+
+      const staticSparkPos = new Float32Array(coreSparkPos.concat(tipSparkPos));
+      const staticSparkMeta = new Float32Array(coreSparkMeta.concat(tipSparkMeta));
+      const staticSparkAux = new Float32Array(coreSparkAux.concat(tipSparkAux));
+      const staticSparkCount = staticSparkPos.length / 3;
+
+      const bufStaticSparkPos = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufStaticSparkPos);
+      gl.bufferData(gl.ARRAY_BUFFER, staticSparkPos, gl.STATIC_DRAW);
+
+      const bufStaticSparkMeta = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufStaticSparkMeta);
+      gl.bufferData(gl.ARRAY_BUFFER, staticSparkMeta, gl.STATIC_DRAW);
+
+      const bufStaticSparkAux = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufStaticSparkAux);
+      gl.bufferData(gl.ARRAY_BUFFER, staticSparkAux, gl.STATIC_DRAW);
+
+      const dynPulsePos = new Float32Array(PULSE_COUNT * 3);
+      const dynPulseMeta = new Float32Array(PULSE_COUNT * 4);
+      const dynPulseAux = new Float32Array(PULSE_COUNT * 3);
+      const bufPulsePos = gl.createBuffer();
+      const bufPulseMeta = gl.createBuffer();
+      const bufPulseAux = gl.createBuffer();
+
+      /* ==================== 3D-МЕШИ: ХРУСТАЛЬНАЯ ВУАЛЬ + АНАТОМИЧЕСКИЙ ТАЛАМУС И СТВОЛ ==================== */
+      function buildGlassMesh(posArr, normArr, maskArr, idxArr) {
+        const vb = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(posArr), gl.STATIC_DRAW);
+        const nb = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normArr), gl.STATIC_DRAW);
+        const mb = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, mb);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(maskArr), gl.STATIC_DRAW);
+        const ib = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idxArr), gl.STATIC_DRAW);
+        return { vb, nb, mb, ib, count: idxArr.length };
+      }
+
+      function createCortexGlassMesh() {
+        const pos = [], norm = [], mask = [], idx = [];
+        let baseVert = 0;
+        // Повышенное разрешение 136x56 для идеально гладкой 3D-скульптуры тонких извилин и силуэта!
+        const U_SEG = 136, V_SEG = 56;
+        for (const hemi of [-1, 1]) {
+          for (let iv = 0; iv <= V_SEG; iv++) {
+            const v = (iv / V_SEG) * 0.996;
+            for (let iu = 0; iu <= U_SEG; iu++) {
+              const u = iu / U_SEG;
+              const p = sampleClosedGlassHemisphere(u, v, hemi);
+              const du = 0.0028, dv = 0.0048;
+              const pu1 = sampleClosedGlassHemisphere((u + du) % 1, v, hemi);
+              const pu0 = sampleClosedGlassHemisphere((u - du + 1) % 1, v, hemi);
+              const pv1 = sampleClosedGlassHemisphere(u, Math.min(0.996, v + dv), hemi);
+              const pv0 = sampleClosedGlassHemisphere(u, Math.max(0.002, v - dv), hemi);
+              const tx = pu1.x - pu0.x, ty = pu1.y - pu0.y, tz = pu1.z - pu0.z;
+              const bx = pv1.x - pv0.x, by = pv1.y - pv0.y, bz = pv1.z - pv0.z;
+              let nx = ty * bz - tz * by, ny = tz * bx - tx * bz, nz = tx * by - ty * bx;
+              const cx = p.x - DOME_CENTER.x, cy = p.y - DOME_CENTER.y, cz = p.z - hemi * 0.24;
+              if (nx * cx + ny * cy + nz * cz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+              const nl = Math.hypot(nx, ny, nz) || 1;
+              pos.push(p.x, p.y, p.z);
+              norm.push(nx / nl, ny / nl, nz / nl);
+              mask.push(p.corticalMask);
+            }
+          }
+          const row = U_SEG + 1;
+          for (let iv = 0; iv < V_SEG; iv++) {
+            for (let iu = 0; iu < U_SEG; iu++) {
+              const a = baseVert + iv * row + iu, b = a + 1, c = a + row, d = c + 1;
+              if (hemi > 0) idx.push(a, c, b, b, c, d);
+              else idx.push(a, b, c, b, d, c);
+            }
+          }
+          baseVert += (V_SEG + 1) * row;
+        }
+        return buildGlassMesh(pos, norm, mask, idx);
+      }
+
+      function createCerebellumGlassMesh() {
+        const pos = [], norm = [], mask = [], idx = [];
+        // Повышенное разрешение 60x38 для идеально гладкой анатомической бабочки-мозжечка с выемкой червя и фолиями!
+        const CU = 60, CV = 38;
+        for (let iv = 0; iv <= CV; iv++) {
+          const th = 0.02 + (iv / CV) * (Math.PI - 0.04);
+          for (let iu = 0; iu <= CU; iu++) {
+            const ph = (iu / CU) * Math.PI * 2;
+            const p = sampleCerebellumPoint(ph, th, 1.0);
+            const pU1 = sampleCerebellumPoint(ph + 0.015, th, 1.0), pU0 = sampleCerebellumPoint(ph - 0.015, th, 1.0);
+            const pV1 = sampleCerebellumPoint(ph, Math.min(Math.PI - 0.01, th + 0.015), 1.0);
+            const pV0 = sampleCerebellumPoint(ph, Math.max(0.01, th - 0.015), 1.0);
+            const tx = pU1.x - pU0.x, ty = pU1.y - pU0.y, tz = pU1.z - pU0.z;
+            const bx = pV1.x - pV0.x, by = pV1.y - pV0.y, bz = pV1.z - pV0.z;
+            let nx = ty * bz - tz * by, ny = tz * bx - tx * bz, nz = tx * by - ty * bx;
+            if (nx * (p.x - CER_CENTER.x) + ny * (p.y - CER_CENTER.y) + nz * (p.z - CER_CENTER.z) < 0) {
+              nx = -nx; ny = -ny; nz = -nz;
+            }
+            const nl = Math.hypot(nx, ny, nz) || 1;
+            pos.push(p.x, p.y, p.z);
+            norm.push(nx / nl, ny / nl, nz / nl);
+            mask.push(1.0);
+          }
+        }
+        const row = CU + 1;
+        for (let iv = 0; iv < CV; iv++) {
+          for (let iu = 0; iu < CU; iu++) {
+            const a = iv * row + iu, b = a + 1, c = a + row, d = c + 1;
+            idx.push(a, c, b, b, c, d);
+          }
+        }
+        return buildGlassMesh(pos, norm, mask, idx);
+      }
+
+      // СТРУКТУРНО ТОЧНАЯ 3D-ДЕТАЛЬ «ДИЭНЦЕФАЛОН + СТВОЛ МОЗГА» (1-в-1 по анатомической схеме Figure 12.15a!)
+      // Содержит 5 мягких полупрозрачных частей:
+      // 0: Парный Таламус (сиреневые яйцевидные доли V-образно сверху)
+      // 1: Гипоталамус + сосцевидные тела + дуга зрительного перекрёста (мягкий сиренево-индиго)
+      // 2: Средний мозг / ножки мозга crus cerebri (две сходящиеся бирюзовые колонны)
+      // 3: Варолиев мост Pons + средние ножки мозжечка (пухлый светло-мятный мост с горизонтальными мазками)
+      // 4: Продолговатый мозг Medulla с парными пирамидами -> мягкий переход в спинной мозг (изумруд -> розоватый край)
+      function createDiencephalonBrainstemMesh() {
+        const pos = [], norm = [], partUV = [], idx = [];
+        let baseVert = 0;
+
+        function pushSurface(U, V, partId, evalFn, centerRef) {
+          for (let iv = 0; iv <= V; iv++) {
+            const vv = iv / V;
+            for (let iu = 0; iu <= U; iu++) {
+              const uu = iu / U;
+              const p = evalFn(uu, vv);
+              const du = 0.008, dv = 0.008;
+              const pu1 = evalFn(Math.min(1, uu + du), vv);
+              const pu0 = evalFn(Math.max(0, uu - du), vv);
+              const pv1 = evalFn(uu, Math.min(1, vv + dv));
+              const pv0 = evalFn(uu, Math.max(0, vv - dv));
+              const tx = pu1.x - pu0.x, ty = pu1.y - pu0.y, tz = pu1.z - pu0.z;
+              const bx = pv1.x - pv0.x, by = pv1.y - pv0.y, bz = pv1.z - pv0.z;
+              let nx = ty * bz - tz * by, ny = tz * bx - tx * bz, nz = tx * by - ty * bx;
+              const cx = p.x - centerRef.x, cy = p.y - centerRef.y, cz = p.z - centerRef.z;
+              if (nx * cx + ny * cy + nz * cz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+              const nl = Math.hypot(nx, ny, nz) || 1;
+              pos.push(p.x, p.y, p.z);
+              norm.push(nx / nl, ny / nl, nz / nl);
+              partUV.push(partId, uu, vv);
+            }
+          }
+          const row = U + 1;
+          // Автопроверка обхода (гарантированно CCW наружу для каждого фрагмента!)
+          const midA = baseVert + Math.floor(V * 0.5) * row + Math.floor(U * 0.5);
+          const midB = midA + 1, midC = midA + row;
+          const abx = pos[midB * 3] - pos[midA * 3], aby = pos[midB * 3 + 1] - pos[midA * 3 + 1], abz = pos[midB * 3 + 2] - pos[midA * 3 + 2];
+          const acx = pos[midC * 3] - pos[midA * 3], acy = pos[midC * 3 + 1] - pos[midA * 3 + 1], acz = pos[midC * 3 + 2] - pos[midA * 3 + 2];
+          const fnx = aby * acz - abz * acy, fny = abz * acx - abx * acz, fnz = abx * acy - aby * acx;
+          const useABC = (fnx * norm[midA * 3] + fny * norm[midA * 3 + 1] + fnz * norm[midA * 3 + 2]) >= 0;
+
+          for (let iv = 0; iv < V; iv++) {
+            for (let iu = 0; iu < U; iu++) {
+              const a = baseVert + iv * row + iu, b = a + 1, c = a + row, d = c + 1;
+              if (useABC) idx.push(a, b, c, b, d, c);
+              else idx.push(a, c, b, b, c, d);
+            }
+          }
+          baseVert += (V + 1) * row;
+        }
+
+        // Хелпер для гладких 3D-лент и дуг с честным ортонормальным базисом Френе (parallel transport) — без сплющиваний на поворотах!
+        function pushRibbonTube(spine, V, partId) {
+          const U = spine.length - 1;
+          const frames = [];
+          let prevN = null;
+          for (let i = 0; i <= U; i++) {
+            const pPrev = spine[Math.max(0, i - 1)];
+            const pNext = spine[Math.min(U, i + 1)];
+            let tx = pNext.x - pPrev.x, ty = pNext.y - pPrev.y, tz = pNext.z - pPrev.z;
+            const tl = Math.hypot(tx, ty, tz) || 1;
+            tx /= tl; ty /= tl; tz /= tl;
+
+            let nx, ny, nz;
+            if (!prevN) {
+              // Первоначальный вектор «вверх» (около +Y)
+              let ux = 0, uy = 1, uz = 0;
+              if (Math.abs(ty) > 0.92) { ux = 1; uy = 0; uz = 0; }
+              // B = T x U, N = B x T
+              let bx = ty * uz - tz * uy, by = tz * ux - tx * uz, bz = tx * uy - ty * ux;
+              const bl = Math.hypot(bx, by, bz) || 1;
+              bx /= bl; by /= bl; bz /= bl;
+              nx = by * tz - bz * ty; ny = bz * tx - bx * tz; nz = bx * ty - by * tx;
+            } else {
+              // Проецируем prevN ортогонально к новому касательному вектору T (parallel transport — без перекручивания!)
+              const d = prevN.x * tx + prevN.y * ty + prevN.z * tz;
+              nx = prevN.x - d * tx; ny = prevN.y - d * ty; nz = prevN.z - d * tz;
+            }
+            const nl = Math.hypot(nx, ny, nz) || 1;
+            nx /= nl; ny /= nl; nz /= nl;
+            const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx;
+            prevN = { x: nx, y: ny, z: nz };
+            frames.push({ tx, ty, tz, nx, ny, nz, bx, by, bz });
+          }
+
+          for (let iv = 0; iv <= V; iv++) {
+            const vv = iv / V;
+            const ang = vv * Math.PI * 2;
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            for (let iu = 0; iu <= U; iu++) {
+              const s = spine[iu];
+              const f = frames[iu];
+              const rn = s.rn !== undefined ? s.rn : s.r;
+              const rb = s.rb !== undefined ? s.rb : s.r;
+              const ox = f.nx * ca * rn + f.bx * sa * rb;
+              const oy = f.ny * ca * rn + f.by * sa * rb;
+              const oz = f.nz * ca * rn + f.bz * sa * rb;
+              // Честная внешняя нормаль эллиптического сечения
+              let nnx = f.nx * (ca / Math.max(0.001, rn)) + f.bx * (sa / Math.max(0.001, rb));
+              let nny = f.ny * (ca / Math.max(0.001, rn)) + f.by * (sa / Math.max(0.001, rb));
+              let nnz = f.nz * (ca / Math.max(0.001, rn)) + f.bz * (sa / Math.max(0.001, rb));
+              const nnl = Math.hypot(nnx, nny, nnz) || 1;
+              pos.push(s.x + ox, s.y + oy, s.z + oz);
+              norm.push(nnx / nnl, nny / nnl, nnz / nnl);
+              partUV.push(partId, iu / U, vv);
+            }
+          }
+
+          const row = U + 1;
+          const midA = baseVert + Math.floor(V * 0.5) * row + Math.floor(U * 0.5);
+          const midB = midA + 1, midC = midA + row;
+          const abx = pos[midB * 3] - pos[midA * 3], aby = pos[midB * 3 + 1] - pos[midA * 3 + 1], abz = pos[midB * 3 + 2] - pos[midA * 3 + 2];
+          const acx = pos[midC * 3] - pos[midA * 3], acy = pos[midC * 3 + 1] - pos[midA * 3 + 1], acz = pos[midC * 3 + 2] - pos[midA * 3 + 2];
+          const fnx = aby * acz - abz * acy, fny = abz * acx - abx * acz, fnz = abx * acy - aby * acx;
+          const useABC = (fnx * norm[midA * 3] + fny * norm[midA * 3 + 1] + fnz * norm[midA * 3 + 2]) >= 0;
+
+          for (let iv = 0; iv < V; iv++) {
+            for (let iu = 0; iu < U; iu++) {
+              const a = baseVert + iv * row + iu, b = a + 1, c = a + row, d = c + 1;
+              if (useABC) idx.push(a, b, c, b, d, c);
+              else idx.push(a, c, b, b, c, d);
+            }
+          }
+          baseVert += (V + 1) * row;
+        }
+
+        // ---- 0. ПАРНЫЙ ТАЛАМУС (пышные, широкие, близко посаженные лавандово-сиреневые доли — точь-в-точь по Figure 12.15a!) ----
+        // Шире и округлее по бокам и сзади (подушка Pulvinar), мягко сужаются к переднему полюсу, сидят близко друг к другу!
+        for (const hemi of [-1, 1]) {
+          const cx = 0.042, cy = -0.095, cz = hemi * 0.118;
+          const tiltZ = hemi * 0.21; // деликатный анатомический наклон (близко к центру, без «заячьих ушей»!)
+          const tiltX = 0.20;        // плавный завал подушки Pulvinar назад-вниз в профиль как на врезке!
+          const czC = Math.cos(tiltZ), czS = Math.sin(tiltZ);
+          const cxC = Math.cos(tiltX), cxS = Math.sin(tiltX);
+
+          pushSurface(32, 24, 0.0, (u, v) => {
+            const th = 0.02 + u * (Math.PI - 0.04);
+            const ph = v * Math.PI * 2;
+            const st = Math.sin(th), ct = Math.cos(th);
+            const ca = Math.cos(ph), sa = Math.sin(ph); // ca<0: перед (-X), ca>0: зад/подушка (+X)
+
+            const isOuter = hemi * sa; // >0 наружный край, <0 внутренний край к центру
+            // Наружный бок пышный и округлый; внутренний край чуть уплощён, чтобы доли стояли близко друг к другу!
+            const lateralSculpt = 1.0 + 0.22 * Math.max(0, isOuter) - 0.17 * Math.max(0, -isOuter);
+            // Передний полюс чуть стройнее и собраннее, задняя подушка (Pulvinar) — округлее и пышнее!
+            const apSculpt = 1.0 - 0.17 * Math.max(0, -ca) + 0.16 * Math.max(0, ca);
+            // Плавная грушевидно-округлая форма (пышная середина и верх, мягко сужается вниз к среднему мозгу)
+            const vertSculpt = 0.90 + 0.15 * ct - 0.06 * ct * ct;
+            // Задняя подушка Pulvinar мягко загибается чуть внутрь и вниз сзади!
+            const pulvinarInward = Math.max(0, ca) * st * (-hemi * 0.024);
+            const pulvinarDrop = Math.max(0, ca) * st * (-0.022);
+
+            const lx = st * ca * 0.208 * apSculpt * vertSculpt;
+            const ly = ct * 0.188 + pulvinarDrop;
+            const lz = st * sa * 0.146 * lateralSculpt * (0.94 + 0.08 * ct) + pulvinarInward;
+
+            const x1 = lx * cxC - ly * cxS;
+            const y1 = lx * cxS + ly * cxC;
+            const y2 = y1 * czC - lz * czS;
+            const z2 = y1 * czS + lz * czC;
+            return { x: cx + x1, y: cy + y2, z: cz + z2 };
+          }, { x: cx, y: cy, z: cz });
+        }
+
+        // Межталамическое сращение (Adhesio interthalamica) — настоящая анатомическая перемычка внутри между долями таламуса
+        pushSurface(12, 12, 0.0, (u, v) => {
+          const z = (u - 0.5) * 0.14;
+          const pinch = 1.0 - 0.24 * Math.cos((u - 0.5) * Math.PI);
+          const a = v * Math.PI * 2;
+          return { x: 0.035 + Math.cos(a) * 0.044 * pinch, y: -0.105 + Math.sin(a) * 0.038 * pinch, z };
+        }, { x: 0.035, y: -0.105, z: 0 });
+
+        // ---- 1. ГИПОТАЛАМУС + ПАРНЫЕ СОСЦЕВИДНЫЕ ТЕЛА (уютно вложены внутрь фиолетовой дуги в V-ложбинке!) ----
+        pushSurface(18, 16, 1.0, (u, v) => {
+          const th = 0.03 + u * (Math.PI - 0.06);
+          const ph = v * Math.PI * 2;
+          const st = Math.sin(th), ct = Math.cos(th);
+          // Каплевидный мягкий клин: шире сверху под дугой хиазмы, сужается книзу между ножками среднего мозга!
+          const wedge = 0.72 + 0.34 * (0.5 + 0.5 * ct);
+          return {
+            x: -0.046 + st * Math.cos(ph) * 0.062 * wedge,
+            y: -0.226 + ct * 0.064,
+            z: st * Math.sin(ph) * 0.052 * wedge
+          };
+        }, { x: -0.046, y: -0.226, z: 0 });
+
+        // Два аккуратных парных сосцевидных тела (Mammillary bodies) в самом низу V-выемки
+        for (const hemi of [-1, 1]) {
+          const mx = -0.064, my = -0.270, mz = hemi * 0.022;
+          pushSurface(10, 10, 1.0, (u, v) => {
+            const th = 0.04 + u * (Math.PI - 0.08);
+            const ph = v * Math.PI * 2;
+            const st = Math.sin(th), ct = Math.cos(th);
+            return { x: mx + st * Math.cos(ph) * 0.021, y: my + ct * 0.021, z: mz + st * Math.sin(ph) * 0.020 };
+          }, { x: mx, y: my, z: mz });
+        }
+
+        // ---- 5. УТОНЧЁННАЯ ПОЛУКРУГЛАЯ ДУГА ЗРИТЕЛЬНЫХ ТРАКТОВ И ПЕРЕКРЁСТА (Optic Tracts -> Optic Chiasma) ----
+        // Изящные тонкие ножки входят сзади в нижне-боковую часть каждого таламуса (латеральное коленчатое тело),
+        // плотно и грациозно огибают ножки среднего мозга и замыкаются спереди в тонкую сиреневую дугу хиазмы!
+        {
+          const spine = [];
+          const N = 44;
+          for (let i = 0; i <= N; i++) {
+            const t = i / N; // 0 = левое коленчатое тело -> 0.5 = передний перекрёст хиазмы -> 1 = правое коленчатое тело
+            const a = (t - 0.5) * Math.PI * 1.46; // огибает средний мозг и мягко уходит в основание таламусов
+            const frontness = Math.cos(a);
+            const sideAmt = Math.abs(Math.sin(a));
+            const centerPeak = Math.exp(-Math.pow((t - 0.5) / 0.14, 2));
+            const rootTaper = 1.0 - Math.pow(Math.abs(t - 0.5) * 2.0, 2.8) * 0.25;
+            spine.push({
+              x: -0.012 - frontness * 0.124,
+              y: -0.205 - sideAmt * 0.052 + Math.max(0, frontness) * 0.012 + Math.max(0, -frontness) * 0.026,
+              z: Math.sin(a) * 0.174,
+              // Утончённая плоская шёлковая лента (на ~45% изящнее прежней трубки!)
+              rn: (0.0145 + centerPeak * 0.0042) * rootTaper,
+              rb: (0.0105 + centerPeak * 0.0028) * rootTaper
+            });
+          }
+          pushRibbonTube(spine, 14, 5.0);
+
+          // Две тонкие короткие веточки зрительных нервов (Optic nerves II) от верхней кромки хиазмы
+          for (const hemi of [-1, 1]) {
+            const nSpine = [];
+            for (let i = 0; i <= 10; i++) {
+              const u = i / 10;
+              nSpine.push({
+                x: -0.130 - u * 0.032,
+                y: -0.190 + u * 0.036,
+                z: hemi * (0.020 + u * 0.020),
+                rn: 0.0125 * (1 - u * 0.34),
+                rb: 0.0110 * (1 - u * 0.34)
+              });
+            }
+            pushRibbonTube(nSpine, 10, 5.0);
+          }
+        }
+
+        // ---- 2. СРЕДНИЙ МОЗГ (две сходящиеся диагональные ножки Crus Cerebri прямо под таламусами и внутри дуги!) ----
+        for (const hemi of [-1, 1]) {
+          pushSurface(18, 16, 2.0, (u, v) => {
+            const cx = -0.008 + u * 0.022;
+            const cy = -0.192 - u * 0.155;
+            const cz = hemi * (0.118 - u * 0.048); // плотно охвачены сверху фиолетовой дугой и сходятся в мост!
+            const a = v * Math.PI * 2;
+            const rx = 0.078 - u * 0.008;
+            const rz = 0.070 - u * 0.008;
+            return { x: cx + Math.cos(a) * rx, y: cy, z: cz + Math.sin(a) * rz };
+          }, { x: 0.0, y: -0.27, z: hemi * 0.092 });
+        }
+
+        // ---- 3. ВАРОЛИЕВ МОСТ (Pons — пышный светло-мятный мост с бороздой по центру + средние ножки к мозжечку!) ----
+        pushSurface(28, 28, 3.0, (u, v) => {
+          const th = 0.04 + u * (Math.PI - 0.08);
+          const ph = v * Math.PI * 2;
+          const st = Math.sin(th), ct = Math.cos(th);
+          const ca = Math.cos(ph), sa = Math.sin(ph);
+          const basilarDip = ca < 0 ? (1.0 - 0.15 * Math.exp(-Math.pow(sa / 0.22, 2))) : 1.0;
+          const frontBulge = ca < 0 ? 1.24 : 0.92;
+          const rx = 0.148 * frontBulge * basilarDip;
+          const ry = 0.130;
+          const rz = 0.184 * (0.94 + 0.08 * Math.sin(u * Math.PI));
+          return {
+            x: 0.03 + st * ca * rx,
+            y: -0.44 + ct * ry,
+            z: st * sa * rz
+          };
+        }, { x: 0.03, y: -0.44, z: 0 });
+
+        // Парные средние ножки мозжечка (Middle Cerebellar Peduncles), плавно перетекающие от боков Варолиева моста в мозжечок!
+        for (const hemi of [-1, 1]) {
+          pushSurface(14, 14, 3.0, (u, v) => {
+            const cx = 0.06 + u * 0.16;
+            const cy = -0.44 - u * 0.025;
+            const cz = hemi * (0.115 + u * 0.035);
+            const a = v * Math.PI * 2;
+            const r = 0.084 * (1 - u * 0.36);
+            return { x: cx, y: cy + Math.cos(a) * r, z: cz + Math.sin(a) * r * 0.85 };
+          }, { x: 0.14, y: -0.45, z: hemi * 0.135 });
+        }
+
+        // ---- 4. ПРОДОЛГОВАТЫЙ МОЗГ (Medulla oblongata с парными пирамидами -> плавный переход в спинной мозг!) ----
+        pushSurface(26, 24, 4.0, (u, v) => {
+          const cx = 0.07 + u * 0.185;
+          const cy = -0.545 - u * 0.435;
+          const a = v * Math.PI * 2;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const taper = 1.0 - u * 0.44;
+          const pyramidGroove = ca < 0 ? (1.0 - 0.18 * Math.exp(-Math.pow(sa / 0.17, 2)) * (1.0 - u * 0.55)) : 1.0;
+          const oliveBulge = Math.exp(-Math.pow((u - 0.26) / 0.22, 2)) * 0.16;
+          const rx = 0.104 * taper * pyramidGroove;
+          const rz = (0.124 + oliveBulge * 0.12) * taper;
+          return { x: cx + ca * rx, y: cy, z: sa * rz };
+        }, { x: 0.16, y: -0.75, z: 0 });
+
+        // ---- 6. МОЗОЛИСТОЕ ТЕЛО (Corpus Callosum — грациозная С-образная лунно-жемчужная арка прямо над таламусами!) ----
+        // Клюв (rostrum) -> пышное колено спереди (genu) -> плавный свод (truncus) -> перешеек -> пышный округлый валик сзади (splenium)!
+        {
+          const ccPts = [
+            { x: -0.21, y:  0.00, th: 0.015, hz: 0.060 }, // 0: клюв (rostrum)
+            { x: -0.34, y:  0.05, th: 0.044, hz: 0.148 }, // 1: нижнее колено
+            { x: -0.35, y:  0.145, th: 0.050, hz: 0.195 }, // 2: колено спереди (genu)
+            { x: -0.14, y:  0.215, th: 0.036, hz: 0.185 }, // 3: передний ствол
+            { x:  0.08, y:  0.215, th: 0.032, hz: 0.178 }, // 4: задний ствол
+            { x:  0.26, y:  0.165, th: 0.031, hz: 0.190 }, // 5: перешеек (isthmus)
+            { x:  0.36, y:  0.075, th: 0.058, hz: 0.210 }  // 6: пышный округлый валик сзади (splenium)
+          ];
+          function sampleCC(u) {
+            const segs = ccPts.length - 1;
+            const t = Math.max(0, Math.min(1, u)) * segs;
+            const i1 = Math.min(segs - 1, Math.floor(t));
+            const f = t - i1;
+            const p0 = ccPts[Math.max(0, i1 - 1)];
+            const p1 = ccPts[i1];
+            const p2 = ccPts[Math.min(segs, i1 + 1)];
+            const p3 = ccPts[Math.min(segs, i1 + 2)];
+            const f2 = f * f, f3 = f2 * f;
+            const cr = (a, b, c, d) => 0.5 * ((2 * b) + (-a + c) * f + (2 * a - 5 * b + 4 * c - d) * f2 + (-a + 3 * b - 3 * c + d) * f3);
+            return {
+              x: cr(p0.x, p1.x, p2.x, p3.x),
+              y: cr(p0.y, p1.y, p2.y, p3.y),
+              th: Math.max(0.01, cr(p0.th, p1.th, p2.th, p3.th)),
+              hz: Math.max(0.03, cr(p0.hz, p1.hz, p2.hz, p3.hz))
+            };
+          }
+
+          pushSurface(44, 24, 6.0, (u, v) => {
+            // Аккуратная полусферическая заглушка только на самых концах (0..0.06 и 0.92..1.0), чтобы задний валик Splenium остался пышным и округлым!
+            const capStart = u < 0.07 ? Math.sqrt(Math.max(0.0004, 1 - Math.pow((0.07 - u) / 0.07, 2))) : 1.0;
+            const capEnd = u > 0.91 ? Math.sqrt(Math.max(0.0004, 1 - Math.pow((u - 0.91) / 0.09, 2))) : 1.0;
+            const endScale = capStart * capEnd;
+            const c0 = sampleCC(u);
+            const cP = sampleCC(Math.max(0, u - 0.01));
+            const cN = sampleCC(Math.min(1, u + 0.01));
+            let tx = cN.x - cP.x, ty = cN.y - cP.y;
+            const tl = Math.hypot(tx, ty) || 1;
+            tx /= tl; ty /= tl;
+            const nx = -ty, ny = tx;
+
+            const ang = v * Math.PI * 2;
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            const sgn = sa >= 0 ? 1 : -1;
+            const zFrac = sgn * Math.pow(Math.abs(sa), 0.72);
+            const z = zFrac * c0.hz * endScale;
+            const nOff = ca * c0.th * endScale * (1.0 - 0.16 * zFrac * zFrac);
+            const wingLift = zFrac * zFrac * 0.032 * endScale;
+            return {
+              x: c0.x + nx * nOff,
+              y: c0.y + ny * nOff + wingLift,
+              z
+            };
+          }, { x: 0.0, y: 0.04, z: 0 });
+
+          // Свод мозга (Fornix) — тончайшая парная дуга памяти прямо под мозолистым телом, ведущая от задней зоны к сосцевидным телам!
+          for (const hemi of [-1, 1]) {
+            const fSpine = [];
+            const FN = 22;
+            for (let i = 0; i <= FN; i++) {
+              const t = i / FN; // 0 = столб свода у сосцевидного тела -> 0.5 = тело под мозолистым телом -> 1 = ножка свода сзади
+              const a = -0.35 + t * Math.PI * 1.12;
+              const mid = Math.sin(t * Math.PI);
+              fSpine.push({
+                x: 0.02 - Math.cos(a) * 0.22,
+                y: -0.05 + Math.sin(a) * 0.20,
+                z: hemi * (0.022 + Math.pow(t, 1.5) * 0.095),
+                rn: 0.011 + mid * 0.005,
+                rb: 0.010 + mid * 0.004
+              });
+            }
+            pushRibbonTube(fSpine, 10, 6.0);
+          }
+        }
+
+        const vb = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+        const nb = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.STATIC_DRAW);
+        const pb = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, pb);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(partUV), gl.STATIC_DRAW);
+        const ib = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+        return { vb, nb, pb, ib, count: idx.length };
+      }
+
+      const cortexGlassMesh = createCortexGlassMesh();
+      const cerebellumGlassMesh = createCerebellumGlassMesh();
+      const anatomyMesh = createDiencephalonBrainstemMesh();
+
+      const bufQuad = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufQuad);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+      /* ==================== FBO-БУФЕРЫ: ПСЕВДО-HDR + BLOOM ==================== */
+      let fboPipelineOk = false;
+      let fboScene = null, texScene = null;
+      let fboA = null, texA = null, fboB = null, texB = null;
+      let bloomW = 256, bloomH = 256;
+
+      function createTarget(w, h) {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return ok ? { fbo, tex } : null;
+      }
+
+      function rebuildFboTargets() {
+        if (fboScene) { gl.deleteFramebuffer(fboScene); gl.deleteTexture(texScene); fboScene = null; texScene = null; }
+        if (fboA) { gl.deleteFramebuffer(fboA); gl.deleteTexture(texA); fboA = null; texA = null; }
+        if (fboB) { gl.deleteFramebuffer(fboB); gl.deleteTexture(texB); fboB = null; texB = null; }
+        bloomW = Math.max(128, Math.round(canvas.width * 0.42));
+        bloomH = Math.max(128, Math.round(canvas.height * 0.42));
+        const ts = createTarget(canvas.width, canvas.height);
+        const t1 = createTarget(bloomW, bloomH);
+        const t2 = createTarget(bloomW, bloomH);
+        if (ts && t1 && t2) {
+          fboScene = ts.fbo; texScene = ts.tex;
+          fboA = t1.fbo; texA = t1.tex;
+          fboB = t2.fbo; texB = t2.tex;
+          fboPipelineOk = true;
+        } else {
+          fboPipelineOk = false;
+        }
+      }
+
+      let W = 800, H = 600, DPR = 1;
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.max(1, Math.round(W * DPR));
+        canvas.height = Math.max(1, Math.round(H * DPR));
+        rebuildFboTargets();
+        
+      }
+
+        function estimateBrainCm() {
+          const aspect = W / Math.max(1, H);
+          const fov = aspect < 0.72 ? 0.92 : 0.72;
+          const dist = (aspect < 0.72 ? 3.88 : 2.78) / cam.zoom;
+          const worldH = 2 * dist * Math.tan(fov * 0.5);
+          const px = (2.15 / worldH) * H;
+          return px / 37.8;
+        }
+
+      const pointers = new Map();
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        // Если палец попал по самой шторе — пропускаем касание в stageEl, чтобы штору можно было двигать прямо поверх 3D-мозга!
+        const appRect = appEl.getBoundingClientRect();
+        const curtainEdgeX = appRect.left + (1 - state.curtainRatio) * (appRect.width || window.innerWidth || 390);
+        if (e.clientX >= curtainEdgeX - 28) return;
+        e.stopPropagation();
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        cam.userTouched = true;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        if (pointers.size === 2) {
+          const arr = Array.from(pointers.values());
+          pinchStartDist = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) || 1;
+          pinchStartZoom = cam.targetZoom;
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const prev = pointers.get(e.pointerId);
+        if (!prev) return;
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        prev.x = e.clientX;
+        prev.y = e.clientY;
+
+        if (pointers.size === 1) {
+          cam.velYaw = dx * 0.008;
+          cam.velPitch = dy * 0.0065;
+          cam.yaw += cam.velYaw;
+          cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch + cam.velPitch));
+        } else if (pointers.size === 2) {
+          const arr = Array.from(pointers.values());
+          const d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) || 1;
+          cam.targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchStartZoom * (d / pinchStartDist)));
+          cam.zoom = cam.targetZoom;
+        }
+      });
+
+      const endPointer = (e) => {
+        pointers.delete(e.pointerId);
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = Math.exp(-e.deltaY * 0.00145);
+        cam.targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, cam.targetZoom * factor));
+      }, { passive: false });
+
+      /* ==================== КЭШ ЛОКАЦИЙ ШЕЙДЕРОВ ==================== */
+      const locFiber = {
+        aPos: gl.getAttribLocation(progFiber, 'aPos'),
+        aMeta: gl.getAttribLocation(progFiber, 'aMeta'),
+        aExtra: gl.getAttribLocation(progFiber, 'aExtra'),
+        uMVP: gl.getUniformLocation(progFiber, 'uMVP'),
+        uMV: gl.getUniformLocation(progFiber, 'uMV'),
+        uCamDist: gl.getUniformLocation(progFiber, 'uCamDist'),
+        uMiniFactor: gl.getUniformLocation(progFiber, 'uMiniFactor'),
+        uLinePack: gl.getUniformLocation(progFiber, 'uLinePack') || gl.getUniformLocation(progFiber, 'uLinePack[0]'),
+        uGlobalHeat: gl.getUniformLocation(progFiber, 'uGlobalHeat'),
+        uTime: gl.getUniformLocation(progFiber, 'uTime'),
+        uPass: gl.getUniformLocation(progFiber, 'uPass'),
+        uHdrScale: gl.getUniformLocation(progFiber, 'uHdrScale'),
+        uShowStem: gl.getUniformLocation(progFiber, 'uShowStem')
+      };
+
+      const locSpark = {
+        aPos: gl.getAttribLocation(progSpark, 'aPos'),
+        aMeta: gl.getAttribLocation(progSpark, 'aMeta'),
+        aAux: gl.getAttribLocation(progSpark, 'aAux'),
+        uMVP: gl.getUniformLocation(progSpark, 'uMVP'),
+        uMV: gl.getUniformLocation(progSpark, 'uMV'),
+        uMiniFactor: gl.getUniformLocation(progSpark, 'uMiniFactor'),
+        uLinePack: gl.getUniformLocation(progSpark, 'uLinePack') || gl.getUniformLocation(progSpark, 'uLinePack[0]'),
+        uGlobalHeat: gl.getUniformLocation(progSpark, 'uGlobalHeat'),
+        uTime: gl.getUniformLocation(progSpark, 'uTime'),
+        uDPR: gl.getUniformLocation(progSpark, 'uDPR'),
+        uBloomPass: gl.getUniformLocation(progSpark, 'uBloomPass'),
+        uHdrScale: gl.getUniformLocation(progSpark, 'uHdrScale')
+      };
+
+      const locGlass = {
+        aPos: gl.getAttribLocation(progGlass, 'aPos'),
+        aNorm: gl.getAttribLocation(progGlass, 'aNorm'),
+        aMask: gl.getAttribLocation(progGlass, 'aMask'),
+        uMVP: gl.getUniformLocation(progGlass, 'uMVP'),
+        uMV: gl.getUniformLocation(progGlass, 'uMV'),
+        uNormalMat: gl.getUniformLocation(progGlass, 'uNormalMat'),
+        uBaseTint: gl.getUniformLocation(progGlass, 'uBaseTint'),
+        uRimTint: gl.getUniformLocation(progGlass, 'uRimTint'),
+        uWarmGlow: gl.getUniformLocation(progGlass, 'uWarmGlow'),
+        uOpacity: gl.getUniformLocation(progGlass, 'uOpacity'),
+        uWarmAmt: gl.getUniformLocation(progGlass, 'uWarmAmt'),
+        uRimPower: gl.getUniformLocation(progGlass, 'uRimPower'),
+        uMeshKind: gl.getUniformLocation(progGlass, 'uMeshKind'),
+        uMiniFactor: gl.getUniformLocation(progGlass, 'uMiniFactor')
+      };
+
+      const locAnatomy = {
+        aPos: gl.getAttribLocation(progAnatomy, 'aPos'),
+        aNorm: gl.getAttribLocation(progAnatomy, 'aNorm'),
+        aPartUV: gl.getAttribLocation(progAnatomy, 'aPartUV'),
+        uMVP: gl.getUniformLocation(progAnatomy, 'uMVP'),
+        uMV: gl.getUniformLocation(progAnatomy, 'uMV'),
+        uNormalMat: gl.getUniformLocation(progAnatomy, 'uNormalMat'),
+        uWarmAmt: gl.getUniformLocation(progAnatomy, 'uWarmAmt'),
+        uOpacity: gl.getUniformLocation(progAnatomy, 'uOpacity')
+      };
+
+      const locBlur = {
+        aPos: gl.getAttribLocation(progBlur, 'aPos'),
+        uTex: gl.getUniformLocation(progBlur, 'uTex'),
+        uDir: gl.getUniformLocation(progBlur, 'uDir')
+      };
+
+      const locTonemap = {
+        aPos: gl.getAttribLocation(progTonemap, 'aPos'),
+        uSceneTex: gl.getUniformLocation(progTonemap, 'uSceneTex'),
+        uBloomTex: gl.getUniformLocation(progTonemap, 'uBloomTex'),
+        uBloomIntensity: gl.getUniformLocation(progTonemap, 'uBloomIntensity')
+      };
+
+      function drawFibersPass(mvp, mv, camDist, miniFactor, timeSec, passId, hdrScale, warmSum, iceSum) {
+        gl.useProgram(progFiber);
+        gl.uniformMatrix4fv(locFiber.uMVP, false, mvp);
+        gl.uniformMatrix4fv(locFiber.uMV, false, mv);
+        gl.uniform1f(locFiber.uCamDist, camDist);
+        gl.uniform1f(locFiber.uMiniFactor, miniFactor);
+        gl.uniform4fv(locFiber.uLinePack, linePack);
+        gl.uniform2f(locFiber.uGlobalHeat, warmSum, iceSum);
+        gl.uniform1f(locFiber.uTime, timeSec);
+        gl.uniform1f(locFiber.uPass, passId);
+        gl.uniform1f(locFiber.uHdrScale, hdrScale);
+        gl.uniform1f(locFiber.uShowStem, showThalStem ? 1.0 : 0.0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufLinePos);
+        gl.enableVertexAttribArray(locFiber.aPos);
+        gl.vertexAttribPointer(locFiber.aPos, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufLineMeta);
+        gl.enableVertexAttribArray(locFiber.aMeta);
+        gl.vertexAttribPointer(locFiber.aMeta, 4, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufLineExtra);
+        gl.enableVertexAttribArray(locFiber.aExtra);
+        gl.vertexAttribPointer(locFiber.aExtra, 2, gl.FLOAT, false, 0, 0);
+
+        gl.drawArrays(gl.LINES, 0, lineVertCount);
+
+        gl.disableVertexAttribArray(locFiber.aPos);
+        gl.disableVertexAttribArray(locFiber.aMeta);
+        gl.disableVertexAttribArray(locFiber.aExtra);
+      }
+
+      function drawSparks(mvp, mv, miniFactor, timeSec, bloomPass, hdrScale, warmSum, iceSum) {
+        gl.useProgram(progSpark);
+        gl.uniformMatrix4fv(locSpark.uMVP, false, mvp);
+        gl.uniformMatrix4fv(locSpark.uMV, false, mv);
+        gl.uniform1f(locSpark.uMiniFactor, miniFactor);
+        gl.uniform4fv(locSpark.uLinePack, linePack);
+        gl.uniform2f(locSpark.uGlobalHeat, warmSum, iceSum);
+        gl.uniform1f(locSpark.uTime, timeSec);
+        gl.uniform1f(locSpark.uDPR, bloomPass ? DPR * 0.52 : DPR);
+        gl.uniform1f(locSpark.uBloomPass, bloomPass ? 1.0 : 0.0);
+        gl.uniform1f(locSpark.uHdrScale, hdrScale);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufStaticSparkPos);
+        gl.enableVertexAttribArray(locSpark.aPos);
+        gl.vertexAttribPointer(locSpark.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufStaticSparkMeta);
+        gl.enableVertexAttribArray(locSpark.aMeta);
+        gl.vertexAttribPointer(locSpark.aMeta, 4, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufStaticSparkAux);
+        gl.enableVertexAttribArray(locSpark.aAux);
+        gl.vertexAttribPointer(locSpark.aAux, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.POINTS, 0, staticSparkCount);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufPulsePos);
+        gl.vertexAttribPointer(locSpark.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufPulseMeta);
+        gl.vertexAttribPointer(locSpark.aMeta, 4, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufPulseAux);
+        gl.vertexAttribPointer(locSpark.aAux, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.POINTS, 0, PULSE_COUNT);
+
+        gl.disableVertexAttribArray(locSpark.aPos);
+        gl.disableVertexAttribArray(locSpark.aMeta);
+        gl.disableVertexAttribArray(locSpark.aAux);
+      }
+
+      function drawGlassMesh(mesh, mvp, mv, normalMat, opts) {
+        gl.useProgram(progGlass);
+        gl.uniformMatrix4fv(locGlass.uMVP, false, mvp);
+        gl.uniformMatrix4fv(locGlass.uMV, false, mv);
+        gl.uniformMatrix3fv(locGlass.uNormalMat, false, normalMat);
+        gl.uniform3fv(locGlass.uBaseTint, opts.baseTint);
+        gl.uniform3fv(locGlass.uRimTint, opts.rimTint);
+        gl.uniform3fv(locGlass.uWarmGlow, opts.warmGlow);
+        gl.uniform1f(locGlass.uOpacity, opts.opacity);
+        gl.uniform1f(locGlass.uWarmAmt, opts.warmAmt);
+        gl.uniform1f(locGlass.uRimPower, opts.rimPower);
+        gl.uniform1f(locGlass.uMeshKind, opts.meshKind);
+        gl.uniform1f(locGlass.uMiniFactor, opts.miniFactor || 0.0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vb);
+        gl.enableVertexAttribArray(locGlass.aPos);
+        gl.vertexAttribPointer(locGlass.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nb);
+        gl.enableVertexAttribArray(locGlass.aNorm);
+        gl.vertexAttribPointer(locGlass.aNorm, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.mb);
+        gl.enableVertexAttribArray(locGlass.aMask);
+        gl.vertexAttribPointer(locGlass.aMask, 1, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ib);
+
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.FRONT);
+        gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+        gl.cullFace(gl.BACK);
+        gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+        gl.disable(gl.CULL_FACE);
+
+        gl.disableVertexAttribArray(locGlass.aPos);
+        gl.disableVertexAttribArray(locGlass.aNorm);
+        gl.disableVertexAttribArray(locGlass.aMask);
+      }
+
+      function drawAnatomyCore(mvp, mv, normalMat, warmAmt, opacity) {
+        gl.useProgram(progAnatomy);
+        gl.uniformMatrix4fv(locAnatomy.uMVP, false, mvp);
+        gl.uniformMatrix4fv(locAnatomy.uMV, false, mv);
+        gl.uniformMatrix3fv(locAnatomy.uNormalMat, false, normalMat);
+        gl.uniform1f(locAnatomy.uWarmAmt, warmAmt);
+        gl.uniform1f(locAnatomy.uOpacity, opacity);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, anatomyMesh.vb);
+        gl.enableVertexAttribArray(locAnatomy.aPos);
+        gl.vertexAttribPointer(locAnatomy.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, anatomyMesh.nb);
+        gl.enableVertexAttribArray(locAnatomy.aNorm);
+        gl.vertexAttribPointer(locAnatomy.aNorm, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, anatomyMesh.pb);
+        gl.enableVertexAttribArray(locAnatomy.aPartUV);
+        gl.vertexAttribPointer(locAnatomy.aPartUV, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, anatomyMesh.ib);
+
+        gl.enable(gl.CULL_FACE);
+        // 1) Лёгкий внутренний контур задних стенок (воздушная глубина)
+        gl.disable(gl.DEPTH_TEST);
+        gl.depthMask(false);
+        gl.cullFace(gl.FRONT);
+        gl.drawElements(gl.TRIANGLES, anatomyMesh.count, gl.UNSIGNED_SHORT, 0);
+        // 2) Чистая передняя полупрозрачная поверхность с Z-буфером (хиазма поверх среднего мозга, мост поверх ножек без каши!)
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(true);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.cullFace(gl.BACK);
+        gl.drawElements(gl.TRIANGLES, anatomyMesh.count, gl.UNSIGNED_SHORT, 0);
+        gl.disable(gl.DEPTH_TEST);
+        gl.depthMask(false);
+        gl.disable(gl.CULL_FACE);
+
+        gl.disableVertexAttribArray(locAnatomy.aPos);
+        gl.disableVertexAttribArray(locAnatomy.aNorm);
+        gl.disableVertexAttribArray(locAnatomy.aPartUV);
+      }
+
+      /* ==================== ГЛАВНЫЙ 60 FPS GPU-ЦИКЛ ==================== */
+      let prevNow = performance.now();
+      let fpsFrames = 0;
+      let fpsLast = prevNow;
+
+      let smoothDockH = 260;
+
+      function render(now) {
+        if (!running) { rafId = null; return; }
+        rafId = requestAnimationFrame(render);
+        const dt = Math.min(0.05, Math.max(0.004, (now - prevNow) / 1000));
+        prevNow = now;
+        const timeSec = now * 0.001;
+
+        const zDiff = cam.targetZoom - cam.zoom;
+        if (Math.abs(zDiff) > 0.0004) {
+          cam.zoom += zDiff * Math.min(1, dt * 11);
+          
+        } else {
+          cam.zoom = cam.targetZoom;
+        }
+
+        if (pointers.size === 0) {
+          cam.yaw += cam.velYaw;
+          cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch + cam.velPitch));
+          cam.velYaw *= 0.93;
+          cam.velPitch *= 0.93;
+          if (!cam.userTouched) {
+            cam.yaw = -0.18 + Math.sin(timeSec * 0.36) * 0.24;
+            cam.pitch = 0.06 + Math.cos(timeSec * 0.26) * 0.07;
+          }
+        }
+
+        for (let i = 0; i < PULSE_COUNT; i++) {
+          const pl = pulses[i];
+          pl.t += dt * pl.speed;
+          const arr = pl.isCer ? cerFibers : bundleFibers;
+          const segCount = pl.isCer ? 10 : SEGS;
+          if (pl.t >= 1) {
+            pl.t -= 1;
+            pl.fiberIdx = (pl.fiberIdx + 37) % arr.length;
+          }
+          const fm = arr[pl.fiberIdx];
+          const fIdx = pl.t * segCount;
+          const s0 = Math.min(segCount - 1, Math.floor(fIdx));
+          const frac = fIdx - s0;
+          const a = fm.pts[s0], b = fm.pts[s0 + 1];
+          dynPulsePos[i * 3 + 0] = a.x + (b.x - a.x) * frac;
+          dynPulsePos[i * 3 + 1] = a.y + (b.y - a.y) * frac;
+          dynPulsePos[i * 3 + 2] = a.z + (b.z - a.z) * frac;
+          dynPulseMeta[i * 4 + 0] = pl.isCer ? 5.2 : 6.0;
+          dynPulseMeta[i * 4 + 1] = pl.t;
+          dynPulseMeta[i * 4 + 2] = 2.0;
+          dynPulseMeta[i * 4 + 3] = fm.sIdx;
+          dynPulseAux[i * 3 + 0] = fm.wakeRank;
+          dynPulseAux[i * 3 + 1] = 0.0;
+          dynPulseAux[i * 3 + 2] = 0.0;
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufPulsePos);
+        gl.bufferData(gl.ARRAY_BUFFER, dynPulsePos, gl.DYNAMIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufPulseMeta);
+        gl.bufferData(gl.ARRAY_BUFFER, dynPulseMeta, gl.DYNAMIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufPulseAux);
+        gl.bufferData(gl.ARRAY_BUFFER, dynPulseAux, gl.DYNAMIC_DRAW);
+
+        const aspect = W / Math.max(1, H);
+        const fov = aspect < 0.72 ? 0.92 : 0.72;
+        // Плавно подстраиваем масштаб и высоту мозга под текущую высоту нижней панели (и под правую боковую панель на десктопе!),
+        // чтобы И на широком экране, И на узком телефоне мозг целиком свободно дышал над панелью!
+        // Полноэкранная центровка практически от края до края на фоне тюли (свободно под верхней шкалой прогресса)
+        const topBarH = W < 560 ? 52 : 66;
+        const freeH = Math.max(220, H - topBarH - 18);
+        const baseDist = aspect < 0.72 ? 3.88 : 2.78;
+        const dist = baseDist / cam.zoom;
+        const proj = mat4Perspective(fov, aspect, 0.1, 140.0);
+        const freeCenterY = topBarH + freeH * 0.50;
+        const ndcOffsetY = (H * 0.5 - freeCenterY) / (H * 0.5);
+        const worldHalfH = dist * Math.tan(fov * 0.5);
+        const yLift = ndcOffsetY * worldHalfH + 0.04 * (dist / 3.0);
+        const xShift = 0.0;
+        const mv = mat4Mul(
+          mat4Translate(xShift, yLift, -dist),
+          mat4Mul(mat4RotX(cam.pitch), mat4RotY(cam.yaw))
+        );
+        const mvp = mat4Mul(proj, mv);
+
+        const normalMat = new Float32Array([
+          mv[0], mv[1], mv[2],
+          mv[4], mv[5], mv[6],
+          mv[8], mv[9], mv[10]
+        ]);
+
+        const cm = estimateBrainCm();
+        const miniRaw = Math.max(0, Math.min(1, (4.2 - cm) / 2.7));
+        const miniFactor = miniRaw * miniRaw * (3 - 2 * miniRaw);
+
+        let warmWeighted = 0, iceWeighted = 0;
+        for (let L = 0; L < TOTAL_POEM_LINES; L++) {
+          warmWeighted += lineHeat[L] * (1 - lineFrost[L]);
+          iceWeighted += lineHeat[L] * lineFrost[L];
+        }
+        const warmSum = warmWeighted / TOTAL_POEM_LINES;
+        const iceSum = iceWeighted / TOTAL_POEM_LINES;
+        const warmAmt = Math.min(1, warmSum * 1.15);
+        const isFrostOnly = iceSum > 0.04 && warmSum < 0.03;
+
+        /* ---- ПРОХОД 1: ПСЕВДО-HDR АККУМУЛЯЦИЯ НЕЙРОНОВ КОРЫ И МОЗЖЕЧКА + BLOOM ---- */
+        if (fboPipelineOk) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fboScene);
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.disable(gl.DEPTH_TEST);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+
+          drawFibersPass(mvp, mv, dist, miniFactor, timeSec, 1.0, 0.62, warmSum, iceSum);
+          drawSparks(mvp, mv, miniFactor, timeSec, false, 0.62, warmSum, iceSum);
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fboA);
+          gl.viewport(0, 0, bloomW, bloomH);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          drawFibersPass(mvp, mv, dist, miniFactor, timeSec, 2.0, 1.0, warmSum, iceSum);
+          drawSparks(mvp, mv, miniFactor, timeSec, true, 1.0, warmSum, iceSum);
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fboB);
+          gl.disable(gl.BLEND);
+          gl.useProgram(progBlur);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, texA);
+          gl.uniform1i(locBlur.uTex, 0);
+          gl.uniform2f(locBlur.uDir, 1.15 / bloomW, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufQuad);
+          gl.enableVertexAttribArray(locBlur.aPos);
+          gl.vertexAttribPointer(locBlur.aPos, 2, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fboA);
+          gl.bindTexture(gl.TEXTURE_2D, texB);
+          gl.uniform2f(locBlur.uDir, 0, 1.15 / bloomH);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          gl.disableVertexAttribArray(locBlur.aPos);
+        }
+
+        /* ---- ПРОХОД 2: ФИНАЛЬНАЯ КОМПОЗИЦИЯ НА ЭКРАН ---- */
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        gl.enable(gl.BLEND);
+        gl.disable(gl.DEPTH_TEST);
+
+        // 2a. Спокойные базовые серые нити коры, мозжечка и ствола
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        drawFibersPass(mvp, mv, dist, miniFactor, timeSec, 0.0, 1.0, warmSum, iceSum);
+
+        // 2b. Лёгкая полупрозрачная анатомическая деталь: Таламус · Гипоталамус · Средний мозг · Варолиев мост · Продолговатый мозг!
+        if (showThalStem) {
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          drawAnatomyCore(mvp, mv, normalMat, warmAmt, showGlassVeil ? 0.90 : 0.96);
+        }
+
+        // 2c. Сверхпрозрачная дымчато-хрустальная вуаль коры и мозжечка (минимум белых полос и бликов!)
+        if (showGlassVeil) {
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          const veilBase = [0.30, 0.46, 0.68];
+          const veilRim = isFrostOnly ? [0.58, 0.80, 0.96] : [0.52, 0.68, 0.88];
+          const veilWarm = isFrostOnly ? [0.38, 0.78, 1.00] : [0.96, 0.84, 0.54];
+
+          drawGlassMesh(cerebellumGlassMesh, mvp, mv, normalMat, {
+            baseTint: veilBase,
+            rimTint: veilRim,
+            warmGlow: veilWarm,
+            opacity: 0.64,
+            warmAmt: warmAmt * 0.50,
+            rimPower: 2.50,
+            meshKind: 1.0,
+            miniFactor
+          });
+
+          drawGlassMesh(cortexGlassMesh, mvp, mv, normalMat, {
+            baseTint: veilBase,
+            rimTint: veilRim,
+            warmGlow: veilWarm,
+            opacity: 0.74,
+            warmAmt: warmAmt * 0.58,
+            rimPower: 2.65,
+            meshKind: 0.0,
+            miniFactor
+          });
+        }
+
+        // 2d. Плёночный тон-маппинг активных нейронов КОРЫ + МОЗЖЕЧКА + Zettelkasten + искры + импульсы!
+        if (fboPipelineOk) {
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          gl.useProgram(progTonemap);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, texScene);
+          gl.uniform1i(locTonemap.uSceneTex, 0);
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, texA);
+          gl.uniform1i(locTonemap.uBloomTex, 1);
+          gl.uniform1f(locTonemap.uBloomIntensity, 0.56 - miniFactor * 0.26);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufQuad);
+          gl.enableVertexAttribArray(locTonemap.aPos);
+          gl.vertexAttribPointer(locTonemap.aPos, 2, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          gl.disableVertexAttribArray(locTonemap.aPos);
+        } else {
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+          drawFibersPass(mvp, mv, dist, miniFactor, timeSec, 1.0, 0.65, warmSum, iceSum);
+          drawSparks(mvp, mv, miniFactor, timeSec, false, 0.65, warmSum, iceSum);
+        }
+
+        /* headless embedded render */
+      }
+
+
+        function syncFromPoemInternal() {
+          const wLen = state.wordHeat.length;
+          if (!wLen) {
+            lineHeat.fill(0);
+            lineFrost.fill(0);
+            linePack.fill(0);
+            return;
+          }
+          const hSum = new Float32Array(TOTAL_POEM_LINES);
+          const fSum = new Float32Array(TOTAL_POEM_LINES);
+          const hCnt = new Float32Array(TOTAL_POEM_LINES);
+          for (let i = 0; i < wLen; i++) {
+            const norm = wordNormPos[i] !== undefined ? wordNormPos[i] : (wLen > 1 ? i / (wLen - 1) : 0);
+            const slot = Math.max(0, Math.min(TOTAL_POEM_LINES - 1, Math.floor(norm * TOTAL_POEM_LINES)));
+            const ok = state.wordHeat[i] || 0;
+            if (ok > 0.01) {
+              // Делаем прогресс наглядным уже с первых прочтений стиха
+              const lvl = Math.min(1, Math.max(0.24, heatToLevel(ok) * 1.18));
+              hSum[slot] += lvl;
+              fSum[slot] += getWordFrost(i);
+              hCnt[slot] += 1;
+            }
+          }
+          for (let L = 0; L < TOTAL_POEM_LINES; L++) {
+            if (hCnt[L] > 0) {
+              const v = Math.min(1, hSum[L] / hCnt[L]);
+              const avgF = fSum[L] / hCnt[L];
+              const fr = avgF >= 0.42 ? 1 : 0;
+              lineHeat[L] = v;
+              lineFrost[L] = fr;
+              linePack[L] = (fr && v > 0.004) ? -v : v;
+            } else {
+              lineHeat[L] = 0;
+              lineFrost[L] = 0;
+              linePack[L] = 0;
+            }
+          }
+        }
+
+        apiResize = () => { if (initialized) resize(); };
+        apiSync = syncFromPoemInternal;
+        apiStart = () => {
+          resize();
+          syncFromPoemInternal();
+          if (!running) {
+            running = true;
+            prevNow = performance.now();
+            rafId = requestAnimationFrame(render);
+          }
+        };
+        apiStop = () => {
+          running = false;
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        };
+        return true;
+      }
+
+      return {
+        open() {
+          if (!initOnce()) return;
+          apiStart();
+        },
+        close() {
+          if (!initialized) return;
+          apiStop();
+        },
+        resize() {
+          if (!initialized) return;
+          apiResize();
+        },
+        syncFromPoem() {
+          if (!initialized) return;
+          apiSync();
+        }
+      };
+    })();
+
+    let brainAnimClearTimer = null;
+
+    function setBrain3DView(open) {
+      const next = Boolean(open);
+      if (next === state.brainViewOpen) return;
+      state.brainViewOpen = next;
+
+      clearTimeout(brainAnimClearTimer);
+      tulleLayer.classList.add('brain-anim');
+      curtainLayer.classList.add('brain-anim');
+      brainAnimClearTimer = setTimeout(() => {
+        tulleLayer.classList.remove('brain-anim');
+        curtainLayer.classList.remove('brain-anim');
+      }, 620);
+
+      if (next) {
+        // Закрываем открытые подменю без выдвигания остальных иконок
+        hideHeatmapLens();
+        clearTimeout(tulleHideTimer);
+        clearTimeout(brainSoloTimer);
+        if (typeof PlusFusion !== 'undefined') PlusFusion.disarm();
+        if (state.ambientDrawerOpen) { state.ambientDrawerOpen = false; tulleSoundUnit.classList.remove('drawer-open'); }
+        if (state.timerMenuOpen) { state.timerMenuOpen = false; tulleTimerUnit.classList.remove('menu-open'); }
+        if (state.voiceDockOpen && typeof closeVoiceDock === 'function') closeVoiceDock();
+        if (state.studioDrawerOpen && typeof closeStudioDrawer === 'function') closeStudioDrawer();
+        if (state.magicDrawerOpen && typeof closeMagicDrawer === 'function') closeMagicDrawer();
+
+        brainLogoBtn.classList.add('active');
+        tullePanel.classList.remove('visible');
+        tullePanel.classList.add('brain-solo');
+        positionBrainSoloAnchor();
+        appEl.classList.add('brain-view-open');
+
+        // Плавно и автоматически полностью задвигаем тюль на весь стих (блюр остаётся пользовательский)
+        applyCurtains(true);
+
+        // Быстро и плавно проявляем 3D-мозг на весь экран поверх тюли
+        if (typeof EmbeddedBrain3D !== 'undefined') EmbeddedBrain3D.open();
+        requestAnimationFrame(() => {
+          if (state.brainViewOpen) brain3dStage.classList.add('open');
+        });
+        tgHaptic('medium');
+        if (typeof Haptics !== 'undefined') Haptics.play('latch');
+      } else {
+        brainLogoBtn.classList.remove('active');
+        brain3dStage.classList.remove('open');
+        appEl.classList.remove('brain-view-open');
+        tullePanel.classList.remove('brain-solo');
+        if (typeof EmbeddedBrain3D !== 'undefined') EmbeddedBrain3D.close();
+        applyCurtains(true);
+        // Тюль плавно вернулась на место — показываем все кнопки тюли на стандартные 4 сек
+        triggerTulleHUD();
+        tgHaptic('light');
+        if (typeof Haptics !== 'undefined') Haptics.play('tick');
+      }
+    }
+
+    if (brainLogoBtn) {
+      brainLogoBtn.onclick = (e) => {
+        e.stopPropagation();
+        setBrain3DView(!state.brainViewOpen);
+      };
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.brainViewOpen) {
+        setBrain3DView(false);
+      }
+    });
+
     const onViewportResize = () => {
       measureCharPositions();
       applyCurtains(false);
@@ -16012,6 +19202,11 @@
       resizeMagicFxCanvas();
       CutoffBeam.resize();
       positionCutoffBtn();
+      if (typeof EchoVoiceFX !== 'undefined') EchoVoiceFX.reposition();
+      if (state.brainViewOpen) {
+        positionBrainSoloAnchor();
+        if (typeof EmbeddedBrain3D !== 'undefined') EmbeddedBrain3D.resize();
+      }
     };
     window.addEventListener('resize', onViewportResize);
     window.addEventListener('orientationchange', () => setTimeout(onViewportResize, 120));
@@ -16019,6 +19214,8 @@
     initTelegramMiniApp();
     renderPoem();
     applyStyles();
+    syncWarmLampUI();
+    updateBrainLogoFill(true);
     applyCurtains(false);
     updateVoiceUI();
     triggerTulleHUD();
