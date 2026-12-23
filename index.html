@@ -18030,16 +18030,26 @@
             for (let iu = 0; iu <= U_SEG; iu++) {
               const u = iu / U_SEG;
               const p = sampleClosedGlassHemisphere(u, v, hemi);
-              const du = 0.0028, dv = 0.0048;
-              const pu1 = sampleClosedGlassHemisphere((u + du) % 1, v, hemi);
-              const pu0 = sampleClosedGlassHemisphere((u - du + 1) % 1, v, hemi);
-              const pv1 = sampleClosedGlassHemisphere(u, Math.min(0.996, v + dv), hemi);
-              const pv0 = sampleClosedGlassHemisphere(u, Math.max(0.002, v - dv), hemi);
-              const tx = pu1.x - pu0.x, ty = pu1.y - pu0.y, tz = pu1.z - pu0.z;
-              const bx = pv1.x - pv0.x, by = pv1.y - pv0.y, bz = pv1.z - pv0.z;
-              let nx = ty * bz - tz * by, ny = tz * bx - tx * bz, nz = tx * by - ty * bx;
-              const cx = p.x - DOME_CENTER.x, cy = p.y - DOME_CENTER.y, cz = p.z - hemi * 0.24;
-              if (nx * cx + ny * cy + nz * cz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+              let nx, ny, nz;
+              if (iv === 0) {
+                // Точная аналитическая нормаль на боковом полюсе полушария (убирает нулевую нормаль и «фантомный силуэт мозга»!)
+                nx = 0; ny = 0; nz = hemi;
+              } else {
+                const du = 0.0028, dv = 0.0048;
+                const pu1 = sampleClosedGlassHemisphere((u + du) % 1, v, hemi);
+                const pu0 = sampleClosedGlassHemisphere((u - du + 1) % 1, v, hemi);
+                const pv1 = sampleClosedGlassHemisphere(u, Math.min(0.996, v + dv), hemi);
+                const pv0 = sampleClosedGlassHemisphere(u, Math.max(0.002, v - dv), hemi);
+                const tx = pu1.x - pu0.x, ty = pu1.y - pu0.y, tz = pu1.z - pu0.z;
+                const bx = pv1.x - pv0.x, by = pv1.y - pv0.y, bz = pv1.z - pv0.z;
+                nx = ty * bz - tz * by; ny = tz * bx - tx * bz; nz = tx * by - ty * bx;
+                const cx = p.x - DOME_CENTER.x, cy = p.y - DOME_CENTER.y, cz = p.z - hemi * 0.24;
+                if (Math.hypot(nx, ny, nz) < 1e-5) {
+                  nx = cx; ny = cy; nz = cz;
+                } else if (nx * cx + ny * cy + nz * cz < 0) {
+                  nx = -nx; ny = -ny; nz = -nz;
+                }
+              }
               const nl = Math.hypot(nx, ny, nz) || 1;
               pos.push(p.x, p.y, p.z);
               norm.push(nx / nl, ny / nl, nz / nl);
