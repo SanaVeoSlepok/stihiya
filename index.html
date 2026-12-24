@@ -9461,6 +9461,106 @@
       // Второй независимый туманный луч: «+» на тюли ↔ Волшебная палочка
       let plusPhase = 'idle'; // 'idle' | 'extending' | 'alive' | 'absorbing' | 'fading'
       let plusStart = 0;
+      let plusChevronOrigin = 0;
+
+      // Деликатная одиночная туманная волна-галочка (единое целое с полосой drawSilkyMist, компактные лопасти ×0.5, повтор через 8 мин 8 сек)
+      function drawPlusBeamChevron(ctx, now, x0, y0, x1, y1, masterAlpha) {
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const len = Math.hypot(dx, dy);
+        if (len < 34) return;
+
+        const firstDelay = 280;
+        const glideDur = 2650;
+        const repeatPeriod = (8 * 60 + 8) * 1000; // 8 минут 8 секунд (488 000 мс) при бездействии
+        const since = now - plusChevronOrigin - firstDelay;
+        if (since < 0) return;
+
+        const inCycle = since % repeatPeriod;
+        if (inCycle > glideDur) return;
+
+        const raw = inCycle / glideDur;
+        const ease = raw < 0.5
+          ? 2 * raw * raw
+          : 1 - Math.pow(-2 * raw + 2, 2.2) / 2;
+        const u = 0.08 + ease * 0.80;
+
+        const fadeIn = Math.min(1, raw / 0.24);
+        const fadeOut = raw > 0.70 ? Math.max(0, 1 - (raw - 0.70) / 0.30) : 1;
+        const breath = 0.86 + 0.14 * Math.sin(now * 0.0024);
+        const alpha = masterAlpha * fadeIn * fadeOut * breath;
+        if (alpha <= 0.006) return;
+
+        const ux = dx / len;
+        const uy = dy / len;
+        const nx = -uy;
+        const ny = ux;
+        const env = Math.sin(u * Math.PI);
+        const wave = Math.sin(u * 11.0 + now * 0.0031) * 0.9 * env;
+        const cx = x0 + dx * u + nx * wave;
+        const cy = y0 + dy * u + ny * wave;
+        const ang = Math.atan2(uy, ux);
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ang);
+
+        // Одиночная компактная лопасть в том же материале и яркости, что и сама туманная полоса (единое целое, без двойного эха и ярких пятен)
+        const drawMistWing = (side) => {
+          const tipX = 2.4;
+          const tipY = 0;
+          const endX = -2.2;
+          const endY = side * 3.5;
+          const ctrlX = 0.2;
+          const ctrlY = side * 2.2;
+          const steps = 10;
+
+          const drawRibbon = (widthPx, alphaScale, ampPx, freq, spd, warm) => {
+            const grad = ctx.createLinearGradient(tipX, tipY, endX, endY);
+            const c = warm ? '252, 238, 186' : '212, 234, 255';
+            const a = alphaScale * alpha;
+            grad.addColorStop(0, `rgba(${c}, ${(a * 0.70).toFixed(3)})`);
+            grad.addColorStop(0.36, `rgba(${c}, ${(a * 0.96).toFixed(3)})`);
+            grad.addColorStop(0.76, `rgba(${c}, ${(a * 0.45).toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${c}, 0)`);
+
+            ctx.save();
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = widthPx;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            for (let i = 0; i <= steps; i++) {
+              const t = i / steps;
+              const omt = 1 - t;
+              const bx = omt * omt * tipX + 2 * omt * t * ctrlX + t * t * endX;
+              const by = omt * omt * tipY + 2 * omt * t * ctrlY + t * t * endY;
+              const dtx = 2 * omt * (ctrlX - tipX) + 2 * t * (endX - ctrlX);
+              const dty = 2 * omt * (ctrlY - tipY) + 2 * t * (endY - ctrlY);
+              const dLen = Math.hypot(dtx, dty) || 1;
+              const wnx = -dty / dLen;
+              const wny = dtx / dLen;
+              const wEnv = Math.sin(t * Math.PI);
+              const ripple = Math.sin(t * freq + now * spd + side * 0.9) * ampPx * wEnv;
+              const px = bx + wnx * ripple;
+              const py = by + wny * ripple;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.restore();
+          };
+
+          // Полное совпадение палитры и мягкости со слоями drawSilkyMist
+          drawRibbon(5.2, 0.052, 0.72, 7.5, -0.0022, false);
+          drawRibbon(2.5, 0.105, 0.46, 11.0, 0.0031, false);
+          drawRibbon(0.95, 0.195, 0.24, 14.0, -0.0042, true);
+        };
+
+        drawMistWing(-1);
+        drawMistWing(1);
+
+        ctx.restore();
+      }
 
       // Третий независимый туманный луч: кнопка прослушивания записи (Эхо) ↔ активный смайлик-фильтр на полукруге
       let echoFxPhase = 'idle'; // 'idle' | 'extending' | 'alive' | 'fading'
@@ -9649,6 +9749,9 @@
                 const py1 = wr.top + wr.height * 0.5;
                 if (Math.hypot(px1 - px0, py1 - py0) > 20) {
                   drawSilkyMist(ctx, now, px0, py0, px1, py1, pTail, pHead, pAlpha, plusPhase);
+                  if (plusPhase === 'extending' || plusPhase === 'alive') {
+                    drawPlusBeamChevron(ctx, now, px0, py0, px1, py1, pAlpha);
+                  }
                 }
               }
             } else if (plusPhase === 'alive' && (state.menuOpen || !tullePanel.classList.contains('visible'))) {
@@ -9763,8 +9866,10 @@
       }
 
       function startPlusBeam() {
+        resize();
         plusPhase = 'extending';
         plusStart = performance.now();
+        plusChevronOrigin = plusStart;
         ensureLoop();
       }
 
@@ -10041,6 +10146,7 @@
           tullePanel.classList.remove('timer-menu-open');
         }
         clearTimeout(tulleHideTimer);
+      tulleHideTimer = null;
         return false;
       }
 
@@ -10062,6 +10168,7 @@
     function hideTulleHUD() {
       tullePanel.classList.remove('visible', 'sound-drawer-open', 'timer-menu-open');
       clearTimeout(tulleHideTimer);
+      tulleHideTimer = null;
       if (typeof PlusFusion !== 'undefined') PlusFusion.disarm(true);
       if (state.ambientDrawerOpen) {
         state.ambientDrawerOpen = false;
@@ -10082,6 +10189,7 @@
     tullePanel.addEventListener('pointerdown', () => {
       tullePointerHeld = true;
       clearTimeout(tulleHideTimer);
+      tulleHideTimer = null;
     }, true);
     const releaseTullePointer = () => {
       if (!tullePointerHeld) return;
@@ -10100,6 +10208,7 @@
       clearTimeout(brainSoloTimer);
       tullePanel.classList.add('visible');
       clearTimeout(tulleHideTimer);
+      tulleHideTimer = null;
 
       // Пока горит луч (+) ↔ Волшебная палочка, открыто окно создания кнопки или палец удерживает любую кнопку на тюли — панель НЕ уезжает!
       const plusLocked = (typeof PlusFusion !== 'undefined') && (PlusFusion.isArmed() || PlusFusion.isPopupOpen());
@@ -12194,6 +12303,9 @@
       };
       tullePlusBtn.addEventListener('pointerup', (e) => endPlusDrag(e, false));
       tullePlusBtn.addEventListener('pointercancel', (e) => endPlusDrag(e, true));
+      tullePlusBtn.addEventListener('lostpointercapture', (e) => {
+        if (plusDrag.active && e.pointerId === plusDrag.pid) endPlusDrag(e, true);
+      });
 
       cbCloseBtn.onclick = (e) => { e.stopPropagation(); tgHaptic('light'); closeCreatePopup(); };
       cbCreateBtn.onclick = (e) => { e.stopPropagation(); createFromPrompt(); };
@@ -20580,6 +20692,7 @@
         // Закрываем открытые подменю без выдвигания остальных иконок
         hideHeatmapLens();
         clearTimeout(tulleHideTimer);
+      tulleHideTimer = null;
         clearTimeout(brainSoloTimer);
         if (typeof PlusFusion !== 'undefined') PlusFusion.disarm(true);
         if (state.ambientDrawerOpen) { state.ambientDrawerOpen = false; tulleSoundUnit.classList.remove('drawer-open'); }
