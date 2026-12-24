@@ -5634,6 +5634,20 @@
           </button>
         </div>
 
+        <div class="mhub-card" id="decayTempoCard">
+          <div class="mhub-card-title">
+            <span>Темп остывания памяти</span>
+            <span class="haptics-badge" id="decayTempoBadge">Тест · 1 час</span>
+          </div>
+          <div class="mhub-desc" id="decayTempoDesc">Секретный переключатель кривой забывания: 12м → 22м → 35м → 50м → 65м → 95м.</div>
+          <div class="mhub-providers" id="decayTempoModes">
+            <button class="mhub-prov-btn" data-decay="1h">1 час</button>
+            <button class="mhub-prov-btn" data-decay="1d">1 день</button>
+            <button class="mhub-prov-btn" data-decay="3d">3 дня</button>
+            <button class="mhub-prov-btn" data-decay="real">Идеал</button>
+          </div>
+        </div>
+
         <div class="mhub-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div>
             <div class="mhub-card-title" style="margin-bottom:2px;">Активные кастомы</div>
@@ -6575,7 +6589,10 @@
       echoLoading: false,
       wordHeat: [],
       wordMissHeat: [],
-      wordHeatAt: []
+      wordHeatAt: [],
+      wordTier: [],
+      wordBlind: [],
+      decayPreset: (['1h', '1d', '3d', 'real'].includes(localStorage.getItem('stihiya_decay_preset')) ? localStorage.getItem('stihiya_decay_preset') : '1h')
     };
 
     const appEl = document.getElementById('app');
@@ -6765,11 +6782,16 @@
     let displayHeat = [];
     let displayMissHeat = [];
     let displayFrost = [];
+    let displayTier = [];
+    let displayBlind = [];
     let displayToOrigIdx = [];
     let totalOrigWordCount = 0;
     let poemLineEntries = [];
     let sessionReadWords = new Set();
     let sessionWordChallenge = new Map();
+    let sessionWordPasses = new Map();
+    let sessionWordLastSeq = new Map();
+    let sessionHitSeq = 0;
     let lastTulleEdgeX = -1;
     let lastAppliedMaskMode = 'none';
     let tulleHideTimer = null;
@@ -6869,11 +6891,195 @@
       return 'stihiya_heat_' + simpleHash(state.poem);
     }
 
+    /* ==================== УМНАЯ ПАМЯТЬ (FSRS + EXPANSION–RENORMALIZATION + АДАПТИВНЫЙ ИНЕЙ) ==================== */
+    const DECAY_PRESETS = {
+      '1h': {
+        badge: 'Тест · 1 час',
+        desc: 'Все стадии за час: 12м → 22м → 35м → 50м → 65м → 95м (мозжечок остывает в 4× медленнее).',
+        tiersMin: [12, 22, 35, 50, 65, 95]
+      },
+      '1d': {
+        badge: 'Тест · 1 день',
+        desc: 'Проверка этапов за сутки: 45м → 2.5ч → 6ч → 12ч → 24ч → 48ч.',
+        tiersMin: [45, 150, 360, 720, 1440, 2880]
+      },
+      '3d': {
+        badge: 'Учёба · 3 дня',
+        desc: 'Марафон за 3 дня: 1.5ч → 7ч → 18ч → 36ч → 3д → 7д.',
+        tiersMin: [90, 420, 1080, 2160, 4320, 10080]
+      },
+      'real': {
+        badge: 'Идеал · FSRS',
+        desc: 'Научная кривая забывания: 1ч → 1д → 3д → 7д → 21д → 60д (закреплённое золото держит недели).',
+        tiersMin: [60, 1440, 4320, 10080, 30240, 86400]
+      }
+    };
+
+    const FROST_ICICLE_THRESHOLD = 0.62;
+    const BURST_DECAY_WEIGHTS = [1.0, 0.55, 0.30, 0.20, 0.15, 0.12];
+
+    function syncDecayTempoUI() {
+      const preset = DECAY_PRESETS[state.decayPreset] || DECAY_PRESETS['1h'];
+      const badgeEl = document.getElementById('decayTempoBadge');
+      const descEl = document.getElementById('decayTempoDesc');
+      const wrapEl = document.getElementById('decayTempoModes');
+      if (badgeEl) badgeEl.textContent = preset.badge;
+      if (descEl) descEl.textContent = preset.desc;
+      if (wrapEl) {
+        wrapEl.querySelectorAll('[data-decay]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.decay === state.decayPreset);
+        });
+      }
+    }
+
+    function setDecayPreset(nextId) {
+      if (!DECAY_PRESETS[nextId]) return;
+      state.decayPreset = nextId;
+      try { localStorage.setItem('stihiya_decay_preset', nextId); } catch (_) {}
+      syncDecayTempoUI();
+      if (typeof Haptics !== 'undefined') Haptics.play('selection', { noThrottle: true });
+      if (typeof updateLivingBackground === 'function') updateLivingBackground();
+      if (typeof updateBrainLogoFill === 'function') updateBrainLogoFill(true);
+      if (typeof scheduleHeatmapRender === 'function') scheduleHeatmapRender();
+      if (typeof EmbeddedBrain3D !== 'undefined') EmbeddedBrain3D.syncFromPoem();
+    }
+
+    (function bindDecayTempoUI() {
+      const wrapEl = document.getElementById('decayTempoModes');
+      if (wrapEl) {
+        wrapEl.querySelectorAll('[data-decay]').forEach((btn) => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            setDecayPreset(btn.dataset.decay);
+          };
+        });
+      }
+      syncDecayTempoUI();
+    })();
+
+    function getTierStabilityMs(tierVal, heatVal = 4) {
+      const preset = DECAY_PRESETS[state.decayPreset] || DECAY_PRESETS['1h'];
+      const arr = preset.tiersMin;
+      const tClamped = Math.max(0, Math.min(arr.length - 1, Number(tierVal) || 0));
+      const i0 = Math.floor(tClamped);
+      const i1 = Math.min(arr.length - 1, i0 + 1);
+      const frac = tClamped - i0;
+      const mins = arr[i0] + (arr[i1] - arr[i0]) * frac;
+      // Хрупкий 1-разовый след (шампань) замерзает заметно быстрее, чем проработанная строфа
+      const fragileMult = tClamped < 0.35
+        ? (heatVal < 2.0 ? 0.72 : (heatVal < 4.5 ? 0.88 : 1.0))
+        : 1.0;
+      return Math.max(60 * 1000, mins * 60 * 1000 * fragileMult);
+    }
+
+    function getWordStabilityMs(wordIdx) {
+      return getTierStabilityMs(state.wordTier[wordIdx] || 0, state.wordHeat[wordIdx] || 0);
+    }
+
+    /* Максимальный предел инея:
+       - Свежие и средние строфы (tier <= 2.4) могут промёрзнуть до 1.0 (сосульки).
+       - Крепкие золотые слитки (tier >= 3.6, мозжечок почти золотой) НИКОГДА не обрастают длинными сосульками:
+         когда приходит их редкий интервал, налетает лишь лёгкая прозрачная изморозь (<= 0.44), сквозь которую светится золото! */
+    function getMaxFrostForTier(tierVal) {
+      const t = Math.max(0, Number(tierVal) || 0);
+      if (t <= 2.4) return 1.0;
+      if (t >= 3.6) return 0.44;
+      return 1.0 - ((t - 2.4) / 1.2) * 0.56;
+    }
+
+    /* Пропорциональная непрерывная кривая остывания коры и полоски прогресса (0.0 .. 1.0) */
+    function getWordFrost(wordIdx) {
+      const heat = state.wordHeat[wordIdx] || 0;
+      if (heat <= 0.01) return 0;
+      const ts = state.wordHeatAt[wordIdx] || 0;
+      if (!ts) return 0;
+      const age = Math.max(0, Date.now() - ts);
+      const tauMs = getWordStabilityMs(wordIdx);
+      const p = age / tauMs;
+      if (p <= 0.20) return 0;
+      const rawFrost = Math.min(1.0, (p - 0.20) / 0.80);
+      const cap = getMaxFrostForTier(state.wordTier[wordIdx] || 0);
+      return Math.min(cap, rawFrost);
+    }
+
+    /* Независимое остывание мозжечка: в 4.2 раза медленнее коры! */
+    function getWordCerebellumFrost(wordIdx) {
+      const tier = state.wordTier[wordIdx] || 0;
+      const blind = state.wordBlind[wordIdx] || 0;
+      if (tier <= 0.04 && blind <= 0.25) return 0;
+      const ts = state.wordHeatAt[wordIdx] || 0;
+      if (!ts) return 0;
+      const age = Math.max(0, Date.now() - ts);
+      const tauMs = getWordStabilityMs(wordIdx) * 4.2;
+      const p = age / tauMs;
+      if (p <= 0.24) return 0;
+      const rawFrost = Math.min(1.0, (p - 0.24) / 0.76);
+      const cap = tier >= 3.4 ? 0.42 : (tier >= 2.0 ? 0.72 : 1.0);
+      return Math.min(cap, rawFrost);
+    }
+
+    /* Единая цветовая шкала памяти (0.0 .. 1.0) для полоски, лупы и 3D-мозга:
+       0.00      = не читал (чистое стекло)
+       0.10..0.24 = шампань (1-е прочтения)
+       0.24..0.44 = тёплый янтарь -> медь (активная наработка)
+       0.44..0.58 = медь -> фиолетовый порог (потолок чисто открытого чтения без тюли!)
+       0.62..0.77 = золото Дня 1 (2–3 чистых прохода под заблюренной тюлью >= 4.5 / А.. / шторой)
+       0.77..0.89 = более яркое благородное золото (1–2 интервальных возвращения)
+       0.89..1.00 = расплавленный сияющий золотой слиток (3+ интервальных возвращения) */
+    function computeWordColorStage(heat, blind = 0, tier = 0) {
+      if (heat <= 0.01 && blind <= 0.01 && tier <= 0.01) return 0;
+      const openV = Math.min(0.58, 0.10 + (Math.log1p(Math.max(0, heat) * 0.85) / Math.log1p(14)) * 0.48);
+      const recallFrac = Math.min(1.0, Math.max(0, blind) / 2.15);
+      const day1GoldV = recallFrac > 0.005 ? Math.pow(recallFrac, 0.84) * 0.77 : 0;
+      const tierFrac = Math.max(0, Math.min(1, (Math.max(0, tier) - 0.55) / 3.25));
+      const ingotV = tier > 0.55 ? (0.77 + tierFrac * 0.23) : 0;
+      return Math.max(openV, day1GoldV, ingotV);
+    }
+
+    /* Модель Expansion–Renormalization для симметричной толщины полоски (halfH в px, вверх и вниз от центра):
+       - 1-е прочтение: тончайший шёпот (~2.2px)
+       - Активная зубрёжка Дня 1: живая пышная «рабочая» волна (до ~5.5px вверх и вниз = ~11px всего — без обвисания!)
+       - Интервальное закрепление (tier 1 -> 4): лишний объём «усаживается» (прунинг) в плотный, стройный,
+         сияющий золотой слиток (~3.4px вверх и вниз = ~6.8px) */
+    function computeWordRibbonHalfH(heat, blind = 0, tier = 0) {
+      if (heat <= 0.01 && blind <= 0.01 && tier <= 0.01) return 0;
+      const rawGrowth = Math.min(1.0, Math.log1p(Math.max(0, heat) * 0.52) / Math.log1p(22));
+      const expandedHalfH = 2.05 + rawGrowth * 3.55; // 2.05 .. 5.60px
+      const pruneT = Math.max(0, Math.min(1, (Math.max(0, tier) - 0.55) / 2.65));
+      const pruneS = pruneT * pruneT * (3 - 2 * pruneT);
+      const ingotHalfH = 3.42;
+      const prunedTarget = expandedHalfH < ingotHalfH
+        ? (expandedHalfH + (ingotHalfH - expandedHalfH) * 0.65)
+        : ingotHalfH;
+      return expandedHalfH * (1 - pruneS) + prunedTarget * pruneS;
+    }
+
+    /* Длина нижних сосулек зависит от хрупкости следа:
+       - Хрупкая 1-разовая строфа (шампань): длинные сосульки (×1.32) — дольше размораживать!
+       - Открытое чтение / сырой след: ×1.05
+       - Золото Дня 1: ×0.78 (тают быстрее)
+       - Вчерашнее / закреплённое (tier 1..2.8): аккуратные короткие сосульки (×0.52..0.72)
+       - Мастер-слиток (tier >= 3.6): сосульки не растут вовсе (frost ограничен лёгкой изморозью <= 0.44) */
+    function computeWordIcicleScale(heat, blind = 0, tier = 0) {
+      const t = Math.max(0, tier);
+      if (t >= 3.4) return 0.38;
+      if (t >= 0.8) {
+        const k = Math.min(1, (t - 0.8) / 2.2);
+        return 0.74 - k * 0.28; // 0.74 -> 0.46
+      }
+      if (blind >= 1.75) return 0.78;
+      if (heat >= 3.5 || blind >= 0.75) return 1.04;
+      return 1.32;
+    }
+
     function loadWordHeat() {
       const len = normWords.length;
       let loadedOk = [];
       let loadedMiss = [];
       let loadedTs = [];
+      let loadedTier = [];
+      let loadedBlind = [];
+      let hasV2 = false;
       try {
         const raw = JSON.parse(localStorage.getItem(getHeatStorageKey()) || 'null');
         if (Array.isArray(raw)) {
@@ -6882,25 +7088,42 @@
           if (Array.isArray(raw.ok)) loadedOk = raw.ok;
           if (Array.isArray(raw.miss)) loadedMiss = raw.miss;
           if (Array.isArray(raw.ts)) loadedTs = raw.ts;
+          if (Array.isArray(raw.tier)) { loadedTier = raw.tier; hasV2 = true; }
+          if (Array.isArray(raw.blind)) { loadedBlind = raw.blind; hasV2 = true; }
         }
       } catch (_) {}
       state.wordHeat = new Array(len).fill(0);
       state.wordMissHeat = new Array(len).fill(0);
       state.wordHeatAt = new Array(len).fill(0);
+      state.wordTier = new Array(len).fill(0);
+      state.wordBlind = new Array(len).fill(0);
       displayHeat = new Array(len).fill(0);
       displayMissHeat = new Array(len).fill(0);
       displayFrost = new Array(len).fill(0);
+      displayTier = new Array(len).fill(0);
+      displayBlind = new Array(len).fill(0);
       const nowMs = Date.now();
       for (let i = 0; i < len; i++) {
         const origIdx = displayToOrigIdx[i] !== undefined ? displayToOrigIdx[i] : i;
         const vOk = Math.max(0, Number(loadedOk[origIdx]) || 0);
         const vMiss = Math.max(0, Number(loadedMiss[origIdx]) || 0);
         const vTs = Number(loadedTs[origIdx]) || (vOk > 0 ? nowMs : 0);
+        let vTier = Math.max(0, Math.min(5, Number(loadedTier[origIdx]) || 0));
+        let vBlind = Math.max(0, Number(loadedBlind[origIdx]) || 0);
+        if (!hasV2 && vOk > 0.01) {
+          // Мягкая миграция старых сохранений без потери прогресса
+          vBlind = Math.min(2.4, vOk * 0.22);
+          vTier = vOk >= 9 ? 1.2 : (vOk >= 3.5 ? 0.45 : 0);
+        }
         state.wordHeat[i] = vOk;
         displayHeat[i] = vOk;
         state.wordMissHeat[i] = vMiss;
         displayMissHeat[i] = vMiss;
         state.wordHeatAt[i] = vTs;
+        state.wordTier[i] = vTier;
+        displayTier[i] = vTier;
+        state.wordBlind[i] = vBlind;
+        displayBlind[i] = vBlind;
         displayFrost[i] = getWordFrost(i);
       }
       if (typeof updateLivingBackground === 'function') updateLivingBackground();
@@ -6913,116 +7136,248 @@
         const canonOk = new Array(canonLen).fill(0);
         const canonMiss = new Array(canonLen).fill(0);
         const canonTs = new Array(canonLen).fill(0);
+        const canonTier = new Array(canonLen).fill(0);
+        const canonBlind = new Array(canonLen).fill(0);
         try {
           const prev = JSON.parse(localStorage.getItem(getHeatStorageKey()) || 'null');
           if (prev && typeof prev === 'object') {
             const pOk = Array.isArray(prev) ? prev : (Array.isArray(prev.ok) ? prev.ok : []);
             const pMiss = Array.isArray(prev.miss) ? prev.miss : [];
             const pTs = Array.isArray(prev.ts) ? prev.ts : [];
+            const pTier = Array.isArray(prev.tier) ? prev.tier : [];
+            const pBlind = Array.isArray(prev.blind) ? prev.blind : [];
             for (let i = 0; i < canonLen; i++) {
               canonOk[i] = Math.max(0, Number(pOk[i]) || 0);
               canonMiss[i] = Math.max(0, Number(pMiss[i]) || 0);
               canonTs[i] = Number(pTs[i]) || 0;
+              canonTier[i] = Math.max(0, Math.min(5, Number(pTier[i]) || 0));
+              canonBlind[i] = Math.max(0, Number(pBlind[i]) || 0);
             }
           }
         } catch (_) {}
         for (let d = 0; d < normWords.length; d++) {
           const origIdx = displayToOrigIdx[d] !== undefined ? displayToOrigIdx[d] : d;
           if (origIdx >= 0 && origIdx < canonLen) {
-            canonOk[origIdx] = state.wordHeat[d] || 0;
-            canonMiss[origIdx] = state.wordMissHeat[d] || 0;
+            canonOk[origIdx] = Number((state.wordHeat[d] || 0).toFixed(3));
+            canonMiss[origIdx] = Number((state.wordMissHeat[d] || 0).toFixed(3));
             canonTs[origIdx] = state.wordHeatAt[d] || 0;
+            canonTier[origIdx] = Number((state.wordTier[d] || 0).toFixed(3));
+            canonBlind[origIdx] = Number((state.wordBlind[d] || 0).toFixed(3));
           }
         }
         localStorage.setItem(getHeatStorageKey(), JSON.stringify({
           ok: canonOk,
           miss: canonMiss,
-          ts: canonTs
+          ts: canonTs,
+          tier: canonTier,
+          blind: canonBlind
         }));
       } catch (_) {}
       if (typeof updateLivingBackground === 'function') updateLivingBackground();
       if (typeof updateBrainLogoFill === 'function') updateBrainLogoFill(true);
     }
 
-    /* Остывание памяти в рамках 1 часа (3 стадии по 20 мин + плавное локальное оттаивание по строкам)
-       0.00 = горячее золото | 0.22 = почти оттаяло | 0.48 = наросший холод как в холодильнике (без льдышек) | 0.78..1.00 = льдышки */
-    const FROST_STAGE_MS = 20 * 60 * 1000; // 20 минут на каждую из 3 стадий (итого 1 час до полного льда)
-    const FROST_ICICLE_THRESHOLD = 0.62;
-
-    function getWordFrost(wordIdx) {
-      const heat = state.wordHeat[wordIdx] || 0;
-      if (heat <= 0.01) return 0;
-      const ts = state.wordHeatAt[wordIdx] || 0;
-      if (!ts) return 0;
-      const age = Math.max(0, Date.now() - ts);
-      if (age < FROST_STAGE_MS * 0.75) return 0;     // 0–15 мин: горячее золото
-      if (age < FROST_STAGE_MS) return 0.22;         // 15–20 мин (или 2-й открытый повтор): тёплое золото с лёгким холодком
-      if (age < FROST_STAGE_MS * 2) return 0.48;     // 20–40 мин (или подтаяло после 1-го повтора): холод холодильника без льдышек
-      if (age < FROST_STAGE_MS * 3) return 0.78;     // 40–60 мин: проступают молодые льдышки
-      return 1.0;                                    // 60+ мин: полные кристаллические льдышки
+    function getActiveContextBonus() {
+      let mult = 1.0;
+      if (state.reverseEnabled) mult *= 1.20;
+      if (typeof CurtainGame !== 'undefined' && CurtainGame.isActive()) mult *= 1.15;
+      if (typeof RoleCard !== 'undefined' && RoleCard.isOpen()) mult *= 1.15;
+      return mult;
     }
 
     function getCurrentReciteChallenge() {
-      if (state.curtainRatio >= 0.78) return 'blind';
-      const maskedInitials = state.tulleMaskMode === 'initials' && state.tulleRatio >= 0.45;
-      const blurredTulle = state.tulleBlur >= 3.0 && state.tulleRatio >= 0.52;
-      if (maskedInitials || blurredTulle) return 'tulle';
+      if (state.curtainRatio >= 0.48) return 'blind';
+      if (state.tulleRatio >= 0.35) {
+        if (state.tulleMaskMode === 'initials' || state.tulleBlur >= 4.5) return 'tulle';
+        if (state.tulleBlur >= 2.0) return 'mid';
+      }
       return 'open';
     }
 
+    /* Точная проверка по координатам КАЖДОГО слова: было ли оно накрыто шторой или заблюренной тюлью/А.. */
+    function getWordChallengeAt(wordIdx) {
+      const bonus = getActiveContextBonus();
+      const el = wordEls[wordIdx];
+      if (!el || !appEl) {
+        return { level: getCurrentReciteChallenge(), bonus };
+      }
+      const wr = el.getBoundingClientRect();
+      if (wr.width < 1 && wr.height < 1) {
+        return { level: getCurrentReciteChallenge(), bonus };
+      }
+      const appRect = appEl.getBoundingClientRect();
+      const appW = appRect.width || window.innerWidth || 390;
+      const wordCenterX = wr.left + wr.width * 0.5;
+      const curtainEdgeX = appRect.left + (1 - state.curtainRatio) * appW;
+      const tulleEdgeX = appRect.left + (1 - state.tulleRatio) * appW;
+
+      if (state.curtainRatio >= 0.08 && wordCenterX >= curtainEdgeX - 4) {
+        return { level: 'blind', bonus };
+      }
+      if (state.tulleRatio >= 0.08 && wordCenterX >= tulleEdgeX - 4) {
+        if (state.tulleMaskMode === 'initials' || state.tulleBlur >= 4.5) {
+          return { level: 'tulle', bonus };
+        }
+        if (state.tulleBlur >= 2.0) {
+          return { level: 'mid', bonus };
+        }
+      }
+      return { level: 'open', bonus };
+    }
+
     function pickStrongerChallenge(a, b) {
-      const rank = { open: 0, tulle: 1, blind: 2 };
+      const rank = { open: 0, mid: 1, tulle: 2, blind: 3 };
       return (rank[b] || 0) > (rank[a] || 0) ? b : (a || 'open');
     }
 
-    /* Локальное оттаивание отдельного слова/строки:
-       - со льдышек (0.78..1.0): 1-е повторение стаивает льдышки -> матовый холод холодильника (0.48, без льдышек);
-         вслепую за глухой шторой — мгновенный прорыв в золото!
-       - с холода холодильника (0.48): повтор с закрытой заблюренной тюлью или А.. сразу зажигает чистое золото (0.0);
-         открытым текстом — ощутимо теплеет (0.22), а следующий повтор возвращает полное золото (0.0). */
-    function applyWordSpokenHeat(wordIdx, challengeLevel = 'open') {
+    /* Подсчёт нескольких кругов повторения внутри ОДНОГО включения микрофона */
+    function markSessionWordRead(wordIdx, overridePass = null) {
+      if (wordIdx < 0 || wordIdx >= normWords.length) return;
+      sessionReadWords.add(wordIdx);
+      const passInfo = overridePass || getWordChallengeAt(wordIdx);
+      const prevSeq = sessionWordLastSeq.get(wordIdx);
+      let list = sessionWordPasses.get(wordIdx);
+      if (!list) {
+        list = [];
+        sessionWordPasses.set(wordIdx, list);
+      }
+      if (prevSeq === undefined || (sessionHitSeq - prevSeq) >= 4) {
+        if (list.length < 6) {
+          list.push({ level: passInfo.level, bonus: passInfo.bonus });
+        } else {
+          const last = list[list.length - 1];
+          last.level = pickStrongerChallenge(last.level, passInfo.level);
+          last.bonus = Math.max(last.bonus, passInfo.bonus);
+        }
+      } else if (list.length > 0) {
+        const last = list[list.length - 1];
+        last.level = pickStrongerChallenge(last.level, passInfo.level);
+        last.bonus = Math.max(last.bonus, passInfo.bonus);
+      }
+      sessionWordLastSeq.set(wordIdx, ++sessionHitSeq);
+      sessionWordChallenge.set(wordIdx, pickStrongerChallenge(sessionWordChallenge.get(wordIdx), passInfo.level));
+    }
+
+    function unmarkSessionWordRead(wordIdx) {
+      const list = sessionWordPasses.get(wordIdx);
+      if (list && list.length > 0) {
+        list.pop();
+        if (list.length === 0) {
+          sessionWordPasses.delete(wordIdx);
+          sessionReadWords.delete(wordIdx);
+        }
+      } else {
+        sessionReadWords.delete(wordIdx);
+      }
+    }
+
+    function applySingleWordPass(wordIdx, challengeLevel = 'open', bonusMult = 1.0, burstWeight = 1.0, spacedBudget = { used: 0 }) {
       const prevFrost = getWordFrost(wordIdx);
+      const prevTier = state.wordTier[wordIdx] || 0;
+      const prevBlind = state.wordBlind[wordIdx] || 0;
       const now = Date.now();
+      const tauMs = getWordStabilityMs(wordIdx);
+
+      const isRecall = challengeLevel === 'tulle' || challengeLevel === 'blind';
+      const isMid = challengeLevel === 'mid';
+      const baseHeatGain = challengeLevel === 'blind' ? 3.5 : (challengeLevel === 'tulle' ? 3.2 : (isMid ? 1.9 : 1.0));
+      const baseBlindGain = challengeLevel === 'blind' ? 1.25 : (challengeLevel === 'tulle' ? 1.15 : (isMid ? 0.48 : 0.0));
+      const effHeat = baseHeatGain * bonusMult * burstWeight;
+      const effBlind = baseBlindGain * bonusMult * burstWeight;
+
       let flareKind = 'ok';
+      const wasLearnedBefore = prevTier >= 0.35 || prevBlind >= 1.20;
+      const maxSpacedTierJump = Math.max(0, 1.10 - spacedBudget.used);
 
       if (prevFrost >= FROST_ICICLE_THRESHOLD) {
-        if (challengeLevel === 'blind') {
-          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + 1.8;
+        if (isRecall && wasLearnedBefore) {
+          // Уже выученная ранее строфа: 1 чистое прочтение под заблюренной тюлью/А../шторой СРАЗУ пробивает лёд в более плотное золото!
+          const tierJump = Math.min(maxSpacedTierJump, 1.05);
+          state.wordTier[wordIdx] = Math.min(5.0, prevTier + tierJump);
+          spacedBudget.used += tierJump;
+          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + effHeat * 1.45;
+          state.wordBlind[wordIdx] = prevBlind + effBlind * 1.35;
           state.wordHeatAt[wordIdx] = now;
           flareKind = 'thaw_gold';
-        } else if (challengeLevel === 'tulle') {
-          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + 1.3;
-          state.wordHeatAt[wordIdx] = now - Math.round(FROST_STAGE_MS * 1.12); // -> 0.48 (холодильник без льдышек)
+        } else if (isRecall) {
+          // Хрупкая 1-разовая строфа с длинными сосульками: 1-й проход сбивает сосульки -> матовый иней (2-й сразу зажжёт золото!)
+          const tierJump = Math.min(maxSpacedTierJump, 0.38);
+          state.wordTier[wordIdx] = Math.min(5.0, prevTier + tierJump);
+          spacedBudget.used += tierJump;
+          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + effHeat * 1.25;
+          state.wordBlind[wordIdx] = prevBlind + effBlind * 1.15;
+          const nextTau = getWordStabilityMs(wordIdx);
+          state.wordHeatAt[wordIdx] = now - Math.round(nextTau * 0.54); // frost ≈ 0.42 (без сосулек!)
+          flareKind = 'thaw';
+        } else if (isMid) {
+          const tierJump = Math.min(maxSpacedTierJump, 0.32);
+          state.wordTier[wordIdx] = Math.min(5.0, prevTier + tierJump);
+          spacedBudget.used += tierJump;
+          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + effHeat * 1.15;
+          state.wordBlind[wordIdx] = prevBlind + effBlind;
+          const nextTau = getWordStabilityMs(wordIdx);
+          state.wordHeatAt[wordIdx] = now - Math.round(nextTau * 0.50); // frost ≈ 0.38
           flareKind = 'thaw';
         } else {
-          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + 1.0;
-          state.wordHeatAt[wordIdx] = now - Math.round(FROST_STAGE_MS * 1.38); // -> 0.48 (холодильник без льдышек)
+          // Открытое чтение на полном льду: сбивает сосульки в матовый холод холодильника
+          const tierJump = Math.min(maxSpacedTierJump, 0.14);
+          state.wordTier[wordIdx] = Math.min(5.0, prevTier + tierJump);
+          spacedBudget.used += tierJump;
+          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + effHeat;
+          const nextTau = getWordStabilityMs(wordIdx);
+          state.wordHeatAt[wordIdx] = now - Math.round(nextTau * 0.58); // frost ≈ 0.47
           flareKind = 'thaw';
         }
-      } else if (prevFrost >= 0.32) {
-        if (challengeLevel === 'tulle' || challengeLevel === 'blind') {
-          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + 1.65;
-          state.wordHeatAt[wordIdx] = now; // -> 0.0 (сияет чистым золотом!)
+      } else if (prevFrost >= 0.18) {
+        if (isRecall || isMid) {
+          // Матовый холод / лёгкая изморозь на слитке: 1 проход под тюлью/А../шторой мгновенно зажигает и уплотняет золото!
+          const tierJump = Math.min(maxSpacedTierJump, isRecall ? 0.98 : 0.55);
+          state.wordTier[wordIdx] = Math.min(5.0, prevTier + tierJump);
+          spacedBudget.used += tierJump;
+          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + effHeat * (isRecall ? 1.40 : 1.20);
+          state.wordBlind[wordIdx] = prevBlind + effBlind * 1.25;
+          state.wordHeatAt[wordIdx] = now;
           flareKind = 'thaw_gold';
         } else {
-          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + 1.0;
-          state.wordHeatAt[wordIdx] = now - Math.round(FROST_STAGE_MS * 0.80); // -> 0.22 (почти оттаяло, проступает золото)
-          flareKind = 'thaw';
+          const tierJump = Math.min(maxSpacedTierJump, 0.18);
+          state.wordTier[wordIdx] = Math.min(5.0, prevTier + tierJump);
+          spacedBudget.used += tierJump;
+          state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + effHeat;
+          state.wordHeatAt[wordIdx] = prevFrost > 0.32 ? (now - Math.round(tauMs * 0.30)) : now;
+          flareKind = prevFrost > 0.32 ? 'thaw' : 'thaw_gold';
         }
-      } else if (prevFrost > 0.05) {
-        state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + (challengeLevel !== 'open' ? 1.5 : 1.0);
-        state.wordHeatAt[wordIdx] = now; // -> 0.0 (сияет чистым золотом!)
-        flareKind = 'thaw_gold';
       } else {
-        state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + (challengeLevel !== 'open' ? 1.35 : 1.0);
+        // Тёплая / свежая сессия (День 1): наращивает кору и золото Дня 1, но мозжечок (tier) ждёт интервалов (потолок 0.55 в День 1!)
+        state.wordHeat[wordIdx] = (state.wordHeat[wordIdx] || 0) + effHeat;
+        state.wordBlind[wordIdx] = prevBlind + effBlind;
+        if (prevTier < 0.55 && (isRecall || isMid)) {
+          const wakeStep = (isRecall ? 0.26 : 0.10) * burstWeight;
+          state.wordTier[wordIdx] = Math.min(0.55, prevTier + wakeStep);
+        }
         state.wordHeatAt[wordIdx] = now;
-        flareKind = 'ok';
+        flareKind = prevFrost > 0.04 ? 'thaw_gold' : 'ok';
       }
 
       if (state.wordMissHeat[wordIdx] > 0) {
-        state.wordMissHeat[wordIdx] = Math.max(0, state.wordMissHeat[wordIdx] - 0.35);
+        state.wordMissHeat[wordIdx] = Math.max(0, state.wordMissHeat[wordIdx] - 0.35 * burstWeight);
       }
       return flareKind;
+    }
+
+    function applyWordSpokenHeat(wordIdx, challengeOrPasses = 'open') {
+      const passes = Array.isArray(challengeOrPasses) && challengeOrPasses.length > 0
+        ? challengeOrPasses
+        : [{ level: typeof challengeOrPasses === 'string' ? challengeOrPasses : 'open', bonus: getActiveContextBonus() }];
+      let bestFlare = 'ok';
+      const rank = { ok: 0, thaw: 1, thaw_gold: 2 };
+      const spacedBudget = { used: 0 };
+      for (let p = 0; p < passes.length; p++) {
+        const w = BURST_DECAY_WEIGHTS[Math.min(BURST_DECAY_WEIGHTS.length - 1, p)];
+        const passObj = passes[p];
+        const fk = applySingleWordPass(wordIdx, passObj.level || 'open', passObj.bonus || 1.0, w, spacedBudget);
+        if ((rank[fk] || 0) > (rank[bestFlare] || 0)) bestFlare = fk;
+      }
+      return bestFlare;
     }
 
     function updateLivingBackground() {
@@ -7108,7 +7463,7 @@
       return Math.max(0, Math.min(1, scroller.scrollTop / maxScroll));
     }
 
-    /* Логарифмическая кривая наслоения: рассчитана на 1 -> 10 -> 40 -> 120+ прочтений */
+    /* Логарифмическая кривая наслоения (для ошибок и совместимости) */
     const HEAT_LOG_SCALE = Math.log1p(120);
 
     function heatToLevel(heat) {
@@ -7116,28 +7471,79 @@
       return Math.min(1.18, Math.log1p(heat) / HEAT_LOG_SCALE);
     }
 
+    function getStageColorRGB(stage) {
+      const s = Math.max(0, Math.min(1, stage));
+      const stops = [
+        { v: 0.00, r: 252, g: 246, b: 196, a: 0.00 },
+        { v: 0.14, r: 252, g: 245, b: 196, a: 0.24 }, // Шампань (1-е прочтение)
+        { v: 0.28, r: 248, g: 206, b: 112, a: 0.36 }, // Мягкий мёд / янтарь
+        { v: 0.43, r: 236, g: 132, b: 70,  a: 0.48 }, // Тёплая медь
+        { v: 0.57, r: 184, g: 112, b: 232, a: 0.58 }, // Фиолетовый порог (потолок открытого чтения)
+        { v: 0.72, r: 238, g: 186, b: 64,  a: 0.66 }, // Золото Дня 1 (под заблюренной тюлью)
+        { v: 0.86, r: 252, g: 208, b: 68,  a: 0.80 }, // Более яркое закреплённое золото
+        { v: 1.00, r: 255, g: 222, b: 78,  a: 0.92 }  // Сияющий 24K золотой слиток
+      ];
+      let lo = stops[0];
+      let hi = stops[stops.length - 1];
+      for (let i = 0; i < stops.length - 1; i++) {
+        if (s >= stops[i].v && s <= stops[i + 1].v) {
+          lo = stops[i];
+          hi = stops[i + 1];
+          break;
+        }
+      }
+      const t = hi.v > lo.v ? Math.max(0, Math.min(1, (s - lo.v) / (hi.v - lo.v))) : 1;
+      return {
+        r: lo.r + (hi.r - lo.r) * t,
+        g: lo.g + (hi.g - lo.g) * t,
+        b: lo.b + (hi.b - lo.b) * t,
+        a: lo.a + (hi.a - lo.a) * t
+      };
+    }
+
+    function getStageColorRGBA(stage, alphaScale = 1, frost = 0, tier = 0) {
+      if (stage <= 0.004) return 'rgba(252, 246, 186, 0)';
+      const base = getStageColorRGB(stage);
+      let r = base.r, g = base.g, b = base.b;
+      if (frost > 0.01) {
+        const f = Math.min(1, frost);
+        const isLightGoldRime = tier >= 3.2 && f < FROST_ICICLE_THRESHOLD;
+        if (f <= 0.56) {
+          const k = Math.min(1, f / 0.56);
+          const blendAmt = isLightGoldRime ? 0.44 : 0.86;
+          const tr = isLightGoldRime ? 174 : 152;
+          const tg = isLightGoldRime ? 216 : 204;
+          const tb = isLightGoldRime ? 244 : 236;
+          r = r + (tr - r) * k * blendAmt;
+          g = g + (tg - g) * k * blendAmt;
+          b = b + (tb - b) * k * blendAmt;
+        } else {
+          const k = Math.min(1, (f - 0.56) / 0.44);
+          const midR = r + (152 - r) * 0.86;
+          const midG = g + (204 - g) * 0.86;
+          const midB = b + (236 - b) * 0.86;
+          r = midR + (96 - midR) * k;
+          g = midG + (192 - midG) * k;
+          b = midB + (254 - midB) * k;
+        }
+      }
+      const a = Math.min(1, base.a * alphaScale);
+      return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${a.toFixed(3)})`;
+    }
+
     function getHeatColorRGBA(heat, alphaScale = 1, kind = 'ok', frost = 0) {
       const lvl = heatToLevel(heat);
       if (lvl <= 0.001) return 'rgba(252, 246, 186, 0)';
-
-      // Тонкий сдвиг цвета по мере десятков и сотен повторений
-      const stops = kind === 'miss'
-        ? [
-            { v: 0.0,  r: 232, g: 150, b: 150, a: 0.0 },
-            { v: 0.14, r: 230, g: 145, b: 145, a: 0.24 },
-            { v: 0.36, r: 226, g: 120, b: 124, a: 0.40 },
-            { v: 0.65, r: 218, g: 88,  b: 98,  a: 0.56 },
-            { v: 1.0,  r: 204, g: 62,  b: 84,  a: 0.70 }
-          ]
-        : [
-            { v: 0.0,  r: 252, g: 246, b: 186, a: 0.0 },
-            { v: 0.14, r: 252, g: 244, b: 184, a: 0.22 },
-            { v: 0.34, r: 246, g: 212, b: 108, a: 0.34 },
-            { v: 0.56, r: 244, g: 176, b: 68,  a: 0.48 },
-            { v: 0.78, r: 236, g: 118, b: 62,  a: 0.62 },
-            { v: 1.0,  r: 186, g: 106, b: 236, a: 0.74 }
-          ];
-
+      if (kind !== 'miss') {
+        return getStageColorRGBA(Math.min(1, lvl), alphaScale, frost, 0);
+      }
+      const stops = [
+        { v: 0.0,  r: 232, g: 150, b: 150, a: 0.0 },
+        { v: 0.14, r: 230, g: 145, b: 145, a: 0.24 },
+        { v: 0.36, r: 226, g: 120, b: 124, a: 0.40 },
+        { v: 0.65, r: 218, g: 88,  b: 98,  a: 0.56 },
+        { v: 1.0,  r: 204, g: 62,  b: 84,  a: 0.70 }
+      ];
       let lo = stops[0];
       let hi = stops[stops.length - 1];
       for (let i = 0; i < stops.length - 1; i++) {
@@ -7148,31 +7554,95 @@
         }
       }
       const t = hi.v > lo.v ? Math.max(0, Math.min(1, (lvl - lo.v) / (hi.v - lo.v))) : 1;
-      let r = lo.r + (hi.r - lo.r) * t;
-      let g = lo.g + (hi.g - lo.g) * t;
-      let b = lo.b + (hi.b - lo.b) * t;
-      if (kind === 'ok' && frost > 0.01) {
-        const f = Math.min(1, frost);
-        if (f <= 0.56) {
-          // 0 -> 0.56: тёплое золото -> матовый прохладный серебристо-голубой холод холодильника (без ледяной резкости)
-          const k = Math.min(1, f / 0.56);
-          const tr = 152, tg = 204, tb = 236;
-          r = r + (tr - r) * k * 0.86;
-          g = g + (tg - g) * k * 0.86;
-          b = b + (tb - b) * k * 0.86;
-        } else {
-          // 0.56 -> 1.0: холод холодильника -> хрустящий ледяной циан с кристаллами
-          const k = Math.min(1, (f - 0.56) / 0.44);
-          const midR = r + (152 - r) * 0.86;
-          const midG = g + (204 - g) * 0.86;
-          const midB = b + (236 - b) * 0.86;
-          r = midR + (96 - midR) * k;
-          g = midG + (192 - midG) * k;
-          b = midB + (254 - midB) * k;
-        }
-      }
+      const r = lo.r + (hi.r - lo.r) * t;
+      const g = lo.g + (hi.g - lo.g) * t;
+      const b = lo.b + (hi.b - lo.b) * t;
       const a = Math.min(1, (lo.a + (hi.a - lo.a) * t) * alphaScale);
       return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${a.toFixed(3)})`;
+    }
+
+    function computeMemoryVisualBins() {
+      const stageSum = new Float32Array(HEATMAP_BINS);
+      const halfHSum = new Float32Array(HEATMAP_BINS);
+      const tierSum = new Float32Array(HEATMAP_BINS);
+      const icicleSum = new Float32Array(HEATMAP_BINS);
+      const cnt = new Float32Array(HEATMAP_BINS);
+      const len = state.wordHeat.length;
+      for (let i = 0; i < len; i++) {
+        const h = displayHeat[i] !== undefined ? displayHeat[i] : (state.wordHeat[i] || 0);
+        const bl = displayBlind[i] !== undefined ? displayBlind[i] : (state.wordBlind[i] || 0);
+        const ti = displayTier[i] !== undefined ? displayTier[i] : (state.wordTier[i] || 0);
+        if (h <= 0.02 && bl <= 0.02 && ti <= 0.02) continue;
+        const stg = computeWordColorStage(h, bl, ti);
+        const hh = computeWordRibbonHalfH(h, bl, ti);
+        const isc = computeWordIcicleScale(h, bl, ti);
+        const s = wordNormStart[i] !== undefined ? wordNormStart[i] : (len > 1 ? i / len : 0.5);
+        const e = wordNormEnd[i] !== undefined ? wordNormEnd[i] : s;
+        const bStart = Math.max(0, Math.min(HEATMAP_BINS - 1, Math.floor(s * HEATMAP_BINS)));
+        const bEnd = Math.max(bStart, Math.min(HEATMAP_BINS - 1, Math.ceil(e * HEATMAP_BINS) - 1));
+        for (let b = bStart; b <= bEnd; b++) {
+          stageSum[b] += stg;
+          halfHSum[b] += hh;
+          tierSum[b] += ti;
+          icicleSum[b] += isc;
+          cnt[b] += 1;
+        }
+      }
+      const stageBins = new Float32Array(HEATMAP_BINS);
+      const halfHBins = new Float32Array(HEATMAP_BINS);
+      const tierBins = new Float32Array(HEATMAP_BINS);
+      const icicleBins = new Float32Array(HEATMAP_BINS);
+      const hasVal = new Uint8Array(HEATMAP_BINS);
+      for (let b = 0; b < HEATMAP_BINS; b++) {
+        if (cnt[b] > 0) {
+          stageBins[b] = stageSum[b] / cnt[b];
+          halfHBins[b] = halfHSum[b] / cnt[b];
+          tierBins[b] = tierSum[b] / cnt[b];
+          icicleBins[b] = icicleSum[b] / cnt[b];
+          hasVal[b] = 1;
+        } else {
+          icicleBins[b] = 1.0;
+        }
+      }
+      // Заполняем только пустые микро-стыки (1-2 бина), чтобы не было резких разрывов на границах строф
+      for (let pass = 0; pass < 2; pass++) {
+        const nS = stageBins.slice(), nH = halfHBins.slice(), nT = tierBins.slice(), nI = icicleBins.slice(), nV = hasVal.slice();
+        for (let b = 0; b < HEATMAP_BINS; b++) {
+          if (hasVal[b]) continue;
+          const hasL = b > 0 && hasVal[b - 1];
+          const hasR = b < HEATMAP_BINS - 1 && hasVal[b + 1];
+          if (hasL && hasR) {
+            nS[b] = (stageBins[b - 1] + stageBins[b + 1]) * 0.5;
+            nH[b] = (halfHBins[b - 1] + halfHBins[b + 1]) * 0.5;
+            nT[b] = (tierBins[b - 1] + tierBins[b + 1]) * 0.5;
+            nI[b] = (icicleBins[b - 1] + icicleBins[b + 1]) * 0.5;
+            nV[b] = 1;
+          } else if (hasL) {
+            nS[b] = stageBins[b - 1];
+            nH[b] = halfHBins[b - 1] * 0.72;
+            nT[b] = tierBins[b - 1];
+            nI[b] = icicleBins[b - 1];
+            nV[b] = 1;
+          } else if (hasR) {
+            nS[b] = stageBins[b + 1];
+            nH[b] = halfHBins[b + 1] * 0.72;
+            nT[b] = tierBins[b + 1];
+            nI[b] = icicleBins[b + 1];
+            nV[b] = 1;
+          }
+        }
+        stageBins.set(nS); halfHBins.set(nH); tierBins.set(nT); icicleBins.set(nI); hasVal.set(nV);
+      }
+      // Мягкое сглаживание контура толщины волны (±1 бин) для шёлковой плавности переходов между строфами
+      const smoothH = new Float32Array(HEATMAP_BINS);
+      for (let b = 0; b < HEATMAP_BINS; b++) {
+        const c = halfHBins[b];
+        if (c <= 0.01) continue;
+        const l = b > 0 && halfHBins[b - 1] > 0.01 ? halfHBins[b - 1] : c;
+        const r = b < HEATMAP_BINS - 1 && halfHBins[b + 1] > 0.01 ? halfHBins[b + 1] : c;
+        smoothH[b] = c * 0.54 + l * 0.23 + r * 0.23;
+      }
+      return { stageBins, halfHBins: smoothH, tierBins, icicleBins };
     }
 
     function computeFrostBins() {
@@ -7271,8 +7741,9 @@
       scheduleHeatmapRender();
     }
 
-    function drawHeatmapRibbon(ctx, smoothBins, padX, trackW, midY, ampScale, alphaScale, kind = 'ok', frostBins = null) {
+    function drawHeatmapRibbon(ctx, smoothBins, padX, trackW, midY, ampScale, alphaScale, kind = 'ok', frostBins = null, memBins = null) {
       let segStart = -1;
+      const useMem = kind === 'ok' && memBins && memBins.stageBins && memBins.halfHBins;
       const drawSegment = (start, end) => {
         const xLeft = padX + (start / (HEATMAP_BINS - 1)) * trackW;
         const xRight = padX + (end / (HEATMAP_BINS - 1)) * trackW;
@@ -7282,22 +7753,35 @@
         if (spanPx < 4.5) {
           let peak = 0;
           let peakFrost = 0;
+          let peakStage = 0;
+          let peakHalfH = 0;
+          let peakTier = 0;
           for (let i = start; i <= end; i++) {
             if (smoothBins[i] > peak) peak = smoothBins[i];
             if (frostBins && frostBins[i] > peakFrost) peakFrost = frostBins[i];
+            if (useMem) {
+              if (memBins.stageBins[i] > peakStage) peakStage = memBins.stageBins[i];
+              if (memBins.halfHBins[i] > peakHalfH) peakHalfH = memBins.halfHBins[i];
+              if (memBins.tierBins[i] > peakTier) peakTier = memBins.tierBins[i];
+            }
           }
           const lvl = heatToLevel(peak);
           const cx = (xLeft + xRight) * 0.5;
           const rx = Math.max(1.8, spanPx * 0.5 + 0.85);
-          const ry = (2.1 + lvl * 12.2) * ampScale;
+          const ry = useMem
+            ? Math.max(2.0, peakHalfH * ampScale)
+            : (2.1 + lvl * 5.2) * ampScale;
           const rad = Math.max(rx, ry);
+          const colFn = (sc) => useMem
+            ? getStageColorRGBA(peakStage, sc, peakFrost, peakTier)
+            : getHeatColorRGBA(peak, sc, kind, peakFrost);
           ctx.save();
           ctx.translate(cx, midY);
           ctx.scale(rx / rad, ry / rad);
           const rg = ctx.createRadialGradient(0, 0, 0.3, 0, 0, rad);
-          rg.addColorStop(0, getHeatColorRGBA(peak, alphaScale, kind, peakFrost));
-          rg.addColorStop(0.62, getHeatColorRGBA(peak, alphaScale * 0.45, kind, peakFrost));
-          rg.addColorStop(1, getHeatColorRGBA(peak, 0, kind, peakFrost));
+          rg.addColorStop(0, colFn(alphaScale));
+          rg.addColorStop(0.62, colFn(alphaScale * 0.45));
+          rg.addColorStop(1, colFn(0));
           ctx.fillStyle = rg;
           ctx.beginPath();
           ctx.arc(0, 0, rad, 0, Math.PI * 2);
@@ -7314,14 +7798,17 @@
           const frac = stepCount > 1 ? s / (stepCount - 1) : 0.5;
           const bIdx = Math.round(start + frac * (end - start));
           const bf = frostBins ? frostBins[bIdx] : 0;
-          grad.addColorStop(frac, getHeatColorRGBA(smoothBins[bIdx], alphaScale, kind, bf));
+          const stopColor = useMem
+            ? getStageColorRGBA(memBins.stageBins[bIdx], alphaScale, bf, memBins.tierBins[bIdx])
+            : getHeatColorRGBA(smoothBins[bIdx], alphaScale, kind, bf);
+          grad.addColorStop(frac, stopColor);
         }
 
         for (let i = start; i <= end; i++) {
           const x = padX + (i / (HEATMAP_BINS - 1)) * trackW;
-          const lvl = heatToLevel(smoothBins[i]);
-          // Деликатное нарастание слоёв: на первых прочтениях тонкая вуаль, к сотням — богатая волна
-          const halfH = (2.0 + lvl * 12.6) * ampScale;
+          const halfH = useMem
+            ? Math.max(1.8, memBins.halfHBins[i]) * ampScale
+            : (2.0 + heatToLevel(smoothBins[i]) * 5.2) * ampScale;
           ptsTop.push({ x, y: midY - halfH });
           ptsBot.push({ x, y: midY + halfH });
         }
@@ -7379,7 +7866,7 @@
 
     /* 2B. Матовый «наросший холод как в холодильнике» (изморозь на гранях полоски БЕЗ торчащих льдышек)
        Появляется при frost >= 0.30 (остывание 20–40 мин ИЛИ сразу после 1-го повтора замёрзшей строки, когда льдышки подтаяли) */
-    function drawFreezerFrostLayer(ctx, smoothOkBins, frostBins, padX, trackW, midY, trackH, trackR) {
+    function drawFreezerFrostLayer(ctx, smoothOkBins, frostBins, padX, trackW, midY, trackH, trackR, tierBins = null) {
       let segStart = -1;
       const drawRimeSpan = (start, end) => {
         const xLeft = padX + (start / HEATMAP_BINS) * trackW;
@@ -7389,12 +7876,16 @@
 
         let sumF = 0;
         let maxF = 0;
+        let sumTier = 0;
         for (let i = start; i <= end; i++) {
           sumF += frostBins[i];
           if (frostBins[i] > maxF) maxF = frostBins[i];
+          if (tierBins) sumTier += tierBins[i];
         }
         const avgF = sumF / (end - start + 1);
-        const rimeAmt = Math.max(0, Math.min(1, (avgF - 0.26) / 0.28));
+        const avgTier = tierBins ? (sumTier / (end - start + 1)) : 0;
+        const lightGoldRime = avgTier >= 3.2 && maxF < FROST_ICICLE_THRESHOLD;
+        const rimeAmt = Math.max(0, Math.min(1, (avgF - 0.24) / 0.28)) * (lightGoldRime ? 0.64 : 1.0);
         if (rimeAmt <= 0.02) return;
 
         // 1) Матовый налёт холода внутри самой 7px стеклянной полоски (как стенка морозилки)
@@ -7463,8 +7954,8 @@
     }
 
     /* 2C. Деликатные полупрозрачные ЛЬДЫШКИ и ледяные грани (строго там, где frost >= 0.62!)
-       При локальном оттаивании одной строки льдышки исчезают ТОЛЬКО на её отрезке, оставляя соседние участки во льду */
-    function drawIceCrystalsLayer(ctx, smoothOkBins, frostBins, padX, trackW, midY, trackH, trackR) {
+       Длина нижних сосулек зависит от хрупкости следа (icicleBins): у 1-разового шампанского длиннее, у закреплённых строф короче, а у золотого слитка сосулек нет! */
+    function drawIceCrystalsLayer(ctx, smoothOkBins, frostBins, padX, trackW, midY, trackH, trackR, icicleBins = null) {
       const topRimY = midY - trackR + 0.35;
       const botRimY = midY + trackR - 0.35;
 
@@ -7553,11 +8044,13 @@
         const iceStr = Math.max(0, Math.min(1, (fCenter - 0.60) / 0.38)) * edgeBlend;
         if (iceStr <= 0.06) continue;
 
-        // --- Нижняя свисающая льдышка-сосулька ---
+        const fragScale = icicleBins ? (sampleBinAtX(icicleBins, cx, padX, trackW) || 1.0) : 1.0;
+
+        // --- Нижняя свисающая льдышка-сосулька (длина зависит от хрупкости памяти!) ---
         if (h2 > 0.14) {
           const isPrimary = h3 > 0.44;
-          const baseHalfW = (isPrimary ? (1.15 + h4 * 0.85) : (0.72 + h4 * 0.55)) * (0.65 + 0.35 * iceStr);
-          const len = (isPrimary ? (4.4 + h1 * 4.5) : (2.1 + h1 * 2.4)) * iceStr;
+          const baseHalfW = (isPrimary ? (1.15 + h4 * 0.85) : (0.72 + h4 * 0.55)) * (0.65 + 0.35 * iceStr) * (0.84 + 0.16 * fragScale);
+          const len = (isPrimary ? (4.4 + h1 * 4.5) : (2.1 + h1 * 2.4)) * iceStr * fragScale;
           const lean = (h4 - 0.5) * 1.1;
           const tipX = cx + lean;
           const tipY = botRimY + len;
@@ -7673,17 +8166,18 @@
       const smoothOkBins = computeHeatBins(displayHeat);
       const smoothMissBins = computeHeatBins(displayMissHeat);
       const frostBins = computeFrostBins();
+      const memBins = computeMemoryVisualBins();
 
-      // 1. Внешние тонкие многослойные ауры (верные золотые / остывшие синим инеем + ошибочные розовые)
+      // 1. Внешние тонкие многослойные ауры (Expansion -> Pruning: пышная рабочая волна усаживается в стройный золотой слиток!)
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      drawHeatmapRibbon(ctx, smoothOkBins, padX, trackW, midY, 1.0, 0.78, 'ok', frostBins);
-      drawHeatmapRibbon(ctx, smoothOkBins, padX, trackW, midY, 0.56, 0.90, 'ok', frostBins);
+      drawHeatmapRibbon(ctx, smoothOkBins, padX, trackW, midY, 1.0, 0.80, 'ok', frostBins, memBins);
+      drawHeatmapRibbon(ctx, smoothOkBins, padX, trackW, midY, 0.58, 0.92, 'ok', frostBins, memBins);
       drawHeatmapRibbon(ctx, smoothMissBins, padX, trackW, midY, 0.96, 0.82, 'miss');
       drawHeatmapRibbon(ctx, smoothMissBins, padX, trackW, midY, 0.54, 0.92, 'miss');
       ctx.restore();
 
-      // 2. Тонкая сердцевина прогресса внутри 7px прозрачной стеклянной полоски
+      // 2. Сердцевина прогресса внутри 7px прозрачной стеклянной полоски (у закреплённого золотого слитка — отдельный металлический блеск!)
       ctx.save();
       ctx.beginPath();
       ctx.roundRect(padX, midY - trackR, trackW, trackH, trackR);
@@ -7697,21 +8191,27 @@
         const bw = (trackW / HEATMAP_BINS) + 0.8;
 
         if (okVal > 0.04) {
-          const lvl = heatToLevel(okVal);
+          const stg = memBins.stageBins[i] || 0;
+          const ti = memBins.tierBins[i] || 0;
           const f = frostBins[i] || 0;
-          const coreH = Math.min(trackH, 1.6 + lvl * 5.2);
-          const coreAlpha = Math.min(0.92, 0.28 + lvl * 0.64);
+          const ingotGleam = Math.max(0, Math.min(1, (ti - 0.9) / 2.4)); // 0 (День 1) -> 1 (зрелый золотой слиток!)
+          const coreH = Math.min(trackH, 1.9 + stg * 3.8 + ingotGleam * 1.25);
+          const coreAlpha = Math.min(0.96, 0.28 + stg * 0.52 + ingotGleam * 0.16);
+          const baseRGB = getStageColorRGB(stg);
           const coreGrad = ctx.createLinearGradient(0, midY - coreH * 0.5, 0, midY + coreH * 0.5);
+
           if (f > 0.05) {
+            const isLightGoldRime = ti >= 3.2 && f < FROST_ICICLE_THRESHOLD;
             let cTop, cMid, cBot;
             if (f <= 0.56) {
-              // Наросший холод холодильника / лёгкое подтаивание: мягкий серебристо-морозный оттенок, с тёплым подтоном при оттаивании
-              const k = Math.min(1, f / 0.56);
-              cTop = `rgba(${Math.round(255 + (206 - 255) * k)}, ${Math.round(248 + (234 - 248) * k)}, ${Math.round(214 + (250 - 214) * k)}, ${(coreAlpha * 0.58).toFixed(3)})`;
-              cMid = `rgba(${Math.round(255 + (156 - 255) * k)}, ${Math.round(244 + (212 - 244) * k)}, ${Math.round(198 + (242 - 198) * k)}, ${coreAlpha.toFixed(3)})`;
-              cBot = `rgba(${Math.round(243 + (116 - 243) * k)}, ${Math.round(198 + (186 - 198) * k)}, ${Math.round(79 + (230 - 79) * k)}, ${(coreAlpha * 0.70).toFixed(3)})`;
+              const k = Math.min(1, f / 0.56) * (isLightGoldRime ? 0.44 : 1.0);
+              const hiR = isLightGoldRime ? 255 : Math.min(255, baseRGB.r + 22);
+              const hiG = isLightGoldRime ? 248 : Math.min(255, baseRGB.g + 22);
+              const hiB = isLightGoldRime ? 196 : Math.min(255, baseRGB.b + 20);
+              cTop = `rgba(${Math.round(hiR + (206 - hiR) * k)}, ${Math.round(hiG + (234 - hiG) * k)}, ${Math.round(hiB + (250 - hiB) * k)}, ${(coreAlpha * (isLightGoldRime ? 0.72 : 0.58)).toFixed(3)})`;
+              cMid = `rgba(${Math.round(hiR + (156 - hiR) * k)}, ${Math.round(hiG + (212 - hiG) * k)}, ${Math.round(hiB + (242 - hiB) * k)}, ${coreAlpha.toFixed(3)})`;
+              cBot = `rgba(${Math.round(baseRGB.r + (116 - baseRGB.r) * k)}, ${Math.round(baseRGB.g + (186 - baseRGB.g) * k)}, ${Math.round(baseRGB.b + (230 - baseRGB.b) * k)}, ${(coreAlpha * 0.72).toFixed(3)})`;
             } else {
-              // Полный лёд (льдышки): хрустально-ледяной циан
               const k = Math.min(1, (f - 0.56) / 0.44);
               cTop = `rgba(${Math.round(206 + (182 - 206) * k)}, ${Math.round(234 + (238 - 234) * k)}, ${Math.round(250 + (255 - 250) * k)}, ${(coreAlpha * 0.62).toFixed(3)})`;
               cMid = `rgba(${Math.round(156 + (114 - 156) * k)}, ${Math.round(212 + (208 - 212) * k)}, ${Math.round(242 + (255 - 242) * k)}, ${coreAlpha.toFixed(3)})`;
@@ -7721,12 +8221,31 @@
             coreGrad.addColorStop(0.5, cMid);
             coreGrad.addColorStop(1, cBot);
           } else {
-            coreGrad.addColorStop(0, `rgba(255, 248, 214, ${(coreAlpha * 0.52).toFixed(3)})`);
-            coreGrad.addColorStop(0.5, `rgba(255, 244, 198, ${coreAlpha.toFixed(3)})`);
-            coreGrad.addColorStop(1, `rgba(243, 198, 79, ${(coreAlpha * 0.62).toFixed(3)})`);
+            const topR = Math.min(255, Math.round(baseRGB.r + (255 - baseRGB.r) * (0.24 + ingotGleam * 0.34)));
+            const topG = Math.min(255, Math.round(baseRGB.g + (236 - baseRGB.g) * (0.22 + ingotGleam * 0.34)));
+            const topB = Math.min(255, Math.round(baseRGB.b + (132 - baseRGB.b) * (0.18 + ingotGleam * 0.26)));
+            const midR = Math.min(255, Math.round(baseRGB.r + (255 - baseRGB.r) * (0.20 + ingotGleam * 0.42)));
+            const midG = Math.min(255, Math.round(baseRGB.g + (238 - baseRGB.g) * (0.20 + ingotGleam * 0.42)));
+            const midB = Math.min(255, Math.round(baseRGB.b + (142 - baseRGB.b) * (0.16 + ingotGleam * 0.30)));
+            const botR = Math.max(0, Math.round(baseRGB.r * (0.94 - ingotGleam * 0.04)));
+            const botG = Math.max(0, Math.round(baseRGB.g * (0.86 - ingotGleam * 0.08)));
+            const botB = Math.max(0, Math.round(baseRGB.b * (0.68 - ingotGleam * 0.14)));
+            coreGrad.addColorStop(0, `rgba(${topR}, ${topG}, ${topB}, ${(coreAlpha * (0.62 + ingotGleam * 0.26)).toFixed(3)})`);
+            coreGrad.addColorStop(0.5, `rgba(${midR}, ${midG}, ${midB}, ${coreAlpha.toFixed(3)})`);
+            coreGrad.addColorStop(1, `rgba(${botR}, ${botG}, ${botB}, ${(coreAlpha * (0.72 + ingotGleam * 0.22)).toFixed(3)})`);
           }
           ctx.fillStyle = coreGrad;
           ctx.fillRect(bx, midY - coreH * 0.5, bw, coreH);
+
+          // Благородный зеркальный блик 24K слитка золота (острая золотисто-белая жилка строго по центру!)
+          if (ingotGleam > 0.12 && f < FROST_ICICLE_THRESHOLD) {
+            const sheenFade = f > 0.05 ? (1 - f * 1.15) : 1.0;
+            const sheenA = Math.max(0, ingotGleam * 0.72 * sheenFade);
+            if (sheenA > 0.03) {
+              ctx.fillStyle = `rgba(255, 250, 206, ${sheenA.toFixed(3)})`;
+              ctx.fillRect(bx, midY - 0.55, bw, 1.1);
+            }
+          }
         }
 
         if (missVal > 0.04) {
@@ -7743,11 +8262,11 @@
       }
       ctx.restore();
 
-      // 2B. Матовый «наросший холод как в холодильнике» (без льдышек — для остывших и подтаявших строк)
-      drawFreezerFrostLayer(ctx, smoothOkBins, frostBins, padX, trackW, midY, trackH, trackR);
+      // 2B. Матовый «наросший холод как в холодильнике» и лёгкая изморозь поверх золотого слитка
+      drawFreezerFrostLayer(ctx, smoothOkBins, frostBins, padX, trackW, midY, trackH, trackR, memBins.tierBins);
 
-      // 2C. Кристаллические льдышки и ледяные грани (только там, где участок действительно замёрз: frost >= 0.62)
-      drawIceCrystalsLayer(ctx, smoothOkBins, frostBins, padX, trackW, midY, trackH, trackR);
+      // 2C. Кристаллические льдышки и ледяные грани с длиной, зависящей от хрупкости следа (frost >= 0.62)
+      drawIceCrystalsLayer(ctx, smoothOkBins, frostBins, padX, trackW, midY, trackH, trackR, memBins.icicleBins);
 
       // 3. Компактные вспышки в местах приземления пыли (золотые, розовые, таяние льда и вспышка возврата золота)
       const now = performance.now();
@@ -7863,6 +8382,26 @@
           } else {
             displayFrost[i] = targetFrost;
           }
+
+          const targetTier = state.wordTier[i] || 0;
+          const curTier = displayTier[i] !== undefined ? displayTier[i] : targetTier;
+          const diffTier = targetTier - curTier;
+          if (Math.abs(diffTier) > 0.006) {
+            displayTier[i] = curTier + diffTier * 0.12;
+            needMore = true;
+          } else {
+            displayTier[i] = targetTier;
+          }
+
+          const targetBlind = state.wordBlind[i] || 0;
+          const curBlind = displayBlind[i] !== undefined ? displayBlind[i] : targetBlind;
+          const diffBlind = targetBlind - curBlind;
+          if (Math.abs(diffBlind) > 0.008) {
+            displayBlind[i] = curBlind + diffBlind * 0.14;
+            needMore = true;
+          } else {
+            displayBlind[i] = targetBlind;
+          }
         }
 
         if (barFlares.length > 0 || meltDrops.length > 0) needMore = true;
@@ -7970,7 +8509,7 @@
           continue;
         }
 
-        const okLvl = heatToLevel(ok);
+        const okLvl = computeWordColorStage(ok, state.wordBlind[i] || 0, state.wordTier[i] || 0);
         const missLvl = heatToLevel(miss);
         let rgb;
         let glowLvl;
@@ -7979,18 +8518,20 @@
           rgb = getTextHeatRGB(missLvl, 'miss');
           glowLvl = missLvl;
         } else if (ok > 0.01 && miss <= 0.01) {
-          const base = getTextHeatRGB(okLvl, 'ok');
+          const base = getStageColorRGB(okLvl);
           const f = getWordFrost(i);
+          const ti = state.wordTier[i] || 0;
+          const fMix = (ti >= 3.2 && f < FROST_ICICLE_THRESHOLD) ? (f * 0.52) : f;
           rgb = f > 0.01
             ? {
-                r: Math.round(base.r + (116 - base.r) * f),
-                g: Math.round(base.g + (206 - base.g) * f),
-                b: Math.round(base.b + (255 - base.b) * f)
+                r: Math.round(base.r + (116 - base.r) * fMix),
+                g: Math.round(base.g + (206 - base.g) * fMix),
+                b: Math.round(base.b + (255 - base.b) * fMix)
               }
-            : base;
+            : { r: Math.round(base.r), g: Math.round(base.g), b: Math.round(base.b) };
           glowLvl = okLvl;
         } else {
-          const cOk = getTextHeatRGB(okLvl, 'ok');
+          const cOk = getStageColorRGB(okLvl);
           const cMiss = getTextHeatRGB(missLvl, 'miss');
           const wMiss = Math.min(0.85, miss / (ok + miss));
           rgb = {
@@ -8116,9 +8657,13 @@
       state.wordHeat = new Array(len).fill(0);
       state.wordMissHeat = new Array(len).fill(0);
       state.wordHeatAt = new Array(len).fill(0);
+      state.wordTier = new Array(len).fill(0);
+      state.wordBlind = new Array(len).fill(0);
       displayHeat = new Array(len).fill(0);
       displayMissHeat = new Array(len).fill(0);
       displayFrost = new Array(len).fill(0);
+      displayTier = new Array(len).fill(0);
+      displayBlind = new Array(len).fill(0);
       barFlares = [];
       meltDrops = [];
       dustParticles = [];
@@ -8131,6 +8676,9 @@
       state.missedIndices.clear();
       sessionReadWords.clear();
       sessionWordChallenge.clear();
+      sessionWordPasses.clear();
+      sessionWordLastSeq.clear();
+      sessionHitSeq = 0;
       updateWordHighlight();
       prepareTextHeatmapVars();
       scheduleHeatmapRender();
@@ -8403,12 +8951,18 @@
       }
     }, { passive: true });
 
-    function launchKaraokeDust(passedIndices, missedIndices = [], challengeMap = null) {
+    function launchKaraokeDust(passedIndices, missedIndices = [], challengeMap = null, passesMap = null) {
       const entries = [];
       const fallbackChallenge = getCurrentReciteChallenge();
+      const fallbackBonus = getActiveContextBonus();
       (passedIndices || []).forEach(idx => {
+        const passes = passesMap && passesMap.get(idx);
         const ch = (challengeMap && challengeMap.get(idx)) || fallbackChallenge;
-        entries.push({ wordIdx: idx, kind: 'ok', challenge: ch });
+        entries.push({
+          wordIdx: idx,
+          kind: 'ok',
+          challenge: (passes && passes.length > 0) ? passes : [{ level: ch, bonus: fallbackBonus }]
+        });
       });
       (missedIndices || []).forEach(idx => entries.push({ wordIdx: idx, kind: 'miss', challenge: 'open' }));
       entries.sort((a, b) => a.wordIdx - b.wordIdx);
@@ -8506,7 +9060,7 @@
 
         // Параллельный поток золотых искр прямо в соответствующую долю-прожилку логотипа Мозга!
         if (kind === 'ok' && brainTargetBox && brainPerWord > 0) {
-          const cellIdx = Math.max(0, Math.min(9, Math.floor(normX * 10)));
+          const cellIdx = Math.max(0, Math.min(8, Math.floor(normX * 9)));
           const cc = BRAIN_CELL_CENTERS[cellIdx] || [0.5, 0.5];
           const btx = brainTargetBox.left + cc[0] * brainTargetBox.width;
           const bty = brainTargetBox.top + cc[1] * brainTargetBox.height;
@@ -10598,7 +11152,6 @@
       const lastSpokenIdx = state.spokenCount > 0 ? state.spokenCount - 1 : -1;
       const useSessionSet = state.recording || sessionReadWords.size > 0 || state.missedIndices.size > 0;
 
-      const liveChallenge = state.recording ? getCurrentReciteChallenge() : 'open';
       wordEls.forEach((el, idx) => {
         let isMissed = false;
         let isPassed = false;
@@ -10608,7 +11161,8 @@
           isCurrent = idx === lastSpokenIdx && !isMissed && sessionReadWords.has(idx);
           isPassed = sessionReadWords.has(idx) && !isMissed && !isCurrent;
           if (state.recording && !isMissed && sessionReadWords.has(idx)) {
-            sessionWordChallenge.set(idx, pickStrongerChallenge(sessionWordChallenge.get(idx), liveChallenge));
+            const wc = getWordChallengeAt(idx);
+            sessionWordChallenge.set(idx, pickStrongerChallenge(sessionWordChallenge.get(idx), wc.level));
           }
         } else {
           const inRange = idx >= startIdx && idx < lastSpokenIdx;
@@ -11818,6 +12372,9 @@
       state.missedIndices.clear();
       sessionReadWords.clear();
       sessionWordChallenge.clear();
+      sessionWordPasses.clear();
+      sessionWordLastSeq.clear();
+      sessionHitSeq = 0;
       scrollContainer.scrollTop = 0;
       renderPoem();
       syncReverseUI();
@@ -12639,8 +13196,8 @@
             state.anchorStart = 0;
             state.missedIndices.delete(0);
             state.missedIndices.delete(1);
-            sessionReadWords.add(0);
-            sessionReadWords.add(1);
+            markSessionWordRead(0);
+            markSessionWordRead(1);
             cursor = 2;
             missStreak = 0;
             prevUnmatchedToken = '';
@@ -12649,7 +13206,7 @@
           if (isWordMatch(normWords[0], sp)) {
             state.anchorStart = 0;
             state.missedIndices.delete(0);
-            sessionReadWords.add(0);
+            markSessionWordRead(0);
             cursor = 1;
             missStreak = 0;
             prevUnmatchedToken = '';
@@ -12659,7 +13216,7 @@
           if (anchor) {
             state.anchorStart = anchor.start;
             state.missedIndices.clear();
-            for (let c = anchor.start; c < anchor.end; c++) sessionReadWords.add(c);
+            for (let c = anchor.start; c < anchor.end; c++) markSessionWordRead(c);
             cursor = anchor.end;
             missStreak = 0;
             prevUnmatchedToken = '';
@@ -12686,8 +13243,8 @@
             if (distMerged < distSingle) {
               state.missedIndices.delete(cursor);
               state.missedIndices.delete(cursor + 1);
-              sessionReadWords.add(cursor);
-              sessionReadWords.add(cursor + 1);
+              markSessionWordRead(cursor);
+              markSessionWordRead(cursor + 1);
               cursor += 2;
               missStreak = 0;
               prevUnmatchedToken = '';
@@ -12711,7 +13268,7 @@
           }
           // Слово договорилось и не совпало с ожидаемым — честно перекрашиваем в ошибку (розовый)
           state.missedIndices.add(pend.wordIdx);
-          sessionReadWords.delete(pend.wordIdx);
+          unmarkSessionWordRead(pend.wordIdx);
           earlyPrefixPending = null;
           needVisualSync = true;
           continue;
@@ -12724,7 +13281,7 @@
         const isEarlyPrefix = !exactMatch && sp.length >= 4 && curTarget.length >= 6 && curTarget.startsWith(sp);
         if (exactMatch || isEarlyPrefix) {
           state.missedIndices.delete(cursor);
-          sessionReadWords.add(cursor);
+          markSessionWordRead(cursor);
           earlyPrefixPending = isEarlyPrefix ? { wordIdx: cursor, target: curTarget, prefix: sp } : null;
           cursor += 1;
           missStreak = 0;
@@ -12735,7 +13292,7 @@
         // 2. Склейка 2 произнесённых слов в 1 целевое (например «к» + «сонатам» -> «ксонатам» ≈ «Ксанад»)
         if (prevUnmatchedToken && isWordMatch(normWords[cursor], prevUnmatchedToken + sp)) {
           state.missedIndices.delete(cursor);
-          sessionReadWords.add(cursor);
+          markSessionWordRead(cursor);
           cursor += 1;
           missStreak = 0;
           prevUnmatchedToken = '';
@@ -12743,7 +13300,7 @@
         }
         if (ti + 1 < cleanTokens.length && isWordMatch(normWords[cursor], sp + cleanTokens[ti + 1])) {
           state.missedIndices.delete(cursor);
-          sessionReadWords.add(cursor);
+          markSessionWordRead(cursor);
           cursor += 1;
           ti += 1;
           missStreak = 0;
@@ -12760,8 +13317,8 @@
         ) {
           state.missedIndices.delete(cursor);
           state.missedIndices.delete(cursor + 1);
-          sessionReadWords.add(cursor);
-          sessionReadWords.add(cursor + 1);
+          markSessionWordRead(cursor);
+          markSessionWordRead(cursor + 1);
           cursor += 2;
           missStreak = 0;
           prevUnmatchedToken = '';
@@ -12778,10 +13335,10 @@
             } else {
               // 1-буквенный предлог («В», «и», «с», «к») не оставляем белой дыркой
               state.missedIndices.delete(cursor);
-              sessionReadWords.add(cursor);
+              markSessionWordRead(cursor);
             }
             state.missedIndices.delete(cursor + 1);
-            sessionReadWords.add(cursor + 1);
+            markSessionWordRead(cursor + 1);
             cursor += 2;
             missStreak = 0;
             prevUnmatchedToken = '';
@@ -12798,11 +13355,11 @@
                 state.missedIndices.add(skipped);
               } else {
                 state.missedIndices.delete(skipped);
-                sessionReadWords.add(skipped);
+                markSessionWordRead(skipped);
               }
             }
             state.missedIndices.delete(cursor + 2);
-            sessionReadWords.add(cursor + 2);
+            markSessionWordRead(cursor + 2);
             cursor += 3;
             missStreak = 0;
             prevUnmatchedToken = '';
@@ -12823,14 +13380,14 @@
                   state.missedIndices.add(s);
                 } else {
                   state.missedIndices.delete(s);
-                  sessionReadWords.add(s);
+                  markSessionWordRead(s);
                 }
               }
             }
             if (jumpAnchor.start < state.anchorStart) state.anchorStart = jumpAnchor.start;
             for (let c = jumpAnchor.start; c < jumpAnchor.end; c++) {
               state.missedIndices.delete(c);
-              sessionReadWords.add(c);
+              markSessionWordRead(c);
             }
             cursor = jumpAnchor.end;
             missStreak = 0;
@@ -14407,11 +14964,70 @@
       function stop() {
         const wasRecording = state.recording;
         const missedSet = new Set(state.missedIndices);
-        const missedList = Array.from(missedSet).sort((a, b) => a - b);
-        const readList = Array.from(sessionReadWords).filter(i => !missedSet.has(i)).sort((a, b) => a - b);
+        const readSet = new Set(Array.from(sessionReadWords).filter(i => !missedSet.has(i)));
         const readChallenges = new Map(sessionWordChallenge);
+        const readPasses = new Map();
+        sessionWordPasses.forEach((arr, idx) => {
+          readPasses.set(idx, arr.map(p => ({ level: p.level, bonus: p.bonus })));
+        });
+
+        // Анти-застревание TinyASR: если >= 80% слов в строке произнесены чисто, 1–2 случайных проглоченных слова
+        // на этой же строке мягко дотягиваются вместе со строкой, чтобы в оттаявшей строфе не торчал синий «осколок»!
+        if (readSet.size > 0 && wordLines.length === normWords.length) {
+          const lineWordMap = new Map();
+          for (let i = 0; i < normWords.length; i++) {
+            const lIdx = wordLines[i];
+            if (!lineWordMap.has(lIdx)) lineWordMap.set(lIdx, []);
+            lineWordMap.get(lIdx).push(i);
+          }
+          lineWordMap.forEach((idxs) => {
+            if (idxs.length < 2) return;
+            let okCnt = 0;
+            let lineBestCh = 'open';
+            let lineBestBonus = 1.0;
+            let lineMaxPasses = 1;
+            const unhit = [];
+            for (let k = 0; k < idxs.length; k++) {
+              const wi = idxs[k];
+              if (readSet.has(wi)) {
+                okCnt++;
+                lineBestCh = pickStrongerChallenge(lineBestCh, readChallenges.get(wi) || 'open');
+                const pList = readPasses.get(wi);
+                if (pList && pList.length > 0) {
+                  lineMaxPasses = Math.max(lineMaxPasses, pList.length);
+                  for (let pi = 0; pi < pList.length; pi++) {
+                    lineBestCh = pickStrongerChallenge(lineBestCh, pList[pi].level);
+                    lineBestBonus = Math.max(lineBestBonus, pList[pi].bonus || 1.0);
+                  }
+                }
+              } else {
+                unhit.push(wi);
+              }
+            }
+            const maxForgive = idxs.length >= 7 ? 2 : 1;
+            if (okCnt > 0 && unhit.length > 0 && unhit.length <= maxForgive && (okCnt / idxs.length) >= 0.78) {
+              for (let k = 0; k < unhit.length; k++) {
+                const wi = unhit[k];
+                missedSet.delete(wi);
+                readSet.add(wi);
+                readChallenges.set(wi, lineBestCh);
+                const synthPasses = [];
+                for (let pi = 0; pi < lineMaxPasses; pi++) {
+                  synthPasses.push({ level: lineBestCh, bonus: lineBestBonus * 0.92 });
+                }
+                readPasses.set(wi, synthPasses);
+              }
+            }
+          });
+        }
+
+        const missedList = Array.from(missedSet).sort((a, b) => a - b);
+        const readList = Array.from(readSet).sort((a, b) => a - b);
         sessionReadWords.clear();
         sessionWordChallenge.clear();
+        sessionWordPasses.clear();
+        sessionWordLastSeq.clear();
+        sessionHitSeq = 0;
 
         sessionToken++;
         releaseAudioHardware();
@@ -14424,7 +15040,7 @@
 
         // Подсветка обоих цветов (верная золотая и ошибочная розовая) взлетает пылью на полоску прогресса
         if (readList.length > 0 || missedList.length > 0) {
-          launchKaraokeDust(readList, missedList, readChallenges);
+          launchKaraokeDust(readList, missedList, readChallenges, readPasses);
           state.anchorStart = 0;
           state.spokenCount = 0;
           state.missedIndices.clear();
@@ -15061,6 +15677,9 @@
       earlyPrefixPending = null;
       sessionReadWords.clear();
       sessionWordChallenge.clear();
+      sessionWordPasses.clear();
+      sessionWordLastSeq.clear();
+      sessionHitSeq = 0;
       state.recording = true;
       if (isTelegramMiniApp) state.locked = true;
       if (state.spokenCount >= normWords.length) {
@@ -17617,25 +18236,38 @@
         return;
       }
 
-      const cellHeatSum = new Float32Array(10);
-      const cellFrostSum = new Float32Array(10);
-      const cellCount = new Float32Array(10);
-      const cellWarmCount = new Float32Array(10);
+      // Ячейки 0..8 = 9 долей коры вдоль всего стиха; ячейка 9 = мозжечок (долговременный автоматизм!)
+      const cellStageSum = new Float32Array(9);
+      const cellFrostSum = new Float32Array(9);
+      const cellTierSum = new Float32Array(9);
+      const cellCount = new Float32Array(9);
+      const cellWarmCount = new Float32Array(9);
+      let cerStageSum = 0, cerFrostSum = 0, cerActiveCnt = 0;
 
       for (let i = 0; i < len; i++) {
         const norm = wordNormPos[i] !== undefined ? wordNormPos[i] : (len > 1 ? i / (len - 1) : 0);
-        const cIdx = Math.max(0, Math.min(9, Math.floor(norm * 10)));
+        const cIdx = Math.max(0, Math.min(8, Math.floor(norm * 9)));
         const h = displayHeat[i] !== undefined ? displayHeat[i] : (state.wordHeat[i] || 0);
+        const bl = displayBlind[i] !== undefined ? displayBlind[i] : (state.wordBlind[i] || 0);
+        const ti = displayTier[i] !== undefined ? displayTier[i] : (state.wordTier[i] || 0);
         const f = displayFrost[i] !== undefined ? displayFrost[i] : getWordFrost(i);
         cellCount[cIdx] += 1;
-        if (h > 0.02) {
-          cellHeatSum[cIdx] += heatToLevel(h);
+        if (h > 0.02 || bl > 0.02 || ti > 0.02) {
+          cellStageSum[cIdx] += computeWordColorStage(h, bl, ti);
           cellFrostSum[cIdx] += f;
+          cellTierSum[cIdx] += ti;
           cellWarmCount[cIdx] += 1;
+
+          const cerLv = ti <= 0.55
+            ? Math.min(0.24, (bl / 2.15) * 0.19 + 0.05)
+            : Math.min(1.0, 0.24 + ((ti - 0.55) / 3.25) * 0.76);
+          cerStageSum += cerLv;
+          cerFrostSum += getWordCerebellumFrost(i);
+          cerActiveCnt += 1;
         }
       }
 
-      for (let c = 0; c < 10; c++) {
+      for (let c = 0; c < 9; c++) {
         const el = brainCellEls[c];
         if (!el) continue;
         const pulseBoost = nowPerf < brainCellPulseUntil[c] ? 0.22 : 0;
@@ -17644,21 +18276,47 @@
           continue;
         }
         const coverage = cellCount[c] > 0 ? (cellWarmCount[c] / cellCount[c]) : 0;
-        const avgLvl = cellWarmCount[c] > 0 ? (cellHeatSum[c] / cellWarmCount[c]) : 0;
+        const avgStg = cellWarmCount[c] > 0 ? (cellStageSum[c] / cellWarmCount[c]) : 0.2;
         const avgFrost = cellWarmCount[c] > 0 ? (cellFrostSum[c] / cellWarmCount[c]) : 0;
-        const strength = Math.min(1, coverage * 0.62 + avgLvl * 0.58);
-        const baseOp = cellWarmCount[c] > 0 ? (0.10 + strength * 0.34) : 0;
-        const op = Math.min(0.62, baseOp + pulseBoost);
+        const avgTier = cellWarmCount[c] > 0 ? (cellTierSum[c] / cellWarmCount[c]) : 0;
+        const strength = Math.min(1, coverage * 0.55 + avgStg * 0.62);
+        const baseOp = cellWarmCount[c] > 0 ? (0.12 + strength * 0.36) : 0;
+        const op = Math.min(0.66, baseOp + pulseBoost);
 
-        let r = 248, g = 216, b = 108;
-        if (avgFrost >= 0.32 && pulseBoost <= 0) {
-          const fk = Math.min(1, (avgFrost - 0.22) / 0.72);
-          r = Math.round(248 + (116 - 248) * fk);
-          g = Math.round(216 + (206 - 216) * fk);
-          b = Math.round(108 + (252 - 108) * fk);
+        const baseRGB = getStageColorRGB(avgStg);
+        let r = Math.round(baseRGB.r), g = Math.round(baseRGB.g), b = Math.round(baseRGB.b);
+        if (avgFrost >= 0.24 && pulseBoost <= 0) {
+          const isLightRime = avgTier >= 3.2 && avgFrost < FROST_ICICLE_THRESHOLD;
+          const fk = Math.min(1, (avgFrost - 0.20) / 0.74) * (isLightRime ? 0.52 : 1.0);
+          r = Math.round(r + (116 - r) * fk);
+          g = Math.round(g + (206 - g) * fk);
+          b = Math.round(b + (252 - b) * fk);
         }
         el.style.fill = `rgb(${r}, ${g}, ${b})`;
         el.style.fillOpacity = op.toFixed(3);
+      }
+
+      // Ячейка 9: камера мозжечка (мягко просыпается в День 1 и наливается золотом только при интервальных возвращениях!)
+      const cerEl = brainCellEls[9];
+      if (cerEl) {
+        const pulseBoost = nowPerf < brainCellPulseUntil[9] ? 0.20 : 0;
+        if (cerActiveCnt <= 0 && pulseBoost <= 0) {
+          cerEl.style.fillOpacity = '0';
+        } else {
+          const avgCerLv = cerActiveCnt > 0 ? (cerStageSum / len) : 0;
+          const avgCerFrost = cerActiveCnt > 0 ? (cerFrostSum / cerActiveCnt) : 0;
+          const baseRGB = getStageColorRGB(Math.min(1, avgCerLv * 1.15));
+          let r = Math.round(baseRGB.r), g = Math.round(baseRGB.g), b = Math.round(baseRGB.b);
+          if (avgCerFrost >= 0.24 && pulseBoost <= 0) {
+            const fk = Math.min(1, (avgCerFrost - 0.20) / 0.74);
+            r = Math.round(r + (116 - r) * fk);
+            g = Math.round(g + (206 - g) * fk);
+            b = Math.round(b + (252 - b) * fk);
+          }
+          const op = Math.min(0.62, (cerActiveCnt > 0 ? (0.08 + avgCerLv * 0.44) : 0) + pulseBoost);
+          cerEl.style.fill = `rgb(${r}, ${g}, ${b})`;
+          cerEl.style.fillOpacity = op.toFixed(3);
+        }
       }
     }
 
@@ -17727,6 +18385,9 @@
         const lineHeat = new Float32Array(TOTAL_POEM_LINES);
         const lineFrost = new Float32Array(TOTAL_POEM_LINES);
         const linePack = new Float32Array(17 * 4);
+        const cerHeat = new Float32Array(TOTAL_POEM_LINES);
+        const cerFrost = new Float32Array(TOTAL_POEM_LINES);
+        const cerPack = new Float32Array(17 * 4);
 
       const MIN_ZOOM = 0.055;
       const MAX_ZOOM = 1.90;
@@ -18019,30 +18680,36 @@
       const MEMORY_GLSL = `
         vec3 sampleMemoryColor(float lv, float frost) {
           float v = clamp(lv, 0.0, 1.0);
-          vec3 c0 = vec3(0.54, 0.66, 0.80);
-          vec3 c1 = vec3(0.99, 0.95, 0.74);
-          vec3 c2 = vec3(0.96, 0.84, 0.48);
-          vec3 c3 = vec3(0.92, 0.50, 0.25);
-          vec3 c4 = vec3(0.76, 0.46, 0.90);
-          vec3 c5 = vec3(0.98, 0.88, 0.56);
-          vec3 c6 = vec3(0.99, 0.93, 0.68);
+          vec3 c0 = vec3(0.54, 0.66, 0.80); // холодное серебро (0%)
+          vec3 c1 = vec3(0.99, 0.96, 0.77); // шампань (1-е прочтение)
+          vec3 c2 = vec3(0.97, 0.80, 0.44); // мягкий мёд / янтарь
+          vec3 c3 = vec3(0.92, 0.52, 0.27); // тёплая медь
+          vec3 c4 = vec3(0.73, 0.45, 0.91); // фиолетовый порог (открытое чтение)
+          vec3 c5 = vec3(0.96, 0.78, 0.29); // золото Дня 1 (под заблюренной тюлью)
+          vec3 c6 = vec3(1.00, 0.88, 0.44); // закреплённое яркое золото
+          vec3 c7 = vec3(1.00, 0.95, 0.68); // сияющий расплавленный слиток
 
           vec3 col = c0;
           if (v < 0.16) col = mix(c0, c1, v / 0.16);
-          else if (v < 0.38) col = mix(c1, c2, (v - 0.16) / 0.22);
-          else if (v < 0.62) col = mix(c2, c3, (v - 0.38) / 0.24);
-          else if (v < 0.78) col = mix(c3, c4, (v - 0.62) / 0.16);
-          else if (v < 0.92) col = mix(c4, c5, (v - 0.78) / 0.14);
-          else col = mix(c5, c6, (v - 0.92) / 0.08);
+          else if (v < 0.30) col = mix(c1, c2, (v - 0.16) / 0.14);
+          else if (v < 0.44) col = mix(c2, c3, (v - 0.30) / 0.14);
+          else if (v < 0.58) col = mix(c3, c4, (v - 0.44) / 0.14);
+          else if (v < 0.74) col = mix(c4, c5, (v - 0.58) / 0.16);
+          else if (v < 0.88) col = mix(c5, c6, (v - 0.74) / 0.14);
+          else col = mix(c6, c7, (v - 0.88) / 0.12);
 
           vec3 iceFull = mix(vec3(0.26, 0.80, 1.00), vec3(0.86, 0.97, 1.00), clamp(v * 0.78, 0.0, 1.0));
           vec3 iceMatte = mix(vec3(0.42, 0.68, 0.91), vec3(0.70, 0.86, 0.96), clamp(v * 0.68, 0.0, 1.0));
           if (frost > 0.78) return iceFull;
-          if (frost > 0.25) return iceMatte;
+          if (frost > 0.25) {
+            // У зрелых золотых слитков (v >= 0.86) сквозь лёгкую изморозь мягко просвечивает тёплое золото!
+            float goldThrough = smoothstep(0.84, 0.96, v);
+            return mix(iceMatte, mix(col, iceMatte, 0.52), goldThrough);
+          }
           return col;
         }
 
-        // Бинарный поиск по 17 vec4 (68 строк Кольриджа, знак минус = иней ❄️) — 100% WebGL 1 совместимо без динамической индексации!
+        // Бинарный поиск по 17 vec4 (68 строк Кольриджа, знак минус = иней ❄️) — 100% WebGL 1 совместимо!
         float fetchPackedLine(float lineIdx) {
           float fi = clamp(floor(lineIdx + 0.5), 0.0, 67.0);
           float vi = floor(fi * 0.25);
@@ -18092,33 +18759,86 @@
           return pv.w;
         }
 
-        vec4 evalBundleState(float lineIdx, float wakeRank) {
-          float lineVal = fetchPackedLine(lineIdx);
+        // Независимый канал данных для Мозжечка (долговременный автоматизм, остывает в 4× медленнее коры!)
+        float fetchPackedCer(float lineIdx) {
+          float fi = clamp(floor(lineIdx + 0.5), 0.0, 67.0);
+          float vi = floor(fi * 0.25);
+          float ci = fi - vi * 4.0;
+          vec4 pv;
+          if (vi < 8.5) {
+            if (vi < 4.5) {
+              if (vi < 2.5) {
+                if (vi < 0.5) pv = uCerPack[0];
+                else if (vi < 1.5) pv = uCerPack[1];
+                else pv = uCerPack[2];
+              } else {
+                if (vi < 3.5) pv = uCerPack[3];
+                else pv = uCerPack[4];
+              }
+            } else {
+              if (vi < 6.5) {
+                if (vi < 5.5) pv = uCerPack[5];
+                else pv = uCerPack[6];
+              } else {
+                if (vi < 7.5) pv = uCerPack[7];
+                else pv = uCerPack[8];
+              }
+            }
+          } else {
+            if (vi < 12.5) {
+              if (vi < 10.5) {
+                if (vi < 9.5) pv = uCerPack[9];
+                else pv = uCerPack[10];
+              } else {
+                if (vi < 11.5) pv = uCerPack[11];
+                else pv = uCerPack[12];
+              }
+            } else {
+              if (vi < 14.5) {
+                if (vi < 13.5) pv = uCerPack[13];
+                else pv = uCerPack[14];
+              } else {
+                if (vi < 15.5) pv = uCerPack[15];
+                else pv = uCerPack[16];
+              }
+            }
+          }
+          if (ci < 0.5) return pv.x;
+          if (ci < 1.5) return pv.y;
+          if (ci < 2.5) return pv.z;
+          return pv.w;
+        }
+
+        vec4 decodeBundleVal(float lineVal, float wakeRank) {
           float sFr = 0.0;
           float sVal = lineVal;
           if (lineVal < -1.002) {
-            // Глубокий мороз (как льдышки на шкале прогресса, frost >= 0.62) -> 3D-кристаллы инея!
             sFr = 1.0;
             sVal = abs(lineVal) - 1.0;
           } else if (lineVal < -0.001) {
-            // Матовый холод (подтаявшие льдышки «как в холодильнике», 0.30 <= frost < 0.62) -> без иголочек
             sFr = 0.55;
             sVal = abs(lineVal);
           }
 
           if (sVal <= 0.008) return vec4(0.0);
 
-          // Наглядное нарастание плотности пучка строки от 0% к 100%:
-          // сначала пробиваются первые тонкие ростки, затем пучок ощутимо густеет и заполняет оба микро-пучка строки!
           float density = smoothstep(0.0, 0.04, sVal) * (0.18 + 0.82 * pow(sVal, 0.74));
           if (wakeRank > density) return vec4(0.0);
 
           float relAge = 1.0 - (wakeRank / max(0.001, density));
-          float lv = clamp(sVal * (0.76 + relAge * 0.36), 0.14, 1.0);
+          float lv = clamp(sVal * (0.80 + relAge * 0.28), 0.12, 1.0);
           float reachBase = sFr > 0.78 ? 0.56 : (sFr > 0.25 ? 0.44 : 0.36);
           float reach = clamp(reachBase + pow(sVal, 0.70) * 0.66 + relAge * 0.10, 0.0, 1.0);
-          float mastery = clamp((sVal - 0.66) / 0.34, 0.0, 1.0);
+          float mastery = clamp((sVal - 0.64) / 0.36, 0.0, 1.0);
           return vec4(lv, reach, sFr, mastery);
+        }
+
+        vec4 evalBundleState(float lineIdx, float wakeRank) {
+          return decodeBundleVal(fetchPackedLine(lineIdx), wakeRank);
+        }
+
+        vec4 evalCerBundleState(float lineIdx, float wakeRank) {
+          return decodeBundleVal(fetchPackedCer(lineIdx), wakeRank);
         }
       `;
 
@@ -18139,6 +18859,7 @@
         uniform float uCamDist;
         uniform float uMiniFactor;
         uniform vec4 uLinePack[17];
+        uniform vec4 uCerPack[17];
         uniform vec2 uGlobalHeat; // x: warmSum (0..1), y: iceSum (0..1)
         uniform float uTime;
         uniform float uPass;
@@ -18188,7 +18909,8 @@
             return;
           }
 
-          vec4 st = evalBundleState(lineIdx, wakeRank);
+          bool useCerState = (kind > 3.5 && kind < 4.5) || (kind > 5.5) || (kind > 1.5 && kind < 2.5 && weight > 1.0);
+          vec4 st = useCerState ? evalCerBundleState(lineIdx, wakeRank) : evalBundleState(lineIdx, wakeRank);
           float lv = st.x;
           float reach = st.y;
           float frost = st.z;
@@ -18289,11 +19011,12 @@
             return;
           }
 
-          float localLv = mix(
-            clamp(lv * (1.14 - tAlong * 0.56), 0.14, 1.0),
-            0.98,
-            smoothstep(0.64, 0.94, mastery)
-          );
+          // Для открытого чтения (lv <= 0.58) сохраняем богатый градиент от ядра к фиолетовому краю;
+          // но как только строфа пробилась в золото (lv >= 0.66 — даже в День 1!), ВЕСЬ пучок от таламуса до коры светится чистым золотом!
+          float preGoldLv = clamp(lv * (1.14 - tAlong * 0.54), 0.14, 0.58);
+          float goldLock = smoothstep(0.60, 0.74, lv);
+          float goldGradLv = mix(0.74, 0.99, clamp(mastery * 0.82 + (1.0 - tAlong) * 0.22, 0.0, 1.0));
+          float localLv = mix(preGoldLv, goldGradLv, goldLock);
           float isIceFull = step(0.78, frost);
           float isFrostAny = step(0.25, frost);
           vec3 activeCol = sampleMemoryColor(localLv, frost);
@@ -18301,10 +19024,11 @@
             // Заиндевевший пучок: свежий ледяной бирюзово-белый иней к краям коры (чётко выделяется на фоне серебра!)
             activeCol = mix(activeCol, vec3(0.90, 0.98, 1.00), pow(tAlong, 1.35) * 0.46);
           } else if (isFrostAny > 0.5) {
-            // Матовый холод (без льдышек, подтаяло)
-            activeCol = mix(activeCol, vec3(0.72, 0.87, 0.97), pow(tAlong, 1.6) * 0.24);
+            // Матовый холод (без льдышек, подтаяло) или лёгкая изморозь поверх зрелого золотого слитка
+            float frostTipAmt = mix(0.24, 0.12, smoothstep(0.84, 0.96, lv));
+            activeCol = mix(activeCol, vec3(0.72, 0.87, 0.97), pow(tAlong, 1.6) * frostTipAmt);
           } else {
-            float greyTip = (1.0 - smoothstep(0.60, 0.92, mastery)) * pow(tAlong, 2.0) * 0.34;
+            float greyTip = (1.0 - max(goldLock * 0.82, smoothstep(0.50, 0.92, mastery))) * pow(tAlong, 2.0) * 0.34;
             activeCol = mix(activeCol, vec3(0.58, 0.70, 0.84), greyTip);
           }
 
@@ -18348,6 +19072,7 @@
         uniform mat4 uMV;
         uniform float uMiniFactor;
         uniform vec4 uLinePack[17];
+        uniform vec4 uCerPack[17];
         uniform vec2 uGlobalHeat;
         uniform float uTime;
         uniform float uDPR;
@@ -18383,7 +19108,7 @@
             return;
           }
 
-          vec4 st = evalBundleState(aMeta.w, aAux.x);
+          vec4 st = aAux.z > 0.5 ? evalCerBundleState(aMeta.w, aAux.x) : evalBundleState(aMeta.w, aAux.x);
           float lv = st.x;
           float frost = st.z;
           float mastery = st.w;
@@ -18793,6 +19518,7 @@
         uniform mat4 uMV;
         uniform mat3 uNormalMat;
         uniform vec4 uLinePack[17];
+        uniform vec4 uCerPack[17];
         uniform float uTime;
         uniform float uMiniFactor;
 
@@ -18811,7 +19537,7 @@
           float tipFactor = aMeta.w;
           float phase = aExtra.x;
 
-          vec4 st = evalBundleState(lineIdx, wakeRank);
+          vec4 st = aExtra.y > 0.5 ? evalCerBundleState(lineIdx, wakeRank) : evalBundleState(lineIdx, wakeRank);
           float lv = st.x;
           float reach = st.y;
           float frost = st.z;
@@ -19009,14 +19735,16 @@
       }
 
       // Сегмент 3D-кристалла инея с раздельным весом корня (wA=0, бирюза) и острия (wB=1, искрящийся белый лёд!)
-      function pushFrostSeg(a, b, tAlong, lineIdx, wakeRank, phase, wA, wB) {
+      // kind = 5 для коры, kind = 6 для мозжечка
+      function pushFrostSeg(a, b, tAlong, lineIdx, wakeRank, phase, wA, wB, kind = 5) {
         linePositions.push(a.x, a.y, a.z, b.x, b.y, b.z);
-        lineMeta.push(tAlong, lineIdx, wakeRank, 5, tAlong, lineIdx, wakeRank, 5);
+        lineMeta.push(tAlong, lineIdx, wakeRank, kind, tAlong, lineIdx, wakeRank, kind);
         lineExtra.push(phase, wA, phase, wB);
       }
 
       // Хрустальный веер 3D-иголочек инея и микро-льдышек, нарастающий прямо на замёрзшем нейронном волокне
-      function pushFrostCrystalCluster(pts, idx, segsTotal, lineIdx, wakeRank, phase, scale, addFeather) {
+      function pushFrostCrystalCluster(pts, idx, segsTotal, lineIdx, wakeRank, phase, scale, addFeather, isCer = false) {
+        const fKind = isCer ? 6 : 5;
         const p = pts[idx];
         const pPrev = pts[Math.max(0, idx - 1)];
         const pNext = pts[Math.min(segsTotal, idx + 1)];
@@ -19045,7 +19773,7 @@
 
         const len1 = scale * (0.025 + rand() * 0.032);
         const tip1 = { x: p.x + dx1 * len1, y: p.y + dy1 * len1, z: p.z + dz1 * len1 };
-        pushFrostSeg(p, tip1, tAlong, lineIdx, wakeRank, phase, 0.0, 1.0);
+        pushFrostSeg(p, tip1, tAlong, lineIdx, wakeRank, phase, 0.0, 1.0, fKind);
 
         // Парная встречная кристаллическая иголочка (V-образный узор инея)
         const ang2 = ang1 + Math.PI + (rand() - 0.5) * 0.82;
@@ -19059,7 +19787,7 @@
 
         const len2 = len1 * (0.58 + rand() * 0.34);
         const tip2 = { x: p.x + dx2 * len2, y: p.y + dy2 * len2, z: p.z + dz2 * len2 };
-        pushFrostSeg(p, tip2, tAlong, lineIdx, wakeRank, phase + 1.1, 0.0, 0.92);
+        pushFrostSeg(p, tip2, tAlong, lineIdx, wakeRank, phase + 1.1, 0.0, 0.92, fKind);
 
         // Тонкий боковой дендрит-зубец на главной игле (эффект снежного кристалла!)
         if (addFeather) {
@@ -19071,7 +19799,7 @@
           const fLen = Math.hypot(fx, fy, fz) || 1;
           const bLen = len1 * (0.42 + rand() * 0.22);
           const fTip = { x: mid1.x + (fx / fLen) * bLen, y: mid1.y + (fy / fLen) * bLen, z: mid1.z + (fz / fLen) * bLen };
-          pushFrostSeg(mid1, fTip, tAlong, lineIdx, wakeRank, phase + 2.2, 0.45, 1.0);
+          pushFrostSeg(mid1, fTip, tAlong, lineIdx, wakeRank, phase + 2.2, 0.45, 1.0, fKind);
         }
       }
 
@@ -19354,24 +20082,24 @@
 
             cerFibers.push({ sIdx: L, hemi, pts, tip, wakeRank: wr, phase: phNoise });
 
-            // Миниатюрные 3D-кристаллы и гранёные льдышки внутри мозжечка для замёрзших строчек (строго внутри оболочки!)
+            // Миниатюрные 3D-кристаллы и гранёные льдышки внутри мозжечка (читают независимый uCerPack!)
             if (k === 0) {
-              pushFrostCrystalCluster(pts, 5, 10, L, wr, phNoise + 0.5, 0.46, false);
+              pushFrostCrystalCluster(pts, 5, 10, L, wr, phNoise + 0.5, 0.46, false, true);
               pushFrostShardCluster3D(pts, 5, 10, L, wr, phNoise + 0.4, 0.58, false, 1.0);
               pushFrostShardCluster3D(pts, 7, 10, L, wr, phNoise + 1.5, 0.52, false, 1.0);
               const cfp = pts[6];
               tipSparkPos.push(cfp.x, cfp.y, cfp.z);
               tipSparkMeta.push(2.8 + rand() * 1.4, phNoise + 1.3, 3.0, L);
-              tipSparkAux.push(wr, 0.6, 0.0);
+              tipSparkAux.push(wr, 0.6, 1.0);
               tipSparkPos.push(tip.x, tip.y, tip.z);
               tipSparkMeta.push(2.8 + rand() * 1.3, phNoise, 1.0, L);
-              tipSparkAux.push(wr, 0.0, 0.0);
+              tipSparkAux.push(wr, 0.0, 1.0);
             }
           }
         }
       }
 
-      // Zettelkasten-связи внутри мозжечка (горизонтальные параллельные волокна коры мозжечка!)
+      // Zettelkasten-связи внутри мозжечка (горизонтальные параллельные волокна, weight = 1.5 -> читают uCerPack!)
       for (let i = 0; i < cerFibers.length; i += 2) {
         const a = cerFibers[i];
         let best = -1, bestD = 99;
@@ -19384,7 +20112,7 @@
         if (best >= 0) {
           const b = cerFibers[best];
           const thresh = 0.28 + rand() * 0.38;
-          pushLineSeg(a.tip, b.tip, thresh, thresh, a.sIdx, Math.max(a.wakeRank, b.wakeRank), 2, a.phase, 0.5);
+          pushLineSeg(a.tip, b.tip, thresh, thresh, a.sIdx, Math.max(a.wakeRank, b.wakeRank), 2, a.phase, 1.5);
         }
       }
 
@@ -20095,6 +20823,7 @@
         uCamDist: gl.getUniformLocation(progFiber, 'uCamDist'),
         uMiniFactor: gl.getUniformLocation(progFiber, 'uMiniFactor'),
         uLinePack: gl.getUniformLocation(progFiber, 'uLinePack') || gl.getUniformLocation(progFiber, 'uLinePack[0]'),
+        uCerPack: gl.getUniformLocation(progFiber, 'uCerPack') || gl.getUniformLocation(progFiber, 'uCerPack[0]'),
         uGlobalHeat: gl.getUniformLocation(progFiber, 'uGlobalHeat'),
         uTime: gl.getUniformLocation(progFiber, 'uTime'),
         uPass: gl.getUniformLocation(progFiber, 'uPass'),
@@ -20110,6 +20839,7 @@
         uMV: gl.getUniformLocation(progSpark, 'uMV'),
         uMiniFactor: gl.getUniformLocation(progSpark, 'uMiniFactor'),
         uLinePack: gl.getUniformLocation(progSpark, 'uLinePack') || gl.getUniformLocation(progSpark, 'uLinePack[0]'),
+        uCerPack: gl.getUniformLocation(progSpark, 'uCerPack') || gl.getUniformLocation(progSpark, 'uCerPack[0]'),
         uGlobalHeat: gl.getUniformLocation(progSpark, 'uGlobalHeat'),
         uTime: gl.getUniformLocation(progSpark, 'uTime'),
         uDPR: gl.getUniformLocation(progSpark, 'uDPR'),
@@ -20154,6 +20884,7 @@
         uMV: gl.getUniformLocation(progFrostMesh, 'uMV'),
         uNormalMat: gl.getUniformLocation(progFrostMesh, 'uNormalMat'),
         uLinePack: gl.getUniformLocation(progFrostMesh, 'uLinePack') || gl.getUniformLocation(progFrostMesh, 'uLinePack[0]'),
+        uCerPack: gl.getUniformLocation(progFrostMesh, 'uCerPack') || gl.getUniformLocation(progFrostMesh, 'uCerPack[0]'),
         uTime: gl.getUniformLocation(progFrostMesh, 'uTime'),
         uMiniFactor: gl.getUniformLocation(progFrostMesh, 'uMiniFactor')
       };
@@ -20165,6 +20896,7 @@
         gl.uniformMatrix4fv(locFrostMesh.uMV, false, mv);
         gl.uniformMatrix3fv(locFrostMesh.uNormalMat, false, normalMat);
         gl.uniform4fv(locFrostMesh.uLinePack, linePack);
+        if (locFrostMesh.uCerPack) gl.uniform4fv(locFrostMesh.uCerPack, cerPack);
         gl.uniform1f(locFrostMesh.uTime, timeSec);
         gl.uniform1f(locFrostMesh.uMiniFactor, miniFactor);
 
@@ -20213,6 +20945,7 @@
         gl.uniform1f(locFiber.uCamDist, camDist);
         gl.uniform1f(locFiber.uMiniFactor, miniFactor);
         gl.uniform4fv(locFiber.uLinePack, linePack);
+        if (locFiber.uCerPack) gl.uniform4fv(locFiber.uCerPack, cerPack);
         gl.uniform2f(locFiber.uGlobalHeat, warmSum, iceSum);
         gl.uniform1f(locFiber.uTime, timeSec);
         gl.uniform1f(locFiber.uPass, passId);
@@ -20244,6 +20977,7 @@
         gl.uniformMatrix4fv(locSpark.uMV, false, mv);
         gl.uniform1f(locSpark.uMiniFactor, miniFactor);
         gl.uniform4fv(locSpark.uLinePack, linePack);
+        if (locSpark.uCerPack) gl.uniform4fv(locSpark.uCerPack, cerPack);
         gl.uniform2f(locSpark.uGlobalHeat, warmSum, iceSum);
         gl.uniform1f(locSpark.uTime, timeSec);
         gl.uniform1f(locSpark.uDPR, bloomPass ? DPR * 0.52 : DPR);
@@ -20413,7 +21147,7 @@
           dynPulseMeta[i * 4 + 3] = fm.sIdx;
           dynPulseAux[i * 3 + 0] = fm.wakeRank;
           dynPulseAux[i * 3 + 1] = 0.0;
-          dynPulseAux[i * 3 + 2] = 0.0;
+          dynPulseAux[i * 3 + 2] = pl.isCer ? 1.0 : 0.0;
         }
         gl.bindBuffer(gl.ARRAY_BUFFER, bufPulsePos);
         gl.bufferData(gl.ARRAY_BUFFER, dynPulsePos, gl.DYNAMIC_DRAW);
@@ -20452,13 +21186,17 @@
         const miniRaw = Math.max(0, Math.min(1, (4.2 - cm) / 2.7));
         const miniFactor = miniRaw * miniRaw * (3 - 2 * miniRaw);
 
-        let warmWeighted = 0, iceWeighted = 0;
+        let warmWeighted = 0, iceWeighted = 0, cerWarmWeighted = 0, cerIceWeighted = 0;
         for (let L = 0; L < TOTAL_POEM_LINES; L++) {
           warmWeighted += lineHeat[L] * (1 - lineFrost[L]);
           iceWeighted += lineHeat[L] * lineFrost[L];
+          cerWarmWeighted += cerHeat[L] * (1 - cerFrost[L]);
+          cerIceWeighted += cerHeat[L] * cerFrost[L];
         }
         const warmSum = warmWeighted / TOTAL_POEM_LINES;
         const iceSum = iceWeighted / TOTAL_POEM_LINES;
+        const cerWarmAmt = Math.min(1, (cerWarmWeighted / TOTAL_POEM_LINES) * 1.15);
+        const cerIceSum = cerIceWeighted / TOTAL_POEM_LINES;
         const warmAmt = Math.min(1, warmSum * 1.15);
         const isFrostOnly = iceSum > 0.04 && warmSum < 0.03;
 
@@ -20533,7 +21271,7 @@
             rimTint: veilRim,
             warmGlow: veilWarm,
             opacity: 0.72,
-            warmAmt: warmAmt * 0.50,
+            warmAmt: cerWarmAmt * 0.56,
             rimPower: 2.45,
             meshKind: 1.0,
             miniFactor
@@ -20575,7 +21313,7 @@
         }
 
         // 2e. Объёмные гранёные 3D-кристаллы льда и микро-сосульки на замёрзших пучках (поверх HDR-нейронов!)
-        if (iceSum > 0.001) {
+        if (iceSum + cerIceSum > 0.001) {
           gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
           drawFrostCrystals(mvp, mv, normalMat, miniFactor, timeSec);
         }
@@ -20590,22 +21328,41 @@
             lineHeat.fill(0);
             lineFrost.fill(0);
             linePack.fill(0);
+            cerHeat.fill(0);
+            cerFrost.fill(0);
+            cerPack.fill(0);
             return;
           }
           const hSum = new Float32Array(TOTAL_POEM_LINES);
           const fSum = new Float32Array(TOTAL_POEM_LINES);
           const hCnt = new Float32Array(TOTAL_POEM_LINES);
+          const cSum = new Float32Array(TOTAL_POEM_LINES);
+          const cfSum = new Float32Array(TOTAL_POEM_LINES);
+          const cCnt = new Float32Array(TOTAL_POEM_LINES);
+
           for (let i = 0; i < wLen; i++) {
             const norm = wordNormPos[i] !== undefined ? wordNormPos[i] : (wLen > 1 ? i / (wLen - 1) : 0);
             const slot = Math.max(0, Math.min(TOTAL_POEM_LINES - 1, Math.floor(norm * TOTAL_POEM_LINES)));
             const ok = state.wordHeat[i] || 0;
-            if (ok > 0.01) {
-              // Делаем прогресс наглядным уже с первых прочтений стиха
-              const lvl = Math.min(1, Math.max(0.24, heatToLevel(ok) * 1.18));
+            const bl = state.wordBlind[i] || 0;
+            const ti = state.wordTier[i] || 0;
+            if (ok > 0.01 || bl > 0.01 || ti > 0.01) {
+              // Кора (uLinePack): отражает живое состояние памяти (уже в День 1 зажигается золотом за 2-3 прохода под тюлью!)
+              const cLvl = Math.min(1.0, Math.max(0.16, computeWordColorStage(ok, bl, ti)));
               const wF = getWordFrost(i);
-              hSum[slot] += lvl;
+              hSum[slot] += cLvl;
               fSum[slot] += wF;
               hCnt[slot] += 1;
+
+              // Мозжечок (uCerPack): долговременный автоматизм!
+              // В День 1 просыпается мягко (~18-24%), к 100% золоту приходит ТОЛЬКО через интервальные возвращения (tier 1 -> 4), и остывает в 4.2x медленнее!
+              const cerLvl = ti <= 0.55
+                ? Math.min(0.24, (bl / 2.15) * 0.19 + 0.05)
+                : Math.min(1.0, 0.24 + ((ti - 0.55) / 3.25) * 0.76);
+              const cerF = getWordCerebellumFrost(i);
+              cSum[slot] += cerLvl;
+              cfSum[slot] += cerF;
+              cCnt[slot] += 1;
             }
           }
           const icicleThr = typeof FROST_ICICLE_THRESHOLD === 'number' ? FROST_ICICLE_THRESHOLD : 0.62;
@@ -20614,7 +21371,7 @@
               const v = Math.min(1, hSum[L] / hCnt[L]);
               const avgF = fSum[L] / hCnt[L];
               const isFullIce = avgF >= icicleThr;
-              const isMatteFrost = !isFullIce && avgF >= 0.30;
+              const isMatteFrost = !isFullIce && avgF >= 0.28;
               lineHeat[L] = v;
               lineFrost[L] = isFullIce ? 1.0 : (isMatteFrost ? 0.55 : 0.0);
               if (v > 0.004) {
@@ -20628,6 +21385,26 @@
               lineHeat[L] = 0;
               lineFrost[L] = 0;
               linePack[L] = 0;
+            }
+
+            if (cCnt[L] > 0) {
+              const cv = Math.min(1, cSum[L] / cCnt[L]);
+              const avgCF = cfSum[L] / cCnt[L];
+              const isCerFullIce = avgCF >= icicleThr;
+              const isCerMatteFrost = !isCerFullIce && avgCF >= 0.28;
+              cerHeat[L] = cv;
+              cerFrost[L] = isCerFullIce ? 1.0 : (isCerMatteFrost ? 0.55 : 0.0);
+              if (cv > 0.004) {
+                if (isCerFullIce) cerPack[L] = -(1.0 + cv);
+                else if (isCerMatteFrost) cerPack[L] = -cv;
+                else cerPack[L] = cv;
+              } else {
+                cerPack[L] = 0;
+              }
+            } else {
+              cerHeat[L] = 0;
+              cerFrost[L] = 0;
+              cerPack[L] = 0;
             }
           }
         }
