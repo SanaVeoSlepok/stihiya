@@ -765,8 +765,8 @@
       z-index: 26;
       display: flex;
       flex-direction: row;
-      align-items: center;
-      gap: 8px;
+      align-items: stretch;
+      gap: 14px;
       opacity: 0;
       pointer-events: none;
       touch-action: none;
@@ -939,7 +939,32 @@
     }
 
     .tulle-col-left {
-      gap: 10px;
+      gap: 13px;
+    }
+
+    .tulle-col-left.custom-aligned {
+      display: block;
+    }
+
+    .tulle-col-left.has-col3 {
+      width: 75px;
+    }
+
+    .tulle-col-left.custom-aligned .tulle-custom-btn {
+      position: absolute;
+      right: 2px;
+      left: auto;
+      margin: 0;
+      transition: top 0.28s cubic-bezier(0.22, 1, 0.36, 1), right 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, filter 0.22s ease, transform 0.22s ease, background 0.18s ease, box-shadow 0.2s ease;
+    }
+
+    /* Когда вытянут прозрачный ползунок музыки или таймера — мягко растворяем кастомные кнопки ровно в той же горизонтальной строке, чтобы не было «каши» через стекло! */
+    .tulle-hud.sound-drawer-open .tulle-col-left .tulle-custom-btn[data-row="2"],
+    .tulle-hud.timer-menu-open .tulle-col-left .tulle-custom-btn[data-row="1"] {
+      opacity: 0 !important;
+      filter: blur(4px);
+      transform: scale(0.76);
+      pointer-events: none;
     }
 
     .tulle-col-left:empty {
@@ -949,7 +974,6 @@
     .tulle-col-left .meditation-sculpt-btn,
     .tulle-col-left .tulle-timer-unit,
     .tulle-col-left .tulle-sound-unit,
-    .tulle-col-left .tulle-lamp-unit,
     .tulle-col-left .tulle-mask-unit,
     .tulle-col-left .tulle-reverse-unit {
       margin: 0 !important;
@@ -1091,7 +1115,7 @@
     .meditation-sculpt-btn {
       width: 36px;
       height: 36px;
-      margin: 0 0 10px 0;
+      margin: 0 0 13px 0;
       padding: 0;
       border: none;
       background: transparent;
@@ -1164,7 +1188,7 @@
       position: relative;
       width: 32px;
       height: 44px;
-      margin: 0 0 10px 0;
+      margin: 0 0 13px 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1342,34 +1366,15 @@
       background: rgba(226, 141, 141, 0.24);
     }
 
-    /* Кнопка звукового сопровождения + «Тёплая лампа» прямо над капсулой блюра */
+    /* Кнопка звукового сопровождения прямо над капсулой блюра (отступ до капсулы больше, чем между кнопками!) */
     .tulle-sound-unit {
       position: relative;
       width: 30px;
       height: 30px;
-      margin: 0 0 10px 0;
+      margin: 0 0 24px 0;
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-
-    .tulle-lamp-unit {
-      position: relative;
-      width: 30px;
-      height: 30px;
-      margin: 0 0 22px 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .lamp-main-btn {
-      position: relative;
-      z-index: 3;
-      width: 30px;
-      height: 30px;
-      flex-shrink: 0;
-      touch-action: manipulation;
     }
 
     .ambient-main-btn {
@@ -1507,7 +1512,7 @@
     }
 
     .tulle-slider-unit {
-      margin: 0 0 22px 0;
+      margin: 0 0 24px 0;
       padding: 4px 0;
       width: 28px;
       border-radius: 9999px;
@@ -1537,7 +1542,7 @@
 
     .tulle-reverse-unit,
     .tulle-plus-unit {
-      margin-top: 10px;
+      margin-top: 13px;
     }
 
     .mask-main-btn,
@@ -3246,6 +3251,8 @@
     .mvp-transcript {
       flex: 1;
       min-width: 0;
+      max-height: 76px;
+      overflow-y: auto;
       font-size: 12px;
       line-height: 1.35;
       color: rgba(242, 248, 255, 0.9);
@@ -3264,7 +3271,14 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: transform 0.14s ease, background 0.16s ease;
+      transition: transform 0.14s ease, background 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .mvp-action-btn.has-text {
+      background: linear-gradient(145deg, rgba(252, 232, 138, 0.92), rgba(224, 184, 72, 0.95));
+      border-color: rgba(255, 248, 214, 0.9);
+      color: #191d28;
+      box-shadow: 0 0 14px rgba(252, 232, 138, 0.45);
     }
 
     .mvp-action-btn:active { transform: scale(0.9); }
@@ -4029,31 +4043,326 @@
 
     .mic-status-pill {
       position: absolute;
-      bottom: 82px;
+      top: calc(100% + 1px);
       left: 50%;
-      z-index: 25;
-      transform: translateX(-50%) translateY(6px);
-      padding: 4px 10px;
+      z-index: 45;
+      transform: translateX(-50%) translateY(-4px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 20px;
+      padding: 2px 9px;
       border-radius: 9999px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid var(--glass-border);
+      background: rgba(12, 18, 30, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(215, 235, 255, 0.16);
       color: var(--gold-light);
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 11px;
+      font-size: 10.5px;
+      font-weight: 500;
       letter-spacing: 0.02em;
+      line-height: 1;
       white-space: nowrap;
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.22s ease, transform 0.22s ease;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.52);
+    }
+
+    .mic-status-pill.has-tinyasr {
+      padding: 2px;
+      gap: 6px;
     }
 
     .mic-status-pill.visible {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    .mic-status-pill.visible.has-tinyasr {
+      pointer-events: auto;
+    }
+
+    .mic-status-tg-badge {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 4px rgba(34, 158, 217, 0.45);
+    }
+
+    .mic-status-label {
+      color: rgba(246, 240, 214, 0.94);
+      padding: 0 1px;
+    }
+
+    .mic-status-help-btn {
+      position: relative;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(252, 236, 165, 0.42);
+      background: rgba(252, 236, 165, 0.14);
+      color: var(--gold-light);
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+    }
+
+    /* Увеличенная невидимая область нажатия для удобного тапа пальцем на телефоне */
+    .mic-status-help-btn::after {
+      content: '';
+      position: absolute;
+      inset: -11px;
+      border-radius: 50%;
+    }
+
+    .mic-status-help-btn:hover {
+      background: rgba(252, 236, 165, 0.26);
+      border-color: rgba(252, 240, 185, 0.72);
+    }
+
+    .mic-status-help-btn:active {
+      transform: scale(0.9);
+    }
+
+    /* Окно справки TinyASR и приватности голоса — полностью прозрачный фон снаружи плашки */
+    .tinyasr-info-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 260;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(14px, var(--safe-top)) 12px max(14px, var(--safe-bottom)) 12px;
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .tinyasr-info-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .tinyasr-info-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 26px;
+      background: linear-gradient(165deg, rgba(16, 25, 42, 0.86), rgba(9, 14, 24, 0.91));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(175, 218, 255, 0.20);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      padding: 16px 16px 14px;
+      color: rgba(236, 244, 255, 0.92);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tinyasr-info-modal.open .tinyasr-info-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .tinyasr-info-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .tinyasr-info-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .tinyasr-info-tg-hero {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(34, 158, 217, 0.38);
+    }
+
+    .tinyasr-info-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f6f9ff;
+      letter-spacing: 0.01em;
+    }
+
+    .tinyasr-info-sub {
+      font-size: 11.5px;
+      color: rgba(164, 214, 252, 0.78);
+      margin-top: 2px;
+    }
+
+    .tinyasr-info-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(215, 235, 255, 0.16);
+      background: rgba(215, 235, 255, 0.07);
+      color: rgba(232, 242, 255, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.16s ease, transform 0.14s ease;
+    }
+
+    .tinyasr-info-close:active { transform: scale(0.92); }
+
+    .tinyasr-info-section {
+      padding: 11px 13px;
+      border-radius: 17px;
+      background: rgba(215, 235, 255, 0.045);
+      border: 1px solid rgba(215, 235, 255, 0.09);
+      margin-bottom: 9px;
+    }
+
+    .tinyasr-info-section-title {
+      font-size: 12.6px;
+      font-weight: 600;
+      color: var(--gold-light);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tinyasr-info-text {
+      font-size: 12.2px;
+      line-height: 1.44;
+      color: rgba(226, 236, 250, 0.86);
+    }
+
+    .tinyasr-info-text strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .tinyasr-info-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .tinyasr-info-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      background: rgba(42, 171, 238, 0.15);
+      border: 1px solid rgba(88, 198, 252, 0.34);
+      color: #bce8ff;
+      font-size: 11.2px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+    }
+
+    .tinyasr-info-link:hover {
+      background: rgba(42, 171, 238, 0.26);
+      border-color: rgba(132, 218, 255, 0.62);
+      color: #ffffff;
+    }
+
+    .tinyasr-info-link:active { transform: scale(0.97); }
+
+    .tinyasr-info-link.secondary {
+      background: rgba(215, 235, 255, 0.07);
+      border-color: rgba(215, 235, 255, 0.18);
+      color: rgba(226, 238, 252, 0.86);
+      font-weight: 500;
+    }
+
+    .tinyasr-info-list {
+      margin: 5px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tinyasr-info-list li {
+      position: relative;
+      padding-left: 15px;
+      font-size: 12px;
+      line-height: 1.42;
+      color: rgba(226, 236, 250, 0.86);
+    }
+
+    .tinyasr-info-list li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 6px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #37aee2, #fce89a);
+    }
+
+    .tinyasr-info-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 9px 0 11px;
+    }
+
+    .tinyasr-info-chip {
+      padding: 4px 9px;
+      border-radius: 9999px;
+      background: rgba(55, 174, 226, 0.12);
+      border: 1px solid rgba(114, 206, 252, 0.24);
+      font-size: 10.8px;
+      color: rgba(214, 240, 255, 0.9);
+    }
+
+    .tinyasr-info-ok {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(252, 236, 165, 0.36);
+      background: linear-gradient(145deg, rgba(252, 232, 138, 0.20), rgba(188, 146, 52, 0.14));
+      color: var(--gold-light);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.14s ease;
+    }
+
+    .tinyasr-info-ok:active { transform: scale(0.98); }
 
     /* Эфемерная кнопка-спутник «Эхо из прошлого» рядом с микрофоном (15с обратный отсчёт + дым) */
     .session-echo-wrap {
@@ -4469,15 +4778,14 @@
 
     /* Адаптация под компактные экраны по высоте (iPhone SE 1/2, браузер с полосками, горизонтальный режим) — большие экраны не затрагиваются */
     @media (max-height: 670px) {
-      .meditation-sculpt-btn { margin-bottom: 7px; }
-      .tulle-timer-unit { margin-bottom: 7px; }
-      .tulle-sound-unit { margin-bottom: 7px; }
-      .tulle-lamp-unit { margin-bottom: 14px; }
-      .tulle-slider-unit { margin-bottom: 14px; }
+      .meditation-sculpt-btn { margin-bottom: 9px; }
+      .tulle-timer-unit { margin-bottom: 9px; }
+      .tulle-sound-unit { margin-bottom: 16px; }
+      .tulle-slider-unit { margin-bottom: 16px; }
       .blur-slider-wrap { height: 76px; }
       .blur-slider { width: 76px; }
       .tulle-reverse-unit,
-      .tulle-plus-unit { margin-top: 7px; }
+      .tulle-plus-unit { margin-top: 9px; }
     }
 
     /* Адаптация под узкие экраны (320px, например iPhone SE 1-го поколения): хлястики и нижние кнопки не задевают микрофон */
@@ -4729,16 +5037,6 @@
               <path d="M9 18V6l11-2v12"/>
               <circle cx="6.5" cy="18" r="2.5"/>
               <circle cx="17.5" cy="16" r="2.5"/>
-            </svg>
-          </button>
-        </div>
-
-        <div class="tulle-lamp-unit" id="tulleLampUnit">
-          <button class="ice-btn lamp-main-btn" id="lampMainBtn" aria-label="Тёплая лампа" title="Тёплая лампа чтения">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 18h6"/>
-              <path d="M10 21.5h4"/>
-              <path d="M12 2.5a6.8 6.8 0 0 0-4 12.3c.65.5 1 1.2 1 2h6c0-.8.35-1.5 1-2A6.8 6.8 0 0 0 12 2.5z"/>
             </svg>
           </button>
         </div>
@@ -5536,6 +5834,73 @@
         </button>
       </div>
       <div class="mcp-status" id="cbStatus"></div>
+    </div>
+
+    <!-- Справка о голосовой модели TinyASR (Telegram) и приватности (автоперевод под язык пользователя) -->
+    <div class="tinyasr-info-modal" id="tinyAsrInfoModal" data-ui="1" aria-hidden="true">
+      <div class="tinyasr-info-card" id="tinyAsrInfoCard" role="dialog" aria-modal="true" aria-labelledby="tinyAsrInfoTitle">
+        <div class="tinyasr-info-head">
+          <div class="tinyasr-info-title-wrap">
+            <div class="tinyasr-info-tg-hero" aria-hidden="true">
+              <svg width="38" height="38" viewBox="0 0 40 40" fill="none">
+                <defs>
+                  <linearGradient id="tgHeroGrad" x1="20" y1="0" x2="20" y2="40" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#37AEE2"/>
+                    <stop offset="100%" stop-color="#1E96C8"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="20" cy="20" r="20" fill="url(#tgHeroGrad)"/>
+                <path d="M29.4 11.9L25.8 29.1C25.5 30.3 24.8 30.6 23.8 30.0L18.2 25.9L15.5 28.5C15.2 28.8 14.9 29.0 14.3 29.0L14.7 23.3L25.1 13.9C25.5 13.5 25.0 13.3 24.4 13.7L11.6 21.8L6.1 20.1C4.9 19.7 4.9 18.9 6.3 18.3L27.9 10.0C28.9 9.6 29.8 10.2 29.4 11.9Z" fill="#FFFFFF"/>
+              </svg>
+            </div>
+            <div>
+              <div class="tinyasr-info-title" id="tinyAsrInfoTitle">TinyASR · Голос на твоём устройстве</div>
+              <div class="tinyasr-info-sub" id="tinyAsrInfoSub">Технология из экосистемы Telegram · 100% локально</div>
+            </div>
+          </div>
+          <button class="tinyasr-info-close" id="tinyAsrInfoCloseBtn" aria-label="Закрыть справку">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="tinyasr-info-section">
+          <div class="tinyasr-info-section-title" id="tinyAsrInfoModelTitle">✈️ Что это за модель?</div>
+          <div class="tinyasr-info-text" id="tinyAsrInfoModelText">
+            В «Стихии» используется открытая нейросеть <strong>TinyASR</strong>, официально опубликованная организацией <strong>TelegramMessenger</strong> (экосистема Telegram Павла Дурова) для мгновенной и приватной расшифровки речи прямо на устройстве.
+          </div>
+          <div class="tinyasr-info-links">
+            <a class="tinyasr-info-link" id="tinyAsrOfficialLink" href="https://huggingface.co/TelegramMessenger/TinyASR" target="_blank" rel="noopener noreferrer">
+              <svg width="13" height="13" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                <circle cx="20" cy="20" r="20" fill="#2AABEE"/>
+                <path d="M29.4 11.9L25.8 29.1C25.5 30.3 24.8 30.6 23.8 30.0L18.2 25.9L15.5 28.5C15.2 28.8 14.9 29.0 14.3 29.0L14.7 23.3L25.1 13.9C25.5 13.5 25.0 13.3 24.4 13.7L11.6 21.8L6.1 20.1C4.9 19.7 4.9 18.9 6.3 18.3L27.9 10.0C28.9 9.6 29.8 10.2 29.4 11.9Z" fill="#FFFFFF"/>
+              </svg>
+              <span id="tinyAsrOfficialLinkText">TelegramMessenger / TinyASR (официально) ↗</span>
+            </a>
+            <a class="tinyasr-info-link secondary" id="tinyAsrGithubLink" href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener noreferrer">
+              <span id="tinyAsrGithubLinkText">GitHub (код) ↗</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="tinyasr-info-section">
+          <div class="tinyasr-info-section-title" id="tinyAsrInfoPrivTitle">🔒 Твой голос никуда не отправляется</div>
+          <ul class="tinyasr-info-list" id="tinyAsrInfoPrivList">
+            <li><strong>Всё происходит только на твоём телефоне или ПК:</strong> распознавание речи работает прямо в оперативной памяти устройства (WebAssembly) — аудиопоток не уходит на сторонние серверы и нигде в облаке не сохраняется.</li>
+            <li><strong>Кнопка прослушивания («Эхо»):</strong> короткая запись твоего прочтения временно держится только в оперативной памяти браузера, чтобы ты мог сразу себя переслушать.</li>
+            <li><strong>Автоудаление без следа:</strong> как только кнопка прослушивания исчезает (через <strong>15 секунд</strong> бездействия) или как только ты <strong>включаешь микрофон заново</strong>, временная запись полностью удаляется и с твоего устройства — ни на сервере, ни в памяти телефона ничего не остаётся.</li>
+          </ul>
+        </div>
+
+        <div class="tinyasr-info-meta">
+          <span class="tinyasr-info-chip" id="tinyAsrInfoLangChip">Модель: TinyASR · RU</span>
+          <span class="tinyasr-info-chip" id="tinyAsrInfoOfflineChip">Работает офлайн · WebAssembly</span>
+          <span class="tinyasr-info-chip" id="tinyAsrInfoZeroChip">Хранение голоса: 0 байт</span>
+        </div>
+
+        <button class="tinyasr-info-ok" id="tinyAsrInfoOkBtn">Понятно</button>
+      </div>
     </div>
 
     <!-- Контекстная справка Волшебной палочки (открывается по кнопке-спутнику «?» во время кастома) -->
@@ -6363,6 +6728,10 @@
     const extraBtn = document.getElementById('extraBtn');
     const micControls = document.getElementById('micControls');
     const micStatusPill = document.getElementById('micStatusPill');
+    const tinyAsrInfoModal = document.getElementById('tinyAsrInfoModal');
+    const tinyAsrInfoCloseBtn = document.getElementById('tinyAsrInfoCloseBtn');
+    const tinyAsrInfoOkBtn = document.getElementById('tinyAsrInfoOkBtn');
+    const tinyAsrInfoLangChip = document.getElementById('tinyAsrInfoLangChip');
     const micBtn = document.getElementById('micBtn');
     const roleCardBtn = document.getElementById('roleCardBtn');
     const curtainGameBtn = document.getElementById('curtainGameBtn');
@@ -9478,7 +9847,6 @@
         meditationBtn,
         tulleTimerUnit,
         tulleSoundUnit,
-        tulleLampUnit,
         tulleSliderUnitEl,
         tulleMaskUnit,
         tulleReverseUnit,
@@ -9495,7 +9863,7 @@
         });
       }
       if (desiredLevel >= 2) {
-        [tulleTimerUnit, tulleSoundUnit, tulleLampUnit].forEach((el) => {
+        [tulleTimerUnit, tulleSoundUnit].forEach((el) => {
           if (el) tulleColLeft.appendChild(el);
         });
       }
@@ -9560,6 +9928,52 @@
       tulleBrainUnit.style.top = `${brainLocalY.toFixed(1)}px`;
       tulleBrainUnit.style.setProperty('--brain-scale', brainExtraScale.toFixed(3));
 
+      // Умная 4×3 сетка кастомных кнопок (верхняя и средняя зоны, чтобы НИЖНИЙ край тюли всегда оставался свободным под большой палец!):
+      // 1–3: 2-й ряд сверху (напротив Медитации, Песочных часов, Звука — центрировано по горизонтали с каждой!);
+      // 4–6: 3-й ряд сверху (тоже напротив Медитации, Песочных часов, Звука);
+      // 7–9: 2-й ряд напротив капсулы блюра (3 кнопки);
+      // 10–12: 3-й ряд напротив капсулы блюра (3 кнопки).
+      const leftCustomBtns = Array.from(tulleColLeft.querySelectorAll('.tulle-custom-btn'));
+      const hasSystemInLeft = tulleColLeft.children.length > leftCustomBtns.length;
+      if (leftCustomBtns.length > 0 && !hasSystemInLeft) {
+        tulleColLeft.classList.add('custom-aligned');
+        tulleColLeft.classList.toggle('has-col3', leftCustomBtns.length > 3);
+        const topPeers = [meditationBtn, tulleTimerUnit, tulleSoundUnit].filter(
+          (el) => el && el.parentElement === tulleColMain
+        );
+        const interGap = m.h <= 670 ? 9 : 13;
+        const stepBlur = 30 + interGap;
+
+        leftCustomBtns.forEach((btn, idx) => {
+          const btnH = btn.offsetHeight || 30;
+          const block = Math.floor(idx / 3); // 0: col2 top, 1: col3 top, 2: col2 blur, 3: col3 blur
+          const rowInBlock = idx % 3;
+          const isCol3 = (block === 1 || block === 3);
+          const isBlurBlock = block >= 2;
+          const rowIdx = isBlurBlock ? (3 + rowInBlock) : rowInBlock;
+
+          let targetTop;
+          if (!isBlurBlock && rowInBlock < topPeers.length) {
+            const peer = topPeers[rowInBlock];
+            targetTop = (peer.offsetTop + peer.offsetHeight * 0.5) - btnH * 0.5;
+          } else {
+            // 3 кнопки строго напротив капсулы блюра (верх, центр, низ — не залезают на нижний край тюли!)
+            const offsetFromBlurCenter = (rowInBlock - 1) * stepBlur;
+            targetTop = (sliderLocalCenter + offsetFromBlurCenter) - btnH * 0.5;
+          }
+          btn.dataset.row = String(rowIdx);
+          btn.style.top = `${Math.round(targetTop)}px`;
+          btn.style.right = `${isCol3 ? 43 : 2}px`;
+        });
+      } else {
+        tulleColLeft.classList.remove('custom-aligned', 'has-col3');
+        leftCustomBtns.forEach((btn) => {
+          btn.style.top = '';
+          btn.style.right = '';
+          delete btn.dataset.row;
+        });
+      }
+
       return {
         scale,
         panelTop,
@@ -9569,10 +9983,20 @@
       };
     }
 
+    function getTulleLeftMetrics() {
+      const hasLeftCol = tulleColLeft.children.length > 0;
+      if (!hasLeftCol) return { panelW: 34, colMainOffset: 0 };
+      const customCount = tulleColLeft.querySelectorAll('.tulle-custom-btn').length;
+      const hasSystemInLeft = tulleColLeft.children.length > customCount;
+      const hasCol3 = !hasSystemInLeft && customCount > 3;
+      if (hasCol3) return { panelW: 123, colMainOffset: 89 };
+      return { panelW: 82, colMainOffset: 48 };
+    }
+
     function positionBrainSoloAnchor() {
       const m = computeTulleCorridor();
-      const hasLeftCol = tulleColLeft.children.length > 0;
-      const panelW = hasLeftCol ? 76 : 34;
+      const lm = getTulleLeftMetrics();
+      const panelW = lm.panelW;
       const margin = 10;
       const cx = (1 - state.curtainRatio) * m.w;
       // Якоримся на тюли прямо перед кромкой шторы (если штора сдвинута — лого Мозга остаётся видимым перед шторой!)
@@ -9582,7 +10006,7 @@
       const lay = applyTulleVerticalLayout(m);
 
       // Возвращаем точные экранные координаты приземления для логотипа Мозга (без смещения от анимации выезда)
-      const colMainLeft = targetLeft + (hasLeftCol ? 42 : 0);
+      const colMainLeft = targetLeft + lm.colMainOffset;
       return {
         left: colMainLeft + (34 + 3) * lay.scale - lay.brainW,
         top: lay.brainCenterScreenY - lay.brainH * 0.5,
@@ -9605,8 +10029,8 @@
       const visibleTulleWidth = cx - tx;
 
       if (state.menuOpen || state.tulleRatio < 0.33 || visibleTulleWidth < 44) {
-        tullePanel.classList.remove('visible');
-        if (typeof PlusFusion !== 'undefined') PlusFusion.disarm();
+        tullePanel.classList.remove('visible', 'sound-drawer-open', 'timer-menu-open');
+        if (typeof PlusFusion !== 'undefined') PlusFusion.disarm(true);
         if (state.ambientDrawerOpen) {
           state.ambientDrawerOpen = false;
           tulleSoundUnit.classList.remove('drawer-open');
@@ -9614,6 +10038,7 @@
         if (state.timerMenuOpen) {
           state.timerMenuOpen = false;
           tulleTimerUnit.classList.remove('menu-open');
+          tullePanel.classList.remove('timer-menu-open');
         }
         clearTimeout(tulleHideTimer);
         return false;
@@ -9623,8 +10048,8 @@
       const m = computeTulleCorridor();
       syncTulleColumns(m.corridorH, visibleTulleWidth);
 
-      const hasLeftCol = tulleColLeft.children.length > 0;
-      const panelW = hasLeftCol ? 76 : 34;
+      const lm = getTulleLeftMetrics();
+      const panelW = lm.panelW;
       const margin = 10;
       const idealLeft = Math.min(w - panelW - margin, cx - panelW - margin);
       const clampedLeft = Math.max(tx + 6, idealLeft);
@@ -9635,9 +10060,9 @@
     }
 
     function hideTulleHUD() {
-      tullePanel.classList.remove('visible');
+      tullePanel.classList.remove('visible', 'sound-drawer-open', 'timer-menu-open');
       clearTimeout(tulleHideTimer);
-      if (typeof PlusFusion !== 'undefined') PlusFusion.disarm();
+      if (typeof PlusFusion !== 'undefined') PlusFusion.disarm(true);
       if (state.ambientDrawerOpen) {
         state.ambientDrawerOpen = false;
         tulleSoundUnit.classList.remove('drawer-open');
@@ -9653,6 +10078,21 @@
       clearTimeout(curtainHideTimer);
     }
 
+    let tullePointerHeld = false;
+    tullePanel.addEventListener('pointerdown', () => {
+      tullePointerHeld = true;
+      clearTimeout(tulleHideTimer);
+    }, true);
+    const releaseTullePointer = () => {
+      if (!tullePointerHeld) return;
+      tullePointerHeld = false;
+      if (tullePanel.classList.contains('visible')) {
+        triggerTulleHUD();
+      }
+    };
+    window.addEventListener('pointerup', releaseTullePointer, true);
+    window.addEventListener('pointercancel', releaseTullePointer, true);
+
     function triggerTulleHUD() {
       if (state.brainViewOpen) return;
       if (!positionTulleHUD()) return;
@@ -9660,8 +10100,12 @@
       clearTimeout(brainSoloTimer);
       tullePanel.classList.add('visible');
       clearTimeout(tulleHideTimer);
-      const plusArmed = (typeof PlusFusion !== 'undefined') && PlusFusion.isArmed();
-      const delay = (state.ambientDrawerOpen || state.timerMenuOpen || plusArmed) ? 9000 : 4000;
+
+      // Пока горит луч (+) ↔ Волшебная палочка, открыто окно создания кнопки или палец удерживает любую кнопку на тюли — панель НЕ уезжает!
+      const plusLocked = (typeof PlusFusion !== 'undefined') && (PlusFusion.isArmed() || PlusFusion.isPopupOpen());
+      if (plusLocked || tullePointerHeld) return;
+
+      const delay = (state.ambientDrawerOpen || state.timerMenuOpen) ? 9000 : 4000;
       tulleHideTimer = setTimeout(() => {
         hideTulleHUD();
       }, delay);
@@ -10962,6 +11406,7 @@
     function syncAmbientUI() {
       ambientMainBtn.classList.toggle('active', state.ambientPlaying);
       tulleSoundUnit.classList.toggle('drawer-open', state.ambientDrawerOpen);
+      tullePanel.classList.toggle('sound-drawer-open', state.ambientDrawerOpen);
       ambientModeBtns.forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.track === state.ambientTrack);
       });
@@ -10973,12 +11418,27 @@
         if (state.timerMenuOpen) {
           state.timerMenuOpen = false;
           tulleTimerUnit.classList.remove('menu-open');
+          tullePanel.classList.remove('timer-menu-open');
         }
         if (state.voiceDockOpen) closeVoiceDock();
       }
       syncAmbientUI();
       triggerTulleHUD();
     }
+
+    // Закрываем вытянутый ползунок музыки (и меню таймера) при нажатии/касании в ЛЮБОЕ место экрана вне них!
+    document.addEventListener('pointerdown', (e) => {
+      if (state.ambientDrawerOpen && !(e.target && e.target.closest && e.target.closest('#tulleSoundUnit'))) {
+        state.ambientDrawerOpen = false;
+        syncAmbientUI();
+        if (tullePanel.classList.contains('visible')) triggerTulleHUD();
+      }
+      if (state.timerMenuOpen && !(e.target && e.target.closest && e.target.closest('#tulleTimerUnit'))) {
+        state.timerMenuOpen = false;
+        syncTimerUI();
+        if (tullePanel.classList.contains('visible')) triggerTulleHUD();
+      }
+    }, true);
 
     ambientMainBtn.onclick = (e) => {
       e.stopPropagation();
@@ -10993,6 +11453,7 @@
         if (state.timerMenuOpen) {
           state.timerMenuOpen = false;
           tulleTimerUnit.classList.remove('menu-open');
+          tullePanel.classList.remove('timer-menu-open');
         }
         if (state.voiceDockOpen) closeVoiceDock();
         AmbientSoundEngine.play(state.ambientTrack);
@@ -11064,6 +11525,7 @@
 
     function syncTimerUI() {
       tulleTimerUnit.classList.toggle('menu-open', state.timerMenuOpen);
+      tullePanel.classList.toggle('timer-menu-open', state.timerMenuOpen);
       hourglassBtn.classList.toggle('running', state.timerRunning);
       timerStopBtn.classList.toggle('visible', state.timerRunning);
       timerOptBtns.forEach((btn) => {
@@ -11344,7 +11806,7 @@
       function loadButtons() {
         try {
           const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-          if (Array.isArray(parsed)) customButtons = parsed.slice(0, 6);
+          if (Array.isArray(parsed)) customButtons = parsed.slice(0, 12);
         } catch (_) {
           customButtons = [];
         }
@@ -11424,7 +11886,9 @@
             customButtons = customButtons.filter((x) => x.id !== item.id);
             saveButtons();
             btn.remove();
-            positionTulleHUD();
+            // Сразу перезапускаем полные 4 секунды после удаления, чтобы спокойно удалить следующую кнопку!
+            tullePointerHeld = false;
+            triggerTulleHUD();
             if (typeof showMagicPill === 'function') showMagicPill(`Удалено: ${item.label}`, 1600);
           }, 700);
         });
@@ -11499,38 +11963,62 @@
         requestAnimationFrame(() => {
           const plusRect = tullePlusBtn.getBoundingClientRect();
           const destRect = realEl.getBoundingClientRect();
-          const sx = plusRect.left + plusRect.width * 0.5 - 15;
-          const sy = plusRect.top + plusRect.height * 0.5 - 15;
-          const dx = destRect.left + destRect.width * 0.5 - 15;
-          const dy = destRect.top + destRect.height * 0.5 - 15;
+          const bw = destRect.width || 30;
+          const bh = destRect.height || 30;
+          const sx = plusRect.left + plusRect.width * 0.5 - bw * 0.5;
+          const sy = plusRect.top + plusRect.height * 0.5 - bh * 0.5;
+          const dx = destRect.left;
+          const dy = destRect.top;
 
           const flyer = document.createElement('div');
           flyer.className = 'ice-btn tulle-custom-btn active tulle-birth-flyer';
+          flyer.style.width = `${bw.toFixed(1)}px`;
+          flyer.style.height = `${bh.toFixed(1)}px`;
           flyer.innerHTML = item.icon || ICON_LIBRARY.spark;
+          flyer.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(0.24)`;
+          flyer.style.opacity = '0.25';
           document.body.appendChild(flyer);
 
-          // Контрольная точка дуги: выпрыгивает из «+» чуть ВЛЕВО во второй ряд и улетает ВВЕРХ на своё место!
-          const cx = Math.min(sx, dx) - 34;
-          const cy = (sy + dy) * 0.52;
+          // 2-фазная траектория:
+          // Фаза 1 (0..0.34): кнопка плавно вылезает прямо из «+» ВЛЕВО во 2-й ряд (x: sx -> dx, y ≈ sy);
+          // Фаза 2 (0.34..1.0): плавный поворот и подъём строго ВВЕРХ во 2-м ряду до своей высоты (Медитация / под предыдущей)!
           const startAt = performance.now();
-          const dur = 580;
+          const dur = 760;
+          const split = 0.34;
 
           if (typeof spawnMagicSparks === 'function') {
-            spawnMagicSparks(sx + 15, sy + 15, 10, 2.2);
+            spawnMagicSparks(sx + bw * 0.5, sy + bh * 0.5, 10, 2.0);
           }
 
           const step = (now) => {
             const raw = Math.min(1, (now - startAt) / dur);
-            // Мягкая пружинная кривая полёта
-            const t = 1 - Math.pow(1 - raw, 3);
-            const omt = 1 - t;
-            const x = omt * omt * sx + 2 * omt * t * cx + t * t * dx;
-            const y = omt * omt * sy + 2 * omt * t * cy + t * t * dy;
-            const sc = raw < 0.35 ? (0.45 + (raw / 0.35) * 0.72) : (1.17 - ((raw - 0.35) / 0.65) * 0.17);
+            let x, y, sc, op;
+            if (raw < split) {
+              const p = raw / split;
+              const easeOut = 1 - Math.pow(1 - p, 2.4);
+              x = sx + (dx - sx) * easeOut;
+              // В самом конце выезда влево начинаем мягко закруглять поворот вверх
+              const cornerLift = p > 0.72 ? Math.pow((p - 0.72) / 0.28, 2) * 0.045 : 0;
+              y = sy + (dy - sy) * cornerLift;
+              sc = 0.24 + easeOut * 0.80;
+              op = Math.min(1, 0.25 + p * 1.15);
+            } else {
+              const p = (raw - split) / (1 - split);
+              const ease = p < 0.5
+                ? 2 * p * p
+                : 1 - Math.pow(-2 * p + 2, 3) / 2;
+              x = dx;
+              const yStart = sy + (dy - sy) * 0.045;
+              y = yStart + (dy - yStart) * ease;
+              sc = 1.04 - 0.04 * ease;
+              op = 1;
+            }
+
+            flyer.style.opacity = op.toFixed(3);
             flyer.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
 
-            if (raw > 0.12 && raw < 0.85 && Math.random() < 0.32 && typeof spawnMagicSparks === 'function') {
-              spawnMagicSparks(x + 15, y + 15, 1, 0.9);
+            if (raw > 0.10 && raw < 0.88 && Math.random() < 0.28 && typeof spawnMagicSparks === 'function') {
+              spawnMagicSparks(x + bw * 0.5, y + bh * 0.5, 1, 0.85);
             }
 
             if (raw < 1) {
@@ -11539,12 +12027,12 @@
               flyer.remove();
               realEl.style.opacity = '1';
               realEl.animate(
-                [{ transform: 'scale(1.22)' }, { transform: 'scale(1)' }],
+                [{ transform: 'scale(1.16)' }, { transform: 'scale(1)' }],
                 { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
               );
               Haptics.play('birth');
               if (typeof spawnMagicSparks === 'function') {
-                spawnMagicSparks(dx + 15, dy + 15, 9, 1.9);
+                spawnMagicSparks(dx + bw * 0.5, dy + bh * 0.5, 9, 1.8);
               }
             }
           };
@@ -11559,12 +12047,15 @@
         triggerTulleHUD();
       }
 
-      function disarm() {
+      function disarm(silent = false) {
         if (!armed) return;
         armed = false;
         tullePlusBtn.classList.remove('fusion-armed', 'fusion-target-glow');
         extraBtn.classList.remove('fusion-target-glow');
         CutoffBeam.stopPlusBeam();
+        if (!silent && tullePanel.classList.contains('visible')) {
+          triggerTulleHUD();
+        }
       }
 
       function openCreatePopup() {
@@ -11585,6 +12076,9 @@
       function closeCreatePopup() {
         popupOpen = false;
         createBtnPopup.classList.remove('visible');
+        if (tullePanel.classList.contains('visible')) {
+          triggerTulleHUD();
+        }
       }
 
       async function createFromPrompt() {
@@ -11606,14 +12100,20 @@
             count: 0,
             noteText: ''
           };
-          customButtons.unshift(item);
-          if (customButtons.length > 6) customButtons.pop();
+          // 4×3 сетка: 1–3 во 2-м ряду сверху, 4–6 в 3-м ряду сверху, 7–9 во 2-м ряду у блюра, 10–12 в 3-м ряду у блюра
+          customButtons.push(item);
+          if (customButtons.length > 12) {
+            customButtons.shift();
+            const oldestEl = tulleColLeft.querySelector('.tulle-custom-btn');
+            if (oldestEl) oldestEl.remove();
+          }
           saveButtons();
           closeCreatePopup();
 
-          // Вставляем новой первой кнопкой сверху во 2-м ряду (левый ряд на тюли)
           const btnEl = buildCustomButtonEl(item);
-          tulleColLeft.insertBefore(btnEl, tulleColLeft.firstChild);
+          const firstNonCustom = Array.from(tulleColLeft.children).find((c) => !c.classList.contains('tulle-custom-btn'));
+          if (firstNonCustom) tulleColLeft.insertBefore(btnEl, firstNonCustom);
+          else tulleColLeft.appendChild(btnEl);
           animateButtonBirth(item, btnEl);
         } finally {
           cbCreateBtn.classList.remove('loading');
@@ -12250,12 +12750,344 @@
       }
     }
 
+    const TG_MINI_SVG = `<span class="mic-status-tg-badge" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 40 40" fill="none"><defs><linearGradient id="tgPillGrad" x1="20" y1="0" x2="20" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#37AEE2"/><stop offset="100%" stop-color="#1E96C8"/></linearGradient></defs><circle cx="20" cy="20" r="20" fill="url(#tgPillGrad)"/><path d="M29.4 11.9L25.8 29.1C25.5 30.3 24.8 30.6 23.8 30.0L18.2 25.9L15.5 28.5C15.2 28.8 14.9 29.0 14.3 29.0L14.7 23.3L25.1 13.9C25.5 13.5 25.0 13.3 24.4 13.7L11.6 21.8L6.1 20.1C4.9 19.7 4.9 18.9 6.3 18.3L27.9 10.0C28.9 9.6 29.8 10.2 29.4 11.9Z" fill="#FFFFFF"/></svg></span>`;
+    let tinyAsrLastLang = 'RU';
+
+    const TINYASR_I18N = {
+      ru: {
+        title: 'TinyASR · Голос на твоём устройстве',
+        sub: 'Технология из экосистемы Telegram · 100% локально',
+        modelTitle: '✈️ Что это за модель?',
+        modelHtml: 'В «Стихии» используется открытая нейросеть <strong>TinyASR</strong>, официально опубликованная организацией <strong>TelegramMessenger</strong> (экосистема Telegram Павла Дурова) для мгновенной и приватной расшифровки речи прямо на устройстве.',
+        officialLink: 'TelegramMessenger / TinyASR (официально) ↗',
+        githubLink: 'GitHub (код) ↗',
+        privTitle: '🔒 Твой голос никуда не отправляется',
+        bullets: [
+          '<strong>Всё происходит только на твоём телефоне или ПК:</strong> распознавание речи работает прямо в оперативной памяти устройства (WebAssembly) — аудиопоток не уходит на сторонние серверы и нигде в облаке не сохраняется.',
+          '<strong>Кнопка прослушивания («Эхо»):</strong> короткая запись твоего прочтения временно держится только в оперативной памяти браузера, чтобы ты мог сразу себя переслушать.',
+          '<strong>Автоудаление без следа:</strong> как только кнопка прослушивания исчезает (через <strong>15 секунд</strong> бездействия) или как только ты <strong>включаешь микрофон заново</strong>, временная запись полностью удаляется и с твоего устройства — ни на сервере, ни в памяти телефона ничего не остаётся.'
+        ],
+        modelChip: (l) => `Модель: TinyASR · ${l}`,
+        offlineChip: 'Работает офлайн · WebAssembly',
+        zeroChip: 'Хранение голоса: 0 байт',
+        ok: 'Понятно'
+      },
+      uk: {
+        title: 'TinyASR · Голос на твоєму пристрої',
+        sub: 'Технологія з екосистеми Telegram · 100% локально',
+        modelTitle: '✈️ Що це за модель?',
+        modelHtml: 'У додатку використовується відкрита нейромережа <strong>TinyASR</strong>, офіційно опублікована організацією <strong>TelegramMessenger</strong> (екосистема Telegram Павла Дурова) для швидкої та приватної розшифровки мовлення прямо на пристрої.',
+        officialLink: 'TelegramMessenger / TinyASR (офіційно) ↗',
+        githubLink: 'GitHub (код) ↗',
+        privTitle: '🔒 Твій голос нікуди не надсилається',
+        bullets: [
+          '<strong>Усе відбувається лише на твоєму пристрої:</strong> розпізнавання мовлення працює прямо в оперативній пам’яті браузера (WebAssembly) — аудіо не передається на сервери і не зберігається у хмарі.',
+          '<strong>Кнопка прослуховування («Відлуння»):</strong> короткий запис тимчасово зберігається лише в оперативній пам’яті, щоб ти міг одразу себе переслухати.',
+          '<strong>Автовидалення без сліду:</strong> щойно кнопка прослуховування зникає (через <strong>15 секунд</strong> бездії) або ти <strong>вмикаєш мікрофон знову</strong>, тимчасовий запис повністю видаляється і з пристрою.'
+        ],
+        modelChip: (l) => `Модель: TinyASR · ${l}`,
+        offlineChip: 'Працює офлайн · WebAssembly',
+        zeroChip: 'Збереження голосу: 0 байт',
+        ok: 'Зрозуміло'
+      },
+      en: {
+        title: 'TinyASR · On-Device Voice',
+        sub: 'Telegram ecosystem technology · 100% local',
+        modelTitle: '✈️ What is this model?',
+        modelHtml: 'This app runs the open-source <strong>TinyASR</strong> neural speech model officially published by <strong>TelegramMessenger</strong> (Pavel Durov’s Telegram ecosystem) for fast, private on-device voice transcription.',
+        officialLink: 'TelegramMessenger / TinyASR (Official) ↗',
+        githubLink: 'GitHub (Source) ↗',
+        privTitle: '🔒 Your voice never leaves your device',
+        bullets: [
+          '<strong>100% on-device processing:</strong> speech recognition runs locally inside your device’s RAM via WebAssembly — your audio is never sent to external servers or stored in the cloud.',
+          '<strong>Instant playback (“Echo”):</strong> a short temporary buffer lives only in browser memory so you can listen back to your recitation.',
+          '<strong>Automatic zero-trace wipe:</strong> as soon as the playback button disappears (after <strong>15 seconds</strong> of inactivity) or whenever you <strong>start the microphone again</strong>, the temporary recording is completely erased from your device as well.'
+        ],
+        modelChip: (l) => `Model: TinyASR · ${l}`,
+        offlineChip: 'Works offline · WebAssembly',
+        zeroChip: 'Voice stored: 0 bytes',
+        ok: 'Got it'
+      },
+      es: {
+        title: 'TinyASR · Voz en tu dispositivo',
+        sub: 'Tecnología del ecosistema Telegram · 100% local',
+        modelTitle: '✈️ ¿Qué es este modelo?',
+        modelHtml: 'Usamos la red neuronal abierta <strong>TinyASR</strong>, publicada oficialmente por <strong>TelegramMessenger</strong> (ecosistema de Telegram de Pável Dúrov) para transcribir voz de forma rápida y privada en el propio dispositivo.',
+        officialLink: 'TelegramMessenger / TinyASR (Oficial) ↗',
+        githubLink: 'GitHub (Código) ↗',
+        privTitle: '🔒 Tu voz nunca sale de tu dispositivo',
+        bullets: [
+          '<strong>Todo ocurre en tu teléfono o PC:</strong> el reconocimiento de voz se ejecuta en la memoria RAM (WebAssembly); ningún audio se envía a servidores ni se guarda en la nube.',
+          '<strong>Reproducción temporal («Eco»):</strong> la breve grabación vive solo en la memoria temporal del navegador para que puedas escucharte.',
+          '<strong>Borrado automático sin rastro:</strong> en cuanto desaparece el botón de reproducción (tras <strong>15 segundos</strong>) o al <strong>activar de nuevo el micrófono</strong>, la grabación se elimina por completo de tu dispositivo.'
+        ],
+        modelChip: (l) => `Modelo: TinyASR · ${l}`,
+        offlineChip: 'Funciona sin conexión · WebAssembly',
+        zeroChip: 'Voz guardada: 0 bytes',
+        ok: 'Entendido'
+      },
+      de: {
+        title: 'TinyASR · Sprache direkt auf dem Gerät',
+        sub: 'Telegram-Ökosystem · 100% lokal',
+        modelTitle: '✈️ Was ist das für ein Modell?',
+        modelHtml: 'Hier läuft das offene Sprachmodell <strong>TinyASR</strong>, offiziell veröffentlicht von <strong>TelegramMessenger</strong> (Telegram-Ökosystem von Pawel Durow), für schnelle und private Spracherkennung direkt auf deinem Gerät.',
+        officialLink: 'TelegramMessenger / TinyASR (Offiziell) ↗',
+        githubLink: 'GitHub (Quellcode) ↗',
+        privTitle: '🔒 Deine Stimme verlässt niemals dein Gerät',
+        bullets: [
+          '<strong>100% lokal im Arbeitsspeicher:</strong> Die Erkennung läuft über WebAssembly direkt auf deinem Gerät – es wird kein Audio an Server gesendet oder in der Cloud gespeichert.',
+          '<strong>Kurze Wiedergabe („Echo“):</strong> Deine kurze Aufnahme bleibt nur kurzzeitig im Browser-RAM, damit du dich selbst anhören kannst.',
+          '<strong>Spurlose Löschung:</strong> Sobald der Wiedergabe-Button nach <strong>15 Sekunden</strong> verschwindet oder du das <strong>Mikrofon neu startest</strong>, wird die Aufnahme vollständig von deinem Gerät gelöscht.'
+        ],
+        modelChip: (l) => `Modell: TinyASR · ${l}`,
+        offlineChip: 'Offline-fähig · WebAssembly',
+        zeroChip: 'Gespeichertes Audio: 0 Bytes',
+        ok: 'Verstanden'
+      },
+      fr: {
+        title: 'TinyASR · Voix sur votre appareil',
+        sub: 'Technologie de l’écosystème Telegram · 100% local',
+        modelTitle: '✈️ Quel est ce modèle ?',
+        modelHtml: 'Cette application utilise le modèle open-source <strong>TinyASR</strong>, officiellement publié par <strong>TelegramMessenger</strong> (écosystème Telegram de Pavel Dourov) pour une transcription vocale rapide et privée sur l’appareil.',
+        officialLink: 'TelegramMessenger / TinyASR (Officiel) ↗',
+        githubLink: 'GitHub (Code) ↗',
+        privTitle: '🔒 Votre voix ne quitte jamais votre appareil',
+        bullets: [
+          '<strong>Traitement 100% local :</strong> la reconnaissance vocale fonctionne dans la mémoire vive de votre appareil (WebAssembly) — aucun audio n’est envoyé ni stocké sur un serveur.',
+          '<strong>Réécoute instantanée (« Écho ») :</strong> un court tampon vit uniquement dans la mémoire temporaire du navigateur pour vous réécouter.',
+          '<strong>Effacement automatique sans trace :</strong> dès que le bouton de lecture disparaît (après <strong>15 secondes</strong>) ou dès que vous <strong>relancez le micro</strong>, l’enregistrement est définitivement supprimé de votre appareil.'
+        ],
+        modelChip: (l) => `Modèle : TinyASR · ${l}`,
+        offlineChip: 'Hors ligne · WebAssembly',
+        zeroChip: 'Audio conservé : 0 octet',
+        ok: 'Compris'
+      },
+      pt: {
+        title: 'TinyASR · Voz no seu dispositivo',
+        sub: 'Tecnologia do ecossistema Telegram · 100% local',
+        modelTitle: '✈️ Que modelo é este?',
+        modelHtml: 'Este app usa a rede neural aberta <strong>TinyASR</strong>, publicada oficialmente pela <strong>TelegramMessenger</strong> (ecossistema Telegram de Pavel Durov) para reconhecimento de voz rápido e privado diretamente no dispositivo.',
+        officialLink: 'TelegramMessenger / TinyASR (Oficial) ↗',
+        githubLink: 'GitHub (Código) ↗',
+        privTitle: '🔒 Sua voz nunca sai do seu dispositivo',
+        bullets: [
+          '<strong>100% local na memória RAM:</strong> o reconhecimento roda via WebAssembly no próprio aparelho — nenhum áudio é enviado a servidores nem salvo na nuvem.',
+          '<strong>Reprodução temporária (“Eco”):</strong> a gravação curta fica apenas na memória temporária do navegador para você se ouvir.',
+          '<strong>Exclusão automática sem rastros:</strong> assim que o botão de ouvir some (após <strong>15 segundos</strong>) ou quando você <strong>liga o microfone novamente</strong>, a gravação é apagada totalmente do dispositivo.'
+        ],
+        modelChip: (l) => `Modelo: TinyASR · ${l}`,
+        offlineChip: 'Funciona offline · WebAssembly',
+        zeroChip: 'Áudio armazenado: 0 bytes',
+        ok: 'Entendi'
+      },
+      it: {
+        title: 'TinyASR · Voce sul tuo dispositivo',
+        sub: 'Tecnologia dell’ecosistema Telegram · 100% locale',
+        modelTitle: '✈️ Che modello è?',
+        modelHtml: 'L’app utilizza la rete neurale open-source <strong>TinyASR</strong>, pubblicata ufficialmente da <strong>TelegramMessenger</strong> (ecosistema Telegram di Pavel Durov) per il riconoscimento vocale rapido e privato direttamente sul dispositivo.',
+        officialLink: 'TelegramMessenger / TinyASR (Ufficiale) ↗',
+        githubLink: 'GitHub (Codice) ↗',
+        privTitle: '🔒 La tua voce non lascia mai il dispositivo',
+        bullets: [
+          '<strong>100% locale nella RAM:</strong> il riconoscimento funziona tramite WebAssembly sul dispositivo — nessun audio viene inviato a server esterni o salvato nel cloud.',
+          '<strong>Riascolto temporaneo (“Eco”):</strong> la breve registrazione resta solo nella memoria temporanea del browser per poterti riascoltare.',
+          '<strong>Cancellazione automatica:</strong> appena il pulsante di ascolto scompare (dopo <strong>15 secondi</strong>) o quando <strong>riattivi il microfono</strong>, la registrazione viene eliminata completamente anche dal dispositivo.'
+        ],
+        modelChip: (l) => `Modello: TinyASR · ${l}`,
+        offlineChip: 'Funziona offline · WebAssembly',
+        zeroChip: 'Audio salvato: 0 byte',
+        ok: 'Chiaro'
+      },
+      tr: {
+        title: 'TinyASR · Cihaz İçi Ses Tanıma',
+        sub: 'Telegram ekosistemi teknolojisi · %100 yerel',
+        modelTitle: '✈️ Bu model nedir?',
+        modelHtml: 'Bu uygulama, <strong>TelegramMessenger</strong> (Pavel Durov’un Telegram ekosistemi) tarafından resmi olarak yayınlanan açık kaynaklı <strong>TinyASR</strong> yapay zeka modelini doğrudan cihazında çalıştırır.',
+        officialLink: 'TelegramMessenger / TinyASR (Resmi) ↗',
+        githubLink: 'GitHub (Kaynak) ↗',
+        privTitle: '🔒 Sesin cihazından asla dışarı çıkmaz',
+        bullets: [
+          '<strong>Tamamen yerel işlem:</strong> ses tanıma cihazının RAM belleğinde (WebAssembly) gerçekleşir; hiçbir ses kaydı sunucuya gönderilmez veya bulutta saklanmaz.',
+          '<strong>Anlık dinleme (“Yankı”):</strong> kısa kayıt yalnızca kendini dinleyebilmen için tarayıcı belleğinde geçici olarak tutulur.',
+          '<strong>İz bırakmadan silinir:</strong> dinleme düğmesi <strong>15 saniye</strong> sonra kaybolduğunda veya <strong>mikrofonu yeniden açtığında</strong> geçici kayıt cihazından tamamen silinir.'
+        ],
+        modelChip: (l) => `Model: TinyASR · ${l}`,
+        offlineChip: 'Çevrimdışı çalışır · WebAssembly',
+        zeroChip: 'Saklanan ses: 0 bayt',
+        ok: 'Anladım'
+      },
+      zh: {
+        title: 'TinyASR · 本地端侧语音识别',
+        sub: 'Telegram 生态开源技术 · 100% 本地运行',
+        modelTitle: '✈️ 这是什么模型？',
+        modelHtml: '本应用内置由 <strong>TelegramMessenger</strong>（帕维尔·杜罗夫的 Telegram 生态）官方发布的开源语音模型 <strong>TinyASR</strong>，可直接在你的设备上实现高速、私密的语音识别。',
+        officialLink: 'TelegramMessenger / TinyASR（官方页面）↗',
+        githubLink: 'GitHub 源码 ↗',
+        privTitle: '🔒 你的声音绝不离开本机',
+        bullets: [
+          '<strong>100% 设备本地运行：</strong>语音识别通过 WebAssembly 直接在你的手机或电脑内存中进行，不会上传至任何服务器或云端。',
+          '<strong>临时回听（“回声”）：</strong>简短的朗读录音仅暂存于浏览器运行内存中，方便你即时回听。',
+          '<strong>自动彻底清除：</strong>回听按钮在 <strong>15 秒</strong>无操作后消失，或当你<strong>重新开启麦克风</strong>时，临时录音会立即从设备内存中彻底销毁，不留任何文件。'
+        ],
+        modelChip: (l) => `模型：TinyASR · ${l}`,
+        offlineChip: '支持离线 · WebAssembly',
+        zeroChip: '云端存储：0 字节',
+        ok: '知道了'
+      },
+      ja: {
+        title: 'TinyASR · 端末内音声認識',
+        sub: 'Telegramエコシステム技術 · 100% ローカル',
+        modelTitle: '✈️ このモデルについて',
+        modelHtml: '<strong>TelegramMessenger</strong>（パーヴェル・ドゥーロフのTelegramエコシステム）が公式公開しているオープンソース音声モデル <strong>TinyASR</strong> を端末内で直接動かしています。',
+        officialLink: 'TelegramMessenger / TinyASR（公式ページ）↗',
+        githubLink: 'GitHub（ソース）↗',
+        privTitle: '🔒 音声は端末の外へ送信されません',
+        bullets: [
+          '<strong>100% 端末内処理：</strong>WebAssemblyにより端末メモリ上で認識するため、音声データが外部サーバーへ送信・保存されることはありません。',
+          '<strong>一時再生（「エコー」）：</strong>読み上げの短い音声は、すぐ聞き返せるようブラウザのメモリ上にのみ一時保持されます。',
+          '<strong>自動完全消去：</strong>再生ボタンが<strong>15秒</strong>で消えるか、<strong>マイクを再度オン</strong>にした瞬間に、一時録音は端末からも完全に削除されます。'
+        ],
+        modelChip: (l) => `モデル: TinyASR · ${l}`,
+        offlineChip: 'オフライン対応 · WebAssembly',
+        zeroChip: '音声保存量: 0 バイト',
+        ok: '了解'
+      },
+      ko: {
+        title: 'TinyASR · 기기 내 음성 인식',
+        sub: 'Telegram 생태계 기술 · 100% 로컬 처리',
+        modelTitle: '✈️ 어떤 모델인가요?',
+        modelHtml: '<strong>TelegramMessenger</strong>(파벨 두로프의 Telegram 생태계)가 공식 공개한 오픈소스 음성 인식 모델 <strong>TinyASR</strong>를 기기에서 직접 실행합니다.',
+        officialLink: 'TelegramMessenger / TinyASR (공식 페이지) ↗',
+        githubLink: 'GitHub (소스) ↗',
+        privTitle: '🔒 음성은 기기 밖으로 전송되지 않습니다',
+        bullets: [
+          '<strong>100% 기기 내 처리:</strong> WebAssembly로 기기 메모리 안에서 직접 인식되며, 오디오는 서버로 전송되거나 클라우드에 저장되지 않습니다.',
+          '<strong>임시 다시 듣기(“에코”):</strong> 방금 읽은 짧은 음성은 바로 들어볼 수 있도록 브라우저 메모리에만 잠시 보관됩니다.',
+          '<strong>흔적 없이 자동 삭제:</strong> 재생 버튼이 <strong>15초</strong> 후 사라지거나 <strong>마이크를 다시 켜는 즉시</strong> 임시 녹음은 기기에서도 완전히 삭제됩니다.'
+        ],
+        modelChip: (l) => `모델: TinyASR · ${l}`,
+        offlineChip: '오프라인 지원 · WebAssembly',
+        zeroChip: '음성 저장: 0 바이트',
+        ok: '확인'
+      },
+      ar: {
+        rtl: true,
+        title: 'TinyASR · التعرّف على الصوت محلياً',
+        sub: 'تقنية من منظومة Telegram · محلي 100%',
+        modelTitle: '✈️ ما هو هذا النموذج؟',
+        modelHtml: 'يستخدم التطبيق نموذج الذكاء الاصطناعي المفتوح <strong>TinyASR</strong> المنشور رسمياً عبر <strong>TelegramMessenger</strong> (منظومة Telegram لبافيل دوروف) لتحويل الصوت إلى نص بسرعة وخصوصية مباشرة على جهازك.',
+        officialLink: 'TelegramMessenger / TinyASR (الصفحة الرسمية) ↗',
+        githubLink: 'GitHub (الكود) ↗',
+        privTitle: '🔒 صوتك لا يغادر جهازك أبداً',
+        bullets: [
+          '<strong>معالجة محلية 100%:</strong> يتم التعرف على الصوت داخل ذاكرة جهازك (WebAssembly) دون إرسال أي تسجيل إلى خوادم خارجية أو حفظه في السحابة.',
+          '<strong>إعادة الاستماع المؤقتة:</strong> يُحتفظ بالتسجيل القصير مؤقتاً في ذاكرة المتصفح فقط لتتمكن من سماع قراءتك.',
+          '<strong>حذف تلقائي بلا أثر:</strong> فور اختفاء زر الاستماع (بعد <strong>15 ثانية</strong>) أو عند <strong>تشغيل الميكروفون مجدداً</strong>، يُمسح التسجيل المؤقت بالكامل من جهازك أيضاً.'
+        ],
+        modelChip: (l) => `النموذج: TinyASR · ${l}`,
+        offlineChip: 'يعمل بلا إنترنت · WebAssembly',
+        zeroChip: 'الصوت المحفوظ: 0 بايت',
+        ok: 'حسناً'
+      }
+    };
+
+    function detectTinyAsrUiLocale() {
+      let raw = '';
+      try {
+        const tgLang = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user && window.Telegram.WebApp.initDataUnsafe.user.language_code;
+        raw = tgLang || navigator.language || (navigator.languages && navigator.languages[0]) || 'ru';
+      } catch (_) {
+        raw = 'ru';
+      }
+      const code = String(raw || 'en').toLowerCase().split(/[-_]/)[0];
+      if (TINYASR_I18N[code]) return code;
+      if (code === 'be' || code === 'kk' || code === 'ky' || code === 'uz') return 'ru';
+      return 'en';
+    }
+
+    function applyTinyAsrInfoLocalization() {
+      const locKey = detectTinyAsrUiLocale();
+      const t = TINYASR_I18N[locKey] || TINYASR_I18N.en;
+      const card = document.getElementById('tinyAsrInfoCard');
+      if (card) card.setAttribute('dir', t.rtl ? 'rtl' : 'ltr');
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      const setHtml = (id, val) => { const el = document.getElementById(id); if (el) el.innerHTML = val; };
+      setTxt('tinyAsrInfoTitle', t.title);
+      setTxt('tinyAsrInfoSub', t.sub);
+      setTxt('tinyAsrInfoModelTitle', t.modelTitle);
+      setHtml('tinyAsrInfoModelText', t.modelHtml);
+      setTxt('tinyAsrOfficialLinkText', t.officialLink);
+      setTxt('tinyAsrGithubLinkText', t.githubLink);
+      setTxt('tinyAsrInfoPrivTitle', t.privTitle);
+      const listEl = document.getElementById('tinyAsrInfoPrivList');
+      if (listEl) {
+        listEl.innerHTML = t.bullets.map((b) => `<li>${b}</li>`).join('');
+      }
+      setTxt('tinyAsrInfoLangChip', t.modelChip(tinyAsrLastLang));
+      setTxt('tinyAsrInfoOfflineChip', t.offlineChip);
+      setTxt('tinyAsrInfoZeroChip', t.zeroChip);
+      setTxt('tinyAsrInfoOkBtn', t.ok);
+    }
+
+    function openTinyAsrInfoModal() {
+      if (!tinyAsrInfoModal) return;
+      if (micStatusTimer) { clearTimeout(micStatusTimer); micStatusTimer = null; }
+      if (micStatusPill) micStatusPill.classList.remove('visible', 'has-tinyasr');
+      // Автоматически выключаем микрофон при открытии справки, чтобы пользователь никогда не забыл его включённым!
+      if (state.recording) stopVoice();
+      applyTinyAsrInfoLocalization();
+      tinyAsrInfoModal.classList.add('open');
+      tinyAsrInfoModal.setAttribute('aria-hidden', 'false');
+      if (typeof Haptics !== 'undefined') Haptics.play('light');
+    }
+
+    function closeTinyAsrInfoModal() {
+      if (!tinyAsrInfoModal) return;
+      tinyAsrInfoModal.classList.remove('open');
+      tinyAsrInfoModal.setAttribute('aria-hidden', 'true');
+      if (typeof Haptics !== 'undefined') Haptics.play('light');
+    }
+
+    if (tinyAsrInfoCloseBtn) {
+      tinyAsrInfoCloseBtn.addEventListener('click', (e) => { e.stopPropagation(); closeTinyAsrInfoModal(); });
+    }
+    if (tinyAsrInfoOkBtn) {
+      tinyAsrInfoOkBtn.addEventListener('click', (e) => { e.stopPropagation(); closeTinyAsrInfoModal(); });
+    }
+    if (tinyAsrInfoModal) {
+      tinyAsrInfoModal.addEventListener('click', (e) => {
+        if (e.target === tinyAsrInfoModal) closeTinyAsrInfoModal();
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && tinyAsrInfoModal && tinyAsrInfoModal.classList.contains('open')) {
+        closeTinyAsrInfoModal();
+      }
+    });
+
     let micStatusTimer = null;
-    function setMicStatus(text, autoHideMs = 0) {
+    function setMicStatus(text, autoHideMs = 0, opts = null) {
       if (!micStatusPill) return;
       if (micStatusTimer) { clearTimeout(micStatusTimer); micStatusTimer = null; }
       if (text) {
-        micStatusPill.textContent = text;
+        if (opts && opts.tinyAsr) {
+          if (opts.lang) tinyAsrLastLang = String(opts.lang).toUpperCase();
+          micStatusPill.classList.add('has-tinyasr');
+          micStatusPill.innerHTML = `${TG_MINI_SVG}<span class="mic-status-label"></span><button type="button" class="mic-status-help-btn" aria-label="О модели TinyASR и приватности голоса" title="Подробнее о TinyASR">?</button>`;
+          const lbl = micStatusPill.querySelector('.mic-status-label');
+          if (lbl) lbl.textContent = text;
+          const helpBtn = micStatusPill.querySelector('.mic-status-help-btn');
+          if (helpBtn) {
+            helpBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+            helpBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openTinyAsrInfoModal();
+            });
+          }
+        } else {
+          micStatusPill.classList.remove('has-tinyasr');
+          micStatusPill.textContent = text;
+        }
         micStatusPill.classList.add('visible');
         if (autoHideMs > 0) {
           micStatusTimer = setTimeout(() => {
@@ -12264,7 +13096,7 @@
           }, autoHideMs);
         }
       } else {
-        micStatusPill.classList.remove('visible');
+        micStatusPill.classList.remove('visible', 'has-tinyasr');
       }
     }
 
@@ -13186,8 +14018,8 @@
         if (!state.recording || myToken !== sessionToken) return;
 
         state.micLoading = false;
-        const thBadge = ` · ${tinyThreadsActive}×`;
-        setMicStatus(`TinyASR · ${cfg.lang.toUpperCase()}${thBadge}`, 3500);
+        const langUpper = cfg.lang.toUpperCase();
+        setMicStatus(`TinyASR · ${langUpper}`, 3500, { tinyAsr: true, lang: langUpper });
         updateVoiceUI();
 
         // Трекинг потоковых слов TinyASR: отправляем в матчер каждое новое и уточнённое слово с минимальной задержкой
@@ -14713,17 +15545,31 @@
     // История кастомов (Undo ↩ / Redo ↪ прямо на живом экране)
     let magicHistory = [[]];
     let magicHistIdx = 0;
+    let wandSessionId = 0;
 
     function loadMagicHistory() {
       try {
         const saved = JSON.parse(localStorage.getItem('stihiya_magic_customs_v1') || 'null');
         if (saved && Array.isArray(saved.history) && saved.history.length) {
-          // Очищаем случайную старую прямоугольную box-shadow рамку на #poemDisplay/#poemEditor
+          const needWrapperCleanup = localStorage.getItem('stihiya_magic_cleanup_v2') !== '1';
+          const isStuckOfflineBox = (p) => {
+            if (!p || typeof p.css !== 'string') return false;
+            if ((p.sel === '#poemDisplay' || p.sel === '#poemEditor') && p.css.includes('box-shadow: 0 0 22px rgba(252, 232, 138, 0.45)')) {
+              return true;
+            }
+            // Разовая очистка залипших прямоугольных фонов на прозрачных контейнерах #heatmapBarWrap и #tullePanel
+            // (возникали из-за авто-отправки голоса палочки при паузе)
+            if (needWrapperCleanup && (p.sel === '#heatmapBarWrap' || p.sel === '#tullePanel')) {
+              if (/background|box-shadow/i.test(p.css)) return true;
+            }
+            return false;
+          };
           magicHistory = saved.history.map((snap) =>
-            Array.isArray(snap)
-              ? snap.filter((p) => !(p && (p.sel === '#poemDisplay' || p.sel === '#poemEditor') && typeof p.css === 'string' && p.css.includes('box-shadow: 0 0 22px rgba(252, 232, 138, 0.45)')))
-              : []
+            Array.isArray(snap) ? snap.filter((p) => !isStuckOfflineBox(p)) : []
           );
+          if (needWrapperCleanup) {
+            try { localStorage.setItem('stihiya_magic_cleanup_v2', '1'); } catch (_) {}
+          }
           magicHistIdx = Math.max(0, Math.min(magicHistory.length - 1, Number(saved.idx) || 0));
           saveMagicHistory();
         }
@@ -15132,29 +15978,41 @@
       let listening = false;
       let thinking = false;
       let transcript = '';
-      let silenceTimer = null;
+      let committedTranscript = '';
       let mode = 'voice'; // 'voice' | 'text'
+
+      const ICON_MIC = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+      const ICON_SEND = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>';
+
+      function syncActionBtn() {
+        if (!mvpActionBtn) return;
+        const hasTxt = Boolean(transcript.trim());
+        mvpActionBtn.classList.toggle('has-text', hasTxt && !thinking);
+        mvpActionBtn.innerHTML = hasTxt ? ICON_SEND : ICON_MIC;
+        mvpActionBtn.title = hasTxt ? 'Отправить и применить' : 'Говорить';
+        mvpActionBtn.setAttribute('aria-label', hasTxt ? 'Отправить и применить' : 'Говорить');
+      }
 
       function getSR() {
         return window.SpeechRecognition || window.webkitSpeechRecognition || null;
       }
 
-      function clearSilenceTimer() {
-        if (silenceTimer) {
-          clearTimeout(silenceTimer);
-          silenceTimer = null;
-        }
-      }
-
-      function stopListening() {
-        clearSilenceTimer();
+      function stopListening(abortNow = false) {
         listening = false;
         magicPhantomPin.classList.remove('voice-listening');
         magicVoicePill.classList.remove('listening');
         if (rec) {
-          try { rec.onresult = null; rec.onend = null; rec.onerror = null; rec.stop(); } catch (_) {}
+          const prevRec = rec;
           rec = null;
+          try {
+            prevRec.onresult = null;
+            prevRec.onend = null;
+            prevRec.onerror = null;
+            if (abortNow && typeof prevRec.abort === 'function') prevRec.abort();
+            else prevRec.stop();
+          } catch (_) {}
         }
+        syncActionBtn();
       }
 
       function speakReply(text) {
@@ -15238,15 +16096,18 @@
       async function submitSpokenText(spoken) {
         const clean = (spoken || '').trim();
         if (!clean || thinking || !wandState.phantomOpen) return;
-        stopListening();
+        const mySession = wandSessionId;
+        stopListening(true);
         thinking = true;
         magicPhantomPin.classList.add('voice-thinking');
         magicVoicePill.classList.add('thinking');
+        syncActionBtn();
         const prov = AI_PROVIDERS[state.aiProvider] || AI_PROVIDERS.vsellm;
         mvpTranscript.textContent = state.aiKey ? `Колдую через ${prov.name}…` : 'Применяю предпросмотр…';
 
         try {
-          const result = await applyMagicPromptText(clean, true);
+          const result = await applyMagicPromptText(clean, true, mySession);
+          if (mySession !== wandSessionId || !wandState.phantomOpen) return;
           if (result && result.reply) {
             mvpTranscript.textContent = `✨ ${result.reply}`;
             speakReply(result.reply);
@@ -15254,18 +16115,23 @@
             mvpTranscript.textContent = '✨ Готово! Нажми палочку, чтобы сказать ещё';
           }
         } catch (err) {
+          if (mySession !== wandSessionId || !wandState.phantomOpen) return;
           mvpTranscript.textContent = `Ошибка: ${(err && err.message) || 'проверь ключ'}`;
         } finally {
-          thinking = false;
-          transcript = '';
-          magicPhantomPin.classList.remove('voice-thinking');
-          magicVoicePill.classList.remove('thinking');
+          if (mySession === wandSessionId) {
+            thinking = false;
+            transcript = '';
+            committedTranscript = '';
+            magicPhantomPin.classList.remove('voice-thinking');
+            magicVoicePill.classList.remove('thinking');
+            syncActionBtn();
+          }
         }
       }
 
-      function startListening() {
+      function startListening(keepExisting = false) {
         if (!wandState.phantomOpen || mode !== 'voice') return;
-        stopListening();
+        stopListening(true);
         if (typeof window.speechSynthesis !== 'undefined') {
           try { window.speechSynthesis.cancel(); } catch (_) {}
         }
@@ -15278,14 +16144,21 @@
           return;
         }
 
-        transcript = '';
+        if (!keepExisting) {
+          transcript = '';
+          committedTranscript = '';
+        } else {
+          committedTranscript = transcript.trim();
+        }
         listening = true;
         magicPhantomPin.classList.add('voice-listening');
         magicVoicePill.classList.add('listening');
-        mvpTranscript.textContent = 'Слушаю… скажи, что изменить';
+        mvpTranscript.textContent = transcript ? `«${transcript}»` : 'Слушаю… надиктуй и нажми ↑ (или ✕ для отмены)';
+        syncActionBtn();
         Haptics.play('light');
 
         try {
+          const mySession = wandSessionId;
           rec = new SR();
           rec.lang = 'ru-RU';
           rec.interimResults = true;
@@ -15293,49 +16166,55 @@
           rec.maxAlternatives = 1;
 
           rec.onresult = (ev) => {
-            if (!listening) return;
-            let full = '';
-            let hasFinal = false;
+            if (!listening || mySession !== wandSessionId || !wandState.phantomOpen) return;
+            let livePart = '';
             for (let i = 0; i < ev.results.length; i++) {
-              full += ev.results[i][0].transcript;
-              if (ev.results[i].isFinal) hasFinal = true;
+              livePart += ev.results[i][0].transcript;
             }
-            transcript = full.trim();
+            const cleanLive = livePart.trim();
+            transcript = committedTranscript
+              ? (cleanLive ? `${committedTranscript} ${cleanLive}` : committedTranscript)
+              : cleanLive;
             if (transcript) {
               mvpTranscript.textContent = `«${transcript}»`;
-              clearSilenceTimer();
-              silenceTimer = setTimeout(() => {
-                if (transcript) submitSpokenText(transcript);
-              }, hasFinal ? 900 : 1550);
+              mvpTranscript.scrollTop = mvpTranscript.scrollHeight;
             }
+            // НИКАКОЙ авто-отправки по таймеру паузы! Применяется ТОЛЬКО по явному нажатию кнопки отправки ↑
+            syncActionBtn();
           };
 
           rec.onerror = (ev) => {
+            if (mySession !== wandSessionId) return;
             const code = ev && ev.error;
             if (code === 'not-allowed' || code === 'service-not-allowed') {
-              stopListening();
+              stopListening(true);
               mvpTranscript.textContent = 'Нет доступа к микрофону — переключись на текст';
             } else if (code !== 'no-speech' && code !== 'aborted') {
-              stopListening();
-              mvpTranscript.textContent = 'Не расслышал — нажми на фантом, чтобы сказать ещё раз';
+              stopListening(true);
+              mvpTranscript.textContent = transcript
+                ? `«${transcript}»`
+                : 'Не расслышал — нажми на фантом, чтобы сказать ещё раз';
             }
           };
 
           rec.onend = () => {
+            if (mySession !== wandSessionId || !wandState.phantomOpen) return;
             if (listening) {
-              const captured = transcript.trim();
-              stopListening();
-              if (captured) {
-                submitSpokenText(captured);
-              } else if (wandState.phantomOpen && mode === 'voice' && !thinking) {
+              // НЕ авто-отправляем при паузе браузера! Сохраняем надиктованный текст и ждём явного нажатия ↑ или ✕
+              committedTranscript = transcript.trim();
+              stopListening(false);
+              if (committedTranscript) {
+                mvpTranscript.textContent = `«${committedTranscript}»`;
+              } else if (mode === 'voice' && !thinking) {
                 mvpTranscript.textContent = 'Нажми на палочку, чтобы продиктовать изменение';
               }
+              syncActionBtn();
             }
           };
 
           rec.start();
         } catch (_) {
-          stopListening();
+          stopListening(true);
           mvpTranscript.textContent = 'Нажми на кнопку текста рядом с фантомом';
         }
       }
@@ -15353,7 +16232,7 @@
 
       function enterTextMode() {
         const carry = transcript.trim();
-        stopListening();
+        stopListening(true);
         mode = 'text';
         magicVoicePill.classList.remove('visible');
         positionControls(wandState.dropX || 180, wandState.dropY || 320, 'text');
@@ -15382,12 +16261,14 @@
 
       function stopAll() {
         transcript = '';
-        stopListening();
+        committedTranscript = '';
+        stopListening(true);
         thinking = false;
         magicPhantomPin.classList.remove('voice-thinking');
         magicVoicePill.classList.remove('thinking', 'visible');
         magicTextToggleBtn.classList.remove('visible');
         magicVoiceToggleBtn.classList.remove('visible');
+        syncActionBtn();
         if (typeof window.speechSynthesis !== 'undefined') {
           try { window.speechSynthesis.cancel(); } catch (_) {}
         }
@@ -15399,13 +16280,14 @@
           return;
         }
         if (thinking) return;
-        if (listening && transcript.trim()) {
+        if (transcript.trim()) {
+          // Явная отправка надиктованного текста по нажатию кнопки ↑ или фантома!
           submitSpokenText(transcript);
         } else if (listening) {
-          stopListening();
+          stopListening(false);
           mvpTranscript.textContent = 'Пауза · нажми на палочку, чтобы говорить';
         } else {
-          startListening();
+          startListening(false);
         }
       }
 
@@ -15420,6 +16302,7 @@
     })();
 
     function closeMagicCustomPopup() {
+      wandSessionId++;
       wandState.phantomOpen = false;
       MagicVoice.stopAll();
       clearMagicHoverOutline();
@@ -15477,6 +16360,7 @@
     }
 
     function openPhantomCustomizer(dropCenterX, dropCenterY, layers) {
+      wandSessionId++;
       wandState.phantomOpen = true;
       wandState.phantomLayers = layers;
       wandState.dropX = dropCenterX;
@@ -15562,39 +16446,49 @@
 
     // Локальный офлайн-интерпретатор базовых стилей (чтобы кастом + ↩/↪ можно было тестить сразу без ключа!)
     function buildOfflineDemoCss(sel, promptText, attachedImgUrl) {
-      const p = (promptText || '').toLowerCase();
+      const p = ` ${(promptText || '').toLowerCase()} `;
       const isTextTarget = sel === '#poemDisplay' || sel === '#poemEditor';
+      const isTransparentWrapper = sel === '#heatmapBarWrap' || sel === '#tullePanel';
       const rules = [];
       if (attachedImgUrl && (sel === '#app' || sel === '#curtainLayer' || sel === '#tulleLayer')) {
         rules.push(`background-image: url("${attachedImgUrl}") !important; background-size: cover !important; background-position: center !important;`);
       }
-      if (/изумруд|зелен|зелён|emerald|green/.test(p)) {
-        rules.push(isTextTarget ? 'color: #a7f3d0 !important;' : 'background: linear-gradient(155deg, rgba(16, 78, 62, 0.86), rgba(8, 38, 32, 0.92)) !important;');
-      } else if (/золот|янтар|gold|amber/.test(p)) {
-        rules.push(isTextTarget ? 'color: #fce89a !important;' : 'background: linear-gradient(145deg, rgba(168, 122, 28, 0.62), rgba(74, 48, 10, 0.82)) !important;');
-      } else if (/бордо|красн|рубин|вишн|crimson|red/.test(p)) {
-        rules.push(isTextTarget ? 'color: #fecaca !important;' : 'background: linear-gradient(155deg, rgba(112, 20, 38, 0.86), rgba(46, 8, 18, 0.92)) !important;');
-      } else if (/фиолет|сирен|аметист|пурпур|purple|violet/.test(p)) {
-        rules.push(isTextTarget ? 'color: #ddd6fe !important;' : 'background: linear-gradient(155deg, rgba(72, 34, 114, 0.84), rgba(26, 12, 48, 0.92)) !important;');
-      } else if (/син|океан|неб|голуб|blue|ocean/.test(p)) {
-        rules.push(isTextTarget ? 'color: #bae6fd !important;' : 'background: linear-gradient(155deg, rgba(18, 56, 102, 0.84), rgba(8, 22, 48, 0.92)) !important;');
-      } else if (/роз|pink|rose/.test(p)) {
-        rules.push(isTextTarget ? 'color: #fbcfe8 !important;' : 'background: linear-gradient(155deg, rgba(132, 38, 82, 0.78), rgba(48, 14, 34, 0.88)) !important;');
+      const applyTint = (textColor, bgGrad, glowRgba) => {
+        if (isTextTarget) rules.push(`color: ${textColor} !important;`);
+        else if (isTransparentWrapper) rules.push(`filter: drop-shadow(0 0 12px ${glowRgba}) !important;`);
+        else rules.push(`background: ${bgGrad} !important;`);
+      };
+      if (/(^|[^а-яё])(изумруд|зелен|зелён|emerald|green)/.test(p)) {
+        applyTint('#a7f3d0', 'linear-gradient(155deg, rgba(16, 78, 62, 0.86), rgba(8, 38, 32, 0.92))', 'rgba(52, 211, 153, 0.55)');
+      } else if (/(^|[^а-яё])(золот|янтар|gold|amber)/.test(p)) {
+        applyTint('#fce89a', 'linear-gradient(145deg, rgba(168, 122, 28, 0.62), rgba(74, 48, 10, 0.82))', 'rgba(252, 232, 138, 0.58)');
+      } else if (/(^|[^а-яё])(бордо|красн|рубин|вишн|crimson|red)/.test(p)) {
+        applyTint('#fecaca', 'linear-gradient(155deg, rgba(112, 20, 38, 0.86), rgba(46, 8, 18, 0.92))', 'rgba(248, 113, 113, 0.55)');
+      } else if (/(^|[^а-яё])(фиолет|сирен|аметист|пурпур|purple|violet)/.test(p)) {
+        applyTint('#ddd6fe', 'linear-gradient(155deg, rgba(72, 34, 114, 0.84), rgba(26, 12, 48, 0.92))', 'rgba(192, 132, 252, 0.55)');
+      } else if (/(^|[^а-яё])(сини|сине|синя|океан|небес|голуб|blue|ocean)/.test(p)) {
+        applyTint('#bae6fd', 'linear-gradient(155deg, rgba(18, 56, 102, 0.84), rgba(8, 22, 48, 0.92))', 'rgba(96, 188, 255, 0.55)');
+      } else if (/(^|[^а-яё])(розов|pink|rose)/.test(p)) {
+        applyTint('#fbcfe8', 'linear-gradient(155deg, rgba(132, 38, 82, 0.78), rgba(48, 14, 34, 0.88))', 'rgba(244, 114, 182, 0.55)');
       }
-      if (/свечен|светящ|светит|неон|сия|glow|neon/.test(p)) {
-        rules.push(isTextTarget ? 'text-shadow: 0 0 18px rgba(252, 232, 138, 0.72) !important;' : 'box-shadow: 0 0 26px rgba(252, 232, 138, 0.62), inset 0 0 14px rgba(255, 245, 200, 0.25) !important;');
+      if (/(^|[^а-яё])(свечен|светящ|светит|неон|сия|glow|neon)/.test(p)) {
+        if (isTextTarget) rules.push('text-shadow: 0 0 18px rgba(252, 232, 138, 0.72) !important;');
+        else if (isTransparentWrapper) rules.push('filter: drop-shadow(0 0 14px rgba(252, 232, 138, 0.65)) !important;');
+        else rules.push('box-shadow: 0 0 26px rgba(252, 232, 138, 0.62), inset 0 0 14px rgba(255, 245, 200, 0.25) !important;');
       }
-      if (/прозрачн|стекл|glass/.test(p)) {
+      if (/(^|[^а-яё])(прозрачн|стекл|glass)/.test(p) && !isTransparentWrapper) {
         rules.push('background: rgba(215, 235, 255, 0.1) !important; backdrop-filter: blur(16px) !important; -webkit-backdrop-filter: blur(16px) !important;');
       }
-      if (/крупн|больш/.test(p)) {
-        rules.push(isTextTarget ? 'font-size: 20px !important;' : 'transform: scale(1.12);');
-      } else if (/мельч|меньш/.test(p)) {
-        rules.push(isTextTarget ? 'font-size: 13px !important;' : 'transform: scale(0.9);');
+      if (/(^|[^а-яё])(крупн|больш)/.test(p)) {
+        rules.push(isTextTarget ? 'font-size: 20px !important;' : 'transform: scale(1.08);');
+      } else if (/(^|[^а-яё])(мельч|меньш)/.test(p)) {
+        rules.push(isTextTarget ? 'font-size: 13px !important;' : 'transform: scale(0.92);');
       }
       if (!rules.length) {
         if (isTextTarget) {
           rules.push('text-shadow: 0 0 14px rgba(252, 232, 138, 0.52) !important;');
+        } else if (isTransparentWrapper) {
+          rules.push('filter: drop-shadow(0 0 10px rgba(252, 232, 138, 0.52)) !important;');
         } else {
           rules.push('box-shadow: 0 0 22px rgba(252, 232, 138, 0.45), inset 0 0 12px rgba(252, 246, 186, 0.16) !important;');
         }
@@ -15676,7 +16570,7 @@
       return { css, reply: reply || `Готово, обновил ${layer.label.toLowerCase()}` };
     }
 
-    async function applyMagicPromptText(promptText, fromVoice = false) {
+    async function applyMagicPromptText(promptText, fromVoice = false, sessionGuard = wandSessionId) {
       const layer = wandState.selectedLayer;
       if (!layer) return null;
       const text = (promptText || '').trim();
@@ -15701,6 +16595,9 @@
           css = null;
         }
       }
+      // Если пользователь уже закрыл палочку на крестик ✕ пока шёл запрос — ничего не применяем и не сохраняем!
+      if (sessionGuard !== wandSessionId || !wandState.phantomOpen) return null;
+
       if (!css) {
         css = buildOfflineDemoCss(layer.sel, text, firstImg ? firstImg.dataUrl : '');
         reply = aiErr ? `Демо (${aiErr})` : `Предпросмотр для «${layer.label}»`;
@@ -15722,6 +16619,7 @@
         return;
       }
 
+      const mySession = wandSessionId;
       mcpSendBtn.classList.add('loading');
       tgHaptic('medium');
 
@@ -15730,7 +16628,8 @@
         if (state.aiKey) {
           mcpStatus.innerHTML = `<span>Колдуем через ${prov.name}…</span>`;
         }
-        const res = await applyMagicPromptText(text, false);
+        const res = await applyMagicPromptText(text, false, mySession);
+        if (!res || mySession !== wandSessionId || !wandState.phantomOpen) return;
         mcpTextarea.value = '';
         wandState.attachments = [];
         renderMcpAttachments();
@@ -16714,7 +17613,7 @@
         let showGlassVeil = true;
         let showThalStem = true;
         const lineHeat = new Float32Array(TOTAL_POEM_LINES);
-        const lineFrost = new Uint8Array(TOTAL_POEM_LINES);
+        const lineFrost = new Float32Array(TOTAL_POEM_LINES);
         const linePack = new Float32Array(17 * 4);
 
       const MIN_ZOOM = 0.055;
@@ -19682,9 +20581,10 @@
         hideHeatmapLens();
         clearTimeout(tulleHideTimer);
         clearTimeout(brainSoloTimer);
-        if (typeof PlusFusion !== 'undefined') PlusFusion.disarm();
+        if (typeof PlusFusion !== 'undefined') PlusFusion.disarm(true);
         if (state.ambientDrawerOpen) { state.ambientDrawerOpen = false; tulleSoundUnit.classList.remove('drawer-open'); }
         if (state.timerMenuOpen) { state.timerMenuOpen = false; tulleTimerUnit.classList.remove('menu-open'); }
+        tullePanel.classList.remove('sound-drawer-open', 'timer-menu-open');
         if (state.voiceDockOpen && typeof closeVoiceDock === 'function') closeVoiceDock();
         if (state.studioDrawerOpen && typeof closeStudioDrawer === 'function') closeStudioDrawer();
         if (state.magicDrawerOpen && typeof closeMagicDrawer === 'function') closeMagicDrawer();
