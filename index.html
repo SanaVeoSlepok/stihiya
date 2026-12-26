@@ -84,10 +84,12 @@
     }
 
     .poem-scroll {
+      position: relative;
+      z-index: 4;
       width: 100%;
       height: 100%;
       overflow-y: auto;
-      padding: 78px 26px max(180px, 46dvh);
+      padding: 154px 26px max(240px, 68dvh);
       touch-action: none;
       -webkit-overflow-scrolling: touch;
     }
@@ -211,6 +213,41 @@
       text-shadow: 0 0 16px rgba(255, 224, 85, 0.85);
     }
 
+    /* Серебристая подсказка следующего слова («куда говорить сейчас») — строго под словом в микро-зазоре без задевания «р, у, ф» */
+    .next-word-cue {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 1.5px;
+      border-radius: 9999px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 2;
+      background: linear-gradient(90deg,
+        rgba(204, 222, 245, 0.08) 0%,
+        rgba(232, 243, 255, 0.86) 15%,
+        rgba(250, 253, 255, 0.98) 50%,
+        rgba(232, 243, 255, 0.86) 85%,
+        rgba(204, 222, 245, 0.08) 100%
+      );
+      box-shadow: 0 0 6px rgba(212, 232, 255, 0.42), 0 0 2px rgba(248, 252, 255, 0.50);
+      transition: opacity 0.16s ease-out;
+    }
+
+    .next-word-cue.visible {
+      opacity: 0.92;
+    }
+
+    .next-word-cue.visible.idle {
+      opacity: 0.40;
+      transition: opacity 1.15s ease;
+    }
+
+    .next-word-cue.visible.manual-pin {
+      opacity: 0.84;
+    }
+
     .word.dust-dissolve {
       animation: wordDustFade 0.32s ease-out forwards;
     }
@@ -292,6 +329,7 @@
       display: none;
       position: absolute;
       inset: 0;
+      z-index: 6;
       width: 100%;
       height: 100%;
       padding: 0;
@@ -315,7 +353,7 @@
       -webkit-backdrop-filter: none;
       border: none;
       border-radius: 0;
-      padding: 78px max(26px, calc((100% - 540px) / 2)) 160px;
+      padding: 154px max(26px, calc((100% - 540px) / 2)) 160px;
       color: rgba(255, 255, 255, 0.9);
       caret-color: #f3c64f;
       font-family: 'Georgia', 'Times New Roman', serif;
@@ -362,6 +400,12 @@
       box-shadow: -6px 0 22px rgba(0, 0, 0, 0.35);
       will-change: transform;
       transform: translate3d(22%, 0, 0);
+      transition: border-left-color 0.55s ease, box-shadow 0.55s ease;
+    }
+
+    .tulle-layer.frosted {
+      border-left-color: rgba(214, 236, 255, 0.58);
+      box-shadow: -6px 0 22px rgba(0, 0, 0, 0.35), inset 2px 0 11px rgba(178, 224, 255, 0.16);
     }
 
     .tulle-folds {
@@ -376,7 +420,18 @@
       );
     }
 
-    /* Мягкий наклонный золотистый блик по всей тюли от кромки за штору при включении микро-микрофона */
+    /* Живые морозные узоры по левой кромке (~8 мм) и закруглённым углам тюли (строго под шкалой прогресса z=24 и лупой z=28) */
+    .tulle-frost-canvas {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+
+    /* Мягкий наклонный холодный бело-серебристый блик по всей тюли (в тон ободка линзы, чуть светлее) при включении отсечки */
     .tulle-sweep-clip {
       position: absolute;
       inset: 0;
@@ -394,11 +449,11 @@
       opacity: 0;
       background: linear-gradient(
         105deg,
-        transparent 16%,
-        rgba(252, 238, 180, 0.065) 35%,
-        rgba(252, 242, 188, 0.175) 50%,
-        rgba(252, 238, 180, 0.065) 65%,
-        transparent 84%
+        transparent 14%,
+        rgba(206, 218, 234, 0.068) 33%,
+        rgba(232, 240, 252, 0.195) 50%,
+        rgba(206, 218, 234, 0.068) 67%,
+        transparent 86%
       );
       will-change: transform, opacity;
       transform: translate3d(-110%, 0, 0);
@@ -808,6 +863,16 @@
       transform: translateX(-50%);
       background: rgba(252, 246, 186, 0.78);
       box-shadow: 0 0 10px rgba(245, 204, 88, 0.85);
+    }
+
+    /* Слой живой золотой пыльцы ПОД текстом стиха (z=2 < .poem-scroll z=4 < тюль z=20): не рябит по буквам и влетает снизу в мини-лупу */
+    .under-dust-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
     }
 
     /* Слой полёта пыли караоке над тюлью, полоской и лого Мозга, но строго ПОД шторой (z=30) */
@@ -4902,6 +4967,7 @@
 <body>
   <div id="app">
     <div class="bg-living-layer" id="bgLivingLayer"></div>
+    <canvas class="under-dust-canvas" id="underDustCanvas"></canvas>
     <div class="cornice"></div>
 
     <div class="stage" id="stage">
@@ -4909,6 +4975,8 @@
         <div class="poem-inner">
           <div class="poem-text" id="poemDisplay"></div>
         </div>
+        <div class="next-word-cue" id="nextWordCueA" aria-hidden="true"></div>
+        <div class="next-word-cue" id="nextWordCueB" aria-hidden="true"></div>
       </div>
 
       <div class="editor-wrap" id="editorWrap">
@@ -4920,6 +4988,7 @@
       <div class="tulle-layer" id="tulleLayer">
         <div class="tulle-folds"></div>
         <div class="tulle-sweep-clip">
+          <canvas class="tulle-frost-canvas" id="tulleFrostCanvas"></canvas>
           <div class="tulle-gold-sweep" id="tulleGoldSweep"></div>
         </div>
         <div class="tulle-spark" id="tulleSpark"></div>
@@ -6806,6 +6875,7 @@
       aiCustomUrl: (localStorage.getItem('stihiya_ai_custom_url') || '').trim(),
       anchorStart: 0,
       spokenCount: 0,
+      manualStartCueIdx: -1,
       missedIndices: new Set(),
       recording: false,
       micLoading: false,
@@ -6839,7 +6909,10 @@
     const heatmapLensOptic = document.getElementById('heatmapLensOptic');
     const heatmapLensInner = document.getElementById('heatmapLensInner');
     const lensTether = document.getElementById('lensTether');
+    const underDustCanvas = document.getElementById('underDustCanvas');
     const dustCanvas = document.getElementById('dustCanvas');
+    const nextWordCueA = document.getElementById('nextWordCueA');
+    const nextWordCueB = document.getElementById('nextWordCueB');
     const studioControls = document.getElementById('studioControls');
     const studioPeekTab = document.getElementById('studioPeekTab');
     const studioDrawer = document.getElementById('studioDrawer');
@@ -7018,6 +7091,10 @@
     let sessionWordChallenge = new Map();
     let sessionWordPasses = new Map();
     let sessionWordLastSeq = new Map();
+    let sessionWordCommittedCount = new Map();
+    let sessionWordMissedCommitted = new Set();
+    let sessionWordSpacedBudget = new Map();
+    let lastAutoPageTurnAt = 0;
     let sessionHitSeq = 0;
     let lastTulleEdgeX = -1;
     let lastAppliedMaskMode = 'none';
@@ -7089,6 +7166,15 @@
     let heatmapAnimRaf = null;
     let dustAnimRaf = null;
     let dustParticles = [];
+    let underDustAnimRaf = null;
+    let underDustParticles = [];
+    let lensArrivalSparks = [];
+    let lensLiveTrackRaf = null;
+    let lensLiveTargetPos = 0;
+    let lastWordTapHandledAt = 0;
+    let nextCueActiveSlot = 0;
+    let nextCueCurrentWordIdx = -1;
+    let nextCueIdleTimer = null;
     let barFlares = [];
     let meltDrops = [];
     let lensFadeTimer = null;
@@ -7591,20 +7677,27 @@
       return flareKind;
     }
 
-    function applyWordSpokenHeat(wordIdx, challengeOrPasses = 'open') {
+    function applyWordSpokenHeat(wordIdx, challengeOrPasses = 'open', passStartOffset = 0, sharedSpacedBudget = null) {
       const passes = Array.isArray(challengeOrPasses) && challengeOrPasses.length > 0
         ? challengeOrPasses
         : [{ level: typeof challengeOrPasses === 'string' ? challengeOrPasses : 'open', bonus: getActiveContextBonus() }];
       let bestFlare = 'ok';
       const rank = { ok: 0, thaw: 1, thaw_gold: 2 };
-      const spacedBudget = { used: 0 };
+      const spacedBudget = sharedSpacedBudget || { used: 0 };
       for (let p = 0; p < passes.length; p++) {
-        const w = BURST_DECAY_WEIGHTS[Math.min(BURST_DECAY_WEIGHTS.length - 1, p)];
+        const w = BURST_DECAY_WEIGHTS[Math.min(BURST_DECAY_WEIGHTS.length - 1, passStartOffset + p)];
         const passObj = passes[p];
         const fk = applySingleWordPass(wordIdx, passObj.level || 'open', passObj.bonus || 1.0, w, spacedBudget);
         if ((rank[fk] || 0) > (rank[bestFlare] || 0)) bestFlare = fk;
       }
       return bestFlare;
+    }
+
+    function resetSessionLiveState() {
+      sessionWordCommittedCount.clear();
+      sessionWordMissedCommitted.clear();
+      sessionWordSpacedBudget.clear();
+      lastAutoPageTurnAt = 0;
     }
 
     function updateLivingBackground() {
@@ -7735,6 +7828,7 @@
           if (e.barEnd > prev.maxNorm) prev.maxNorm = e.barEnd;
         }
       }
+      if (typeof positionActiveNextWordCue === 'function') positionActiveNextWordCue();
       scheduleHeatmapRender();
     }
 
@@ -7777,19 +7871,19 @@
       return a.centerY + (b.centerY - a.centerY) * t;
     }
 
-    // Точный scrollTop, который ставит нужную строчку ровно по ВЕРТИКАЛЬНОМУ ЦЕНТРУ экрана (сверху вниз)!
+    // Точный scrollTop, который ставит нужную строчку ровно на стартовую высоту первой строки стиха (под верхними иконками)!
     function getCenteredScrollTopForBarNorm(normP) {
       const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
       if (maxScroll <= 1) return 0;
       const p = Math.max(0, Math.min(1, normP));
       if (!poemLineEntries.length) return p * maxScroll;
 
-      const viewHalfH = scrollContainer.clientHeight * 0.5;
+      const anchorY = poemLineEntries[0].centerY;
       const targetCenterY = getContinuousPoemYForBarNorm(p);
-      return Math.max(0, Math.min(maxScroll, targetCenterY - viewHalfH));
+      return Math.max(0, Math.min(maxScroll, targetCenterY - anchorY));
     }
 
-    // Обратное преобразование: какая координата шкалы соответствует активной строчке скролла (плавно без скачка у верхнего края!)
+    // Обратное преобразование 1-в-1: какая координата шкалы соответствует строке на стартовой верхней позиции стиха!
     function getBarNormForCenteredPoem() {
       if (state.menuOpen || !poemLineEntries.length) return getScrollFraction();
       const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
@@ -7798,21 +7892,28 @@
       if (st <= 0.5) return poemLineEntries[0].norm;
       if (st >= maxScroll - 1) return poemLineEntries[poemLineEntries.length - 1].norm;
 
-      const viewHalfH = scrollContainer.clientHeight * 0.5;
-      const firstY = poemLineEntries[0].centerY;
-      const rampDist = Math.max(1, viewHalfH - firstY);
-      const t = Math.min(1, st / rampDist);
-      const viewCenterY = firstY + st + t * (viewHalfH - firstY);
       const n = poemLineEntries.length;
-      if (viewCenterY <= firstY) return poemLineEntries[0].norm;
-      if (viewCenterY >= poemLineEntries[n - 1].centerY) return poemLineEntries[n - 1].norm;
+      const firstY = poemLineEntries[0].centerY;
+      const lastY = poemLineEntries[n - 1].centerY;
+      const maxReachY = firstY + maxScroll;
+      // Строго 1-в-1 привязка к верхней стартовой строке (если конец короткого стиха не дотягивается до верха — мягкий довод в самом низу скролла)
+      let viewAnchorY = firstY + st;
+      if (lastY > maxReachY + 2) {
+        const tailZone = Math.min(maxScroll, 120);
+        if (st > maxScroll - tailZone) {
+          const tailT = Math.max(0, Math.min(1, (st - (maxScroll - tailZone)) / Math.max(1, tailZone)));
+          viewAnchorY += tailT * tailT * (lastY - maxReachY);
+        }
+      }
+      if (viewAnchorY <= firstY) return poemLineEntries[0].norm;
+      if (viewAnchorY >= lastY) return poemLineEntries[n - 1].norm;
 
       let hi = 1;
-      while (hi < n - 1 && poemLineEntries[hi].centerY < viewCenterY) hi++;
+      while (hi < n - 1 && poemLineEntries[hi].centerY < viewAnchorY) hi++;
       const a = poemLineEntries[hi - 1];
       const b = poemLineEntries[hi];
       const span = Math.max(0.001, b.centerY - a.centerY);
-      const frac = Math.max(0, Math.min(1, (viewCenterY - a.centerY) / span));
+      const frac = Math.max(0, Math.min(1, (viewAnchorY - a.centerY) / span));
       return Math.max(0, Math.min(1, a.norm + (b.norm - a.norm) * frac));
     }
 
@@ -8143,10 +8244,15 @@
       const vh = window.innerHeight || 844;
       dustCanvas.width = Math.round(vw * dpr);
       dustCanvas.height = Math.round(vh * dpr);
+      if (underDustCanvas) {
+        underDustCanvas.width = Math.round(vw * dpr);
+        underDustCanvas.height = Math.round(vh * dpr);
+      }
 
       if (lensState.visible) {
         positionLensEl(lensState.pos);
       }
+      if (typeof positionActiveNextWordCue === 'function') positionActiveNextWordCue();
       scheduleHeatmapRender();
     }
 
@@ -8990,6 +9096,48 @@
       }
       octx.restore();
 
+      // 2B) Деликатная золотая микро-искра в точке влёта живой пыльцы снизу в стекло мини-лупы!
+      if (lensArrivalSparks.length > 0) {
+        const sparkNow = performance.now();
+        const sparkPadX = HEATMAP_PAD_X;
+        const sparkTrackW = Math.max(10, bw - sparkPadX * 2);
+        octx.save();
+        for (let si = lensArrivalSparks.length - 1; si >= 0; si--) {
+          const sp = lensArrivalSparks[si];
+          const age = (sparkNow - sp.t0) / sp.dur;
+          if (age >= 1) {
+            lensArrivalSparks.splice(si, 1);
+            continue;
+          }
+          const rawInBarX = sparkPadX + Math.max(0, Math.min(1, sp.normX)) * sparkTrackW;
+          const spX = Math.max(R - R * 0.68, Math.min(R + R * 0.68, R + (rawInBarX - centerInBarX) / Math.max(0.45, lensScale)));
+          const risePhase = Math.min(1, age / 0.32);
+          const spY = cy + (1 - risePhase) * (trackHalfAtRoot + 6.5);
+          const env = age < 0.22 ? (age / 0.22) : Math.pow(1 - (age - 0.22) / 0.78, 1.5);
+          const glowR = (5.2 + age * 6.8) / Math.max(0.65, lensScale);
+          const g = octx.createRadialGradient(spX, spY, 0.2, spX, spY, glowR);
+          if (sp.kind === 'thaw') {
+            g.addColorStop(0, `rgba(255, 250, 224, ${(0.95 * env).toFixed(3)})`);
+            g.addColorStop(0.36, `rgba(182, 236, 255, ${(0.62 * env).toFixed(3)})`);
+            g.addColorStop(1, 'rgba(182, 236, 255, 0)');
+          } else {
+            g.addColorStop(0, `rgba(255, 252, 228, ${(0.98 * env).toFixed(3)})`);
+            g.addColorStop(0.38, `rgba(252, 214, 96, ${(0.66 * env).toFixed(3)})`);
+            g.addColorStop(1, 'rgba(243, 198, 79, 0)');
+          }
+          octx.fillStyle = g;
+          octx.beginPath();
+          octx.arc(spX, spY, glowR, 0, Math.PI * 2);
+          octx.fill();
+
+          octx.fillStyle = `rgba(255, 253, 238, ${(0.95 * env).toFixed(3)})`;
+          octx.beginPath();
+          octx.arc(spX, spY, (1.35 * (1 - age * 0.45)) / Math.max(0.7, lensScale), 0, Math.PI * 2);
+          octx.fill();
+        }
+        octx.restore();
+      }
+
       // 3) Сверхделикатная внешняя стеклянная виньетка (центр чистый — 100% яркость и сочность цвета!)
       const textShade = octx.createRadialGradient(R, R, R * 0.42, R, R, R);
       textShade.addColorStop(0, 'rgba(8, 11, 18, 0.05)');
@@ -9078,7 +9226,7 @@
           }
         }
 
-        if (barFlares.length > 0 || meltDrops.length > 0) needMore = true;
+        if (barFlares.length > 0 || meltDrops.length > 0 || lensArrivalSparks.length > 0) needMore = true;
         drawHeatmapBar();
 
         if (needMore) {
@@ -9482,17 +9630,25 @@
       barFlares = [];
       meltDrops = [];
       dustParticles = [];
+      underDustParticles = [];
+      lensArrivalSparks = [];
+      if (underDustCanvas) {
+        const uctx = underDustCanvas.getContext('2d');
+        if (uctx) uctx.clearRect(0, 0, underDustCanvas.width, underDustCanvas.height);
+      }
       try { localStorage.removeItem(getHeatStorageKey()); } catch (_) {}
 
       stopVoice();
       stopEcho();
       state.anchorStart = 0;
       state.spokenCount = 0;
+      state.manualStartCueIdx = -1;
       state.missedIndices.clear();
       sessionReadWords.clear();
       sessionWordChallenge.clear();
       sessionWordPasses.clear();
       sessionWordLastSeq.clear();
+      resetSessionLiveState();
       sessionHitSeq = 0;
       updateWordHighlight();
       prepareTextHeatmapVars();
@@ -9731,7 +9887,7 @@
           scheduleHeatmapRender();
           return;
         }
-        if (lensState.visible && !state.brainViewOpen && !state.menuOpen) {
+        if (lensState.visible && !state.brainViewOpen && !state.menuOpen && !state.recording) {
           const p = getBarNormForCenteredPoem();
           lensState.pos = p;
           positionLensEl(p);
@@ -9769,152 +9925,571 @@
       }
     }, { passive: true });
 
-    function launchKaraokeDust(passedIndices, missedIndices = [], challengeMap = null, passesMap = null) {
-      const entries = [];
-      const fallbackChallenge = getCurrentReciteChallenge();
-      const fallbackBonus = getActiveContextBonus();
-      (passedIndices || []).forEach(idx => {
-        const passes = passesMap && passesMap.get(idx);
-        const ch = (challengeMap && challengeMap.get(idx)) || fallbackChallenge;
-        entries.push({
-          wordIdx: idx,
-          kind: 'ok',
-          challenge: (passes && passes.length > 0) ? passes : [{ level: ch, bonus: fallbackBonus }]
-        });
-      });
-      (missedIndices || []).forEach(idx => entries.push({ wordIdx: idx, kind: 'miss', challenge: 'open' }));
-      entries.sort((a, b) => a.wordIdx - b.wordIdx);
+    function getFirstVisibleWordIndex() {
+      if (!wordEls.length || !scrollContainer) return 0;
+      const st = scrollContainer.scrollTop;
+      if (st <= 18) return 0;
+      const minY = st + 58;
+      for (let i = 0; i < wordEls.length; i++) {
+        if (wordEls[i].offsetTop >= minY) return i;
+      }
+      return 0;
+    }
 
-      if (!entries.length || state.menuOpen) return;
+    function positionCueElOnWord(cueEl, wordIdx) {
+      if (!cueEl || !scrollContainer || wordIdx < 0 || wordIdx >= wordEls.length) return false;
+      const el = wordEls[wordIdx];
+      if (!el) return false;
+      const wr = el.getBoundingClientRect();
+      const scRect = scrollContainer.getBoundingClientRect();
+      if (wr.width < 1 || wr.height < 1) return false;
+      const left = (wr.left - scRect.left) + scrollContainer.scrollLeft;
+      // Строго под словом в микро-зазоре ближе к верхнему слову: ниже нижних выносных «р, у, ф, д, ц, щ», но далеко от следующей строки!
+      const gapPx = Math.max(1.4, Math.min(2.6, state.fontSize * 0.115));
+      const top = (wr.bottom - scRect.top) + scrollContainer.scrollTop + gapPx;
+      cueEl.style.left = `${left.toFixed(1)}px`;
+      cueEl.style.top = `${top.toFixed(1)}px`;
+      cueEl.style.width = `${Math.max(4, wr.width).toFixed(1)}px`;
+      return true;
+    }
+
+    function positionActiveNextWordCue() {
+      if (nextCueCurrentWordIdx < 0 || !nextWordCueA || !nextWordCueB) return;
+      const activeEl = nextCueActiveSlot === 0 ? nextWordCueA : nextWordCueB;
+      if (!activeEl.classList.contains('visible')) return;
+      positionCueElOnWord(activeEl, nextCueCurrentWordIdx);
+    }
+
+    function hideNextWordCue() {
+      clearTimeout(nextCueIdleTimer);
+      nextCueIdleTimer = null;
+      nextCueCurrentWordIdx = -1;
+      if (nextWordCueA) nextWordCueA.classList.remove('visible', 'idle', 'manual-pin');
+      if (nextWordCueB) nextWordCueB.classList.remove('visible', 'idle', 'manual-pin');
+    }
+
+    function updateNextWordCue() {
+      if (!nextWordCueA || !nextWordCueB) return;
+      const hiddenContext = state.menuOpen || state.brainViewOpen || state.echoPlaying ||
+        (typeof SessionEcho !== 'undefined' && SessionEcho.isPlaying() && !state.recording);
+      if (hiddenContext || !wordEls.length) {
+        hideNextWordCue();
+        return;
+      }
+
+      let targetIdx = -1;
+      let isManualPin = false;
+      if (state.recording) {
+        targetIdx = state.spokenCount < normWords.length ? state.spokenCount : -1;
+      } else if (state.manualStartCueIdx >= 0 && state.manualStartCueIdx < normWords.length) {
+        targetIdx = state.manualStartCueIdx;
+        isManualPin = true;
+      }
+
+      if (targetIdx < 0) {
+        hideNextWordCue();
+        return;
+      }
+
+      const changed = targetIdx !== nextCueCurrentWordIdx;
+      const prevEl = nextCueActiveSlot === 0 ? nextWordCueA : nextWordCueB;
+      const nextEl = nextCueActiveSlot === 0 ? nextWordCueB : nextWordCueA;
+
+      if (changed) {
+        // Плавный cross-dissolve: старая линия гаснет на месте, новая проявляется под следующим словом (НОЛЬ диагонального прыжка!)
+        prevEl.classList.remove('visible', 'idle', 'manual-pin');
+        nextCueActiveSlot = nextCueActiveSlot === 0 ? 1 : 0;
+        nextCueCurrentWordIdx = targetIdx;
+        if (positionCueElOnWord(nextEl, targetIdx)) {
+          nextEl.classList.remove('idle');
+          nextEl.classList.toggle('manual-pin', isManualPin);
+          void nextEl.offsetWidth;
+          nextEl.classList.add('visible');
+        }
+      } else {
+        positionCueElOnWord(prevEl, targetIdx);
+        prevEl.classList.remove('idle');
+        prevEl.classList.toggle('manual-pin', isManualPin);
+        prevEl.classList.add('visible');
+      }
+
+      clearTimeout(nextCueIdleTimer);
+      nextCueIdleTimer = null;
+      if (state.recording) {
+        const curEl = nextCueActiveSlot === 0 ? nextWordCueA : nextWordCueB;
+        nextCueIdleTimer = setTimeout(() => {
+          if (state.recording && curEl && curEl.classList.contains('visible')) {
+            curEl.classList.add('idle');
+          }
+        }, 7200);
+      }
+    }
+
+    /* Плавное следование мини-лупы за текущим произнесённым словом во время работы микрофона (развёрнутая лупа всегда хранит 3 полные строки!) */
+    function setLiveLensTargetForWord(wordIdx) {
+      if (!state.recording || state.menuOpen || state.brainViewOpen) return;
+      if (!lensState.visible || lensState.dragging || heatmapLens.classList.contains('brain-expanded')) return;
+      if (!normWords.length) return;
+      const clampedIdx = Math.max(0, Math.min(normWords.length - 1, wordIdx | 0));
+      const p = wordNormPos[clampedIdx] !== undefined
+        ? wordNormPos[clampedIdx]
+        : (normWords.length > 1 ? clampedIdx / (normWords.length - 1) : 0.5);
+      lensLiveTargetPos = Math.max(0, Math.min(1, p));
+      if (!lensLiveTrackRaf) {
+        const tick = () => {
+          lensLiveTrackRaf = null;
+          if (!state.recording || !lensState.visible || lensState.dragging ||
+              heatmapLens.classList.contains('brain-expanded') || state.brainViewOpen || state.menuOpen) {
+            return;
+          }
+          const diff = lensLiveTargetPos - lensState.pos;
+          if (Math.abs(diff) <= 0.00045) {
+            lensState.pos = lensLiveTargetPos;
+            positionLensEl(lensState.pos);
+            updateLensPreview(lensState.pos);
+            return;
+          }
+          lensState.pos += diff * 0.22;
+          positionLensEl(lensState.pos);
+          updateLensPreview(lensState.pos);
+          lensLiveTrackRaf = requestAnimationFrame(tick);
+        };
+        lensLiveTrackRaf = requestAnimationFrame(tick);
+      }
+    }
+
+    function getLiveMiniLoupeIntakePoint(normX) {
+      const barRect = heatmapBarWrap.getBoundingClientRect();
+      const padX = HEATMAP_PAD_X;
+      const trackW = Math.max(10, barRect.width - padX * 2);
+      const exactBarX = barRect.left + padX + Math.max(0, Math.min(1, normX)) * trackW;
+      const barMidY = barRect.top + barRect.height * 0.5;
+      if (lensState.visible && heatmapLens && !state.menuOpen) {
+        const lr = heatmapLens.getBoundingClientRect();
+        if (lr.width > 12 && lr.height > 12) {
+          const lx = lr.left + lr.width * 0.5;
+          // Если мини-лупа рядом с нужной точкой шкалы — влетаем прямо снизу в стекло лупы; если пользователь утащил лупу далеко — всё равно влетаем в шкалу
+          const dist = Math.abs(lx - exactBarX);
+          const tx = dist < 110 ? (lx + (exactBarX - lx) * 0.32) : exactBarX;
+          const ty = dist < 110 ? (lr.bottom - lr.height * 0.14) : (barMidY + 4);
+          return { x: tx, y: ty, inLoupe: dist < 110 };
+        }
+      }
+      return { x: exactBarX, y: barMidY, inLoupe: false };
+    }
+
+    // Кэш предрендеренных микро-спрайтов пылинки (10× легче для мобильного GPU и 0 аллокаций градиентов на кадр!)
+    const dustSpriteCache = {};
+    function getDustMoteSprite(variant) {
+      if (dustSpriteCache[variant]) return dustSpriteCache[variant];
+      const sz = 48;
+      const c = document.createElement('canvas');
+      c.width = sz;
+      c.height = sz;
+      const sctx = c.getContext('2d');
+      const mid = sz * 0.5;
+      const g = sctx.createRadialGradient(mid, mid, 0.5, mid, mid, mid);
+      if (variant === 'miss') {
+        g.addColorStop(0, '#ffe4e4');
+        g.addColorStop(0.24, '#f2a0a0');
+        g.addColorStop(0.55, 'rgba(226, 141, 141, 0.36)');
+        g.addColorStop(1, 'rgba(226, 141, 141, 0)');
+      } else if (variant === 'hard') {
+        g.addColorStop(0, '#fffef0');
+        g.addColorStop(0.22, '#fff098');
+        g.addColorStop(0.52, 'rgba(250, 210, 88, 0.44)');
+        g.addColorStop(1, 'rgba(243, 198, 79, 0)');
+      } else {
+        g.addColorStop(0, '#fffde6');
+        g.addColorStop(0.22, '#ffe688');
+        g.addColorStop(0.52, 'rgba(243, 198, 79, 0.40)');
+        g.addColorStop(1, 'rgba(243, 198, 79, 0)');
+      }
+      sctx.fillStyle = g;
+      sctx.beginPath();
+      sctx.arc(mid, mid, mid, 0, Math.PI * 2);
+      sctx.fill();
+
+      sctx.fillStyle = variant === 'miss' ? '#ffecec' : '#fffff2';
+      sctx.beginPath();
+      sctx.arc(mid, mid, 4.2, 0, Math.PI * 2);
+      sctx.fill();
+      dustSpriteCache[variant] = c;
+      return c;
+    }
+
+    function commitLiveWordPassNow(pt, now) {
+      if (pt.landedFlag.done) return false;
+      pt.landedFlag.done = true;
+      let flareKind = 'ok';
+      if (pt.kind === 'miss') {
+        state.wordMissHeat[pt.wordIdx] = (state.wordMissHeat[pt.wordIdx] || 0) + 1;
+        flareKind = 'miss';
+      } else {
+        flareKind = applySingleWordPass(
+          pt.wordIdx,
+          pt.passObj.level || 'open',
+          pt.passObj.bonus || 1.0,
+          pt.burstWeight,
+          pt.spacedBudget
+        );
+      }
+      const flareDur = flareKind === 'thaw_gold' ? 620 : (flareKind === 'thaw' ? 520 : 420);
+      barFlares.push({ normX: pt.normX, t0: now, dur: flareDur, kind: flareKind });
+      if (lensState.visible && !state.menuOpen) {
+        lensArrivalSparks.push({ normX: pt.normX, t0: now, dur: 370, kind: flareKind });
+      }
+      if (flareKind === 'thaw' && meltDrops.length < 28) {
+        const dropCount = Math.random() < 0.55 ? 2 : 1;
+        for (let d = 0; d < dropCount; d++) {
+          meltDrops.push({
+            normX: pt.normX + (Math.random() - 0.5) * 0.008,
+            t0: now + d * 85,
+            dur: 460 + Math.random() * 240,
+            fallDist: 6.5 + Math.random() * 5.5,
+            driftX: (Math.random() - 0.5) * 2.2,
+            r: 0.95 + Math.random() * 0.55
+          });
+        }
+      }
+      return true;
+    }
+
+    /* Живая по-буквенная золотая пыльца слева-направо СРАЗУ с произносимого слова (строго ПОД текстом на #underDustCanvas z=2) -> снизу в стекло мини-лупы */
+    function launchLiveUnderDustForWord(wordIdx, passObj, passIndex = 0, kind = 'ok') {
+      if (wordIdx < 0 || wordIdx >= normWords.length || state.menuOpen) return;
+      const el = wordEls[wordIdx];
+      const normX = wordNormPos[wordIdx] !== undefined
+        ? wordNormPos[wordIdx]
+        : (normWords.length > 1 ? wordIdx / (normWords.length - 1) : 0.5);
+      const safePass = passObj || getWordChallengeAt(wordIdx);
+      const burstWeight = BURST_DECAY_WEIGHTS[Math.min(BURST_DECAY_WEIGHTS.length - 1, passIndex)];
+      let spacedBudget = sessionWordSpacedBudget.get(wordIdx);
+      if (!spacedBudget) {
+        spacedBudget = { used: 0 };
+        sessionWordSpacedBudget.set(wordIdx, spacedBudget);
+      }
 
       const barRect = heatmapBarWrap.getBoundingClientRect();
-      if (barRect.width <= 10) {
-        entries.forEach(({ wordIdx, kind, challenge }) => {
-          if (kind === 'miss') {
-            state.wordMissHeat[wordIdx] = (state.wordMissHeat[wordIdx] || 0) + 1;
-          } else {
-            applyWordSpokenHeat(wordIdx, challenge);
-          }
-        });
+      if (!el || !underDustCanvas || barRect.width <= 10) {
+        if (kind === 'miss') {
+          state.wordMissHeat[wordIdx] = (state.wordMissHeat[wordIdx] || 0) + 1;
+        } else {
+          applySingleWordPass(wordIdx, safePass.level || 'open', safePass.bonus || 1.0, burstWeight, spacedBudget);
+        }
         saveWordHeat();
         scheduleHeatmapRender();
         return;
       }
 
+      const r = el.getBoundingClientRect();
       const stageRect = stageEl.getBoundingClientRect();
-      const padX = HEATMAP_PAD_X;
-      const trackW = Math.max(10, barRect.width - padX * 2);
-      const targetY = barRect.top + barRect.height * 0.5;
+      const now = performance.now();
+      const isMiss = kind === 'miss';
+      const isHard = !isMiss && (safePass.level === 'tulle' || safePass.level === 'blind');
+      const spriteVariant = isMiss ? 'miss' : (isHard ? 'hard' : 'gold');
+
+      // 1-в-1 по буквам слева-направо (без DOM-рефлоу: берём точные смещения из кэша wordLayoutCache или равномерно по ширине слова; потолок 12 пылинок на супер-длинное слово)
+      const baseLeft = Math.max(14, Math.min(window.innerWidth - 20, r.left));
+      const baseW = Math.max(8, Math.min(window.innerWidth - baseLeft - 14, r.width || 20));
+      const baseBottomY = Math.max(stageRect.top + 32, Math.min(stageRect.bottom - 36, r.bottom + 1.0));
+      const intake = getLiveMiniLoupeIntakePoint(normX);
+      const landedFlag = { done: false };
+
+      let letterXs = [];
+      const cachedWord = wordLayoutCache[wordIdx];
+      if (!isMiss && cachedWord && Array.isArray(cachedWord.chars) && cachedWord.chars.length > 0) {
+        const realChars = cachedWord.chars.filter(c => c && c.ch && /[A-Za-zА-Яа-яЁё0-9]/.test(c.ch));
+        const srcChars = realChars.length > 0 ? realChars : cachedWord.chars;
+        const maxLetters = 12;
+        const stride = srcChars.length > maxLetters ? (srcChars.length / maxLetters) : 1;
+        const count = Math.min(maxLetters, srcChars.length);
+        for (let k = 0; k < count; k++) {
+          const chObj = srcChars[Math.min(srcChars.length - 1, Math.floor(k * stride))];
+          const relX = (chObj.x - cachedWord.x) + (chObj.w || 8) * 0.5;
+          letterXs.push(Math.max(baseLeft + 2, Math.min(baseLeft + baseW - 2, r.left + relX)));
+        }
+      }
+      if (letterXs.length === 0) {
+        const rawLen = (normWords[wordIdx] || '').length || 3;
+        const count = isMiss ? Math.max(2, Math.min(4, rawLen)) : Math.max(1, Math.min(12, rawLen));
+        for (let k = 0; k < count; k++) {
+          const frac = count > 1 ? (k / (count - 1)) : 0.5;
+          letterXs.push(baseLeft + (0.06 + frac * 0.88) * baseW);
+        }
+      }
+
+      // Лёгкий лимит частиц для плавных 60 FPS на слабом телефоне (переполнение сразу честно дозачитывает прогресс без потерь)
+      if (underDustParticles.length > 140) {
+        const dropCount = underDustParticles.length - 108;
+        let fastCommitted = false;
+        for (let k = 0; k < dropCount; k++) {
+          const old = underDustParticles.shift();
+          if (old && commitLiveWordPassNow(old, now)) fastCommitted = true;
+        }
+        if (fastCommitted) {
+          saveWordHeat();
+          scheduleHeatmapRender();
+        }
+      }
+
+      // Равномерный каскад слева-направо в ритме прочтения букв (~170–240мс на слово)
+      const moteCount = letterXs.length;
+      const letterStepMs = moteCount > 1 ? Math.max(22, Math.min(38, 215 / (moteCount - 1))) : 0;
+
+      for (let p = 0; p < moteCount; p++) {
+        const sx = letterXs[p] + (Math.random() - 0.5) * 1.4;
+        const sy = baseBottomY + Math.random() * 1.8;
+        const dropX = sx + (Math.random() - 0.5) * 5.5;
+        const dropY = sy + 2.2 + Math.random() * 3.0;
+        const arcSide = (intake.x >= sx ? 1 : -1) * (8 + Math.random() * 22) + (Math.random() - 0.5) * 14;
+
+        underDustParticles.push({
+          wordIdx,
+          kind,
+          spriteVariant,
+          passObj: safePass,
+          burstWeight,
+          spacedBudget,
+          normX,
+          landedFlag,
+          startTime: now + p * letterStepMs,
+          dropDur: 155 + Math.random() * 65,
+          flyDur: 740 + Math.random() * 260,
+          sx, sy,
+          dropX, dropY,
+          ctrlOffsetX: arcSide,
+          ctrlOffsetY: -(18 + Math.random() * 30),
+          txJitter: (Math.random() - 0.5) * 4.0,
+          tyJitter: (Math.random() - 0.5) * 2.4,
+          size: (isHard ? 1.15 : 0.96) + Math.random() * 0.62,
+          sparklePhase: Math.random() * Math.PI * 2
+        });
+      }
+
+      if (!underDustAnimRaf) {
+        underDustAnimRaf = requestAnimationFrame(stepUnderDustAnimation);
+      }
+    }
+
+    function stepUnderDustAnimation(now) {
+      underDustAnimRaf = null;
+      if (!underDustCanvas) return;
+      const ctx = underDustCanvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = underDustCanvas.width / dpr;
+      const h = underDustCanvas.height / dpr;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      let heatChanged = false;
+
+      for (let i = underDustParticles.length - 1; i >= 0; i--) {
+        const pt = underDustParticles[i];
+        const elapsed = now - pt.startTime;
+        if (elapsed < 0) continue;
+
+        const totalDur = pt.dropDur + pt.flyDur;
+        if (elapsed >= totalDur) {
+          if (commitLiveWordPassNow(pt, now)) {
+            heatChanged = true;
+          }
+          underDustParticles.splice(i, 1);
+          continue;
+        }
+
+        const intake = getLiveMiniLoupeIntakePoint(pt.normX);
+        const tx = intake.x + pt.txJitter;
+        const ty = intake.y + pt.tyJitter;
+
+        let x, y, alpha, radius;
+        if (elapsed < pt.dropDur) {
+          // Мягкий отрыв пылинки прямо из-под буквы слева-направо
+          const t = elapsed / pt.dropDur;
+          const easeOut = 1 - Math.pow(1 - t, 2.4);
+          x = pt.sx + (pt.dropX - pt.sx) * easeOut;
+          y = pt.sy + (pt.dropY - pt.sy) * easeOut;
+          alpha = Math.min(1, t * 2.8) * (0.72 + 0.24 * Math.sin(now * 0.018 + pt.sparklePhase));
+          radius = pt.size * (0.82 + 0.26 * easeOut);
+        } else {
+          // Плавная дуга ПОД буквами прямо снизу в стекло движущейся мини-лупы
+          const rawT = (elapsed - pt.dropDur) / pt.flyDur;
+          const t = rawT < 0.5
+            ? 2 * rawT * rawT
+            : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+          const inv = 1 - t;
+          const ctrlX = (pt.dropX + tx) * 0.5 + pt.ctrlOffsetX;
+          const ctrlY = Math.min(pt.dropY, ty) + (pt.dropY - ty) * 0.44 + pt.ctrlOffsetY;
+          x = inv * inv * pt.dropX + 2 * inv * t * ctrlX + t * t * tx;
+          y = inv * inv * pt.dropY + 2 * inv * t * ctrlY + t * t * ty;
+          const fadeTail = rawT > 0.82 ? Math.max(0, 1 - (rawT - 0.82) / 0.18 * 0.45) : 1;
+          alpha = fadeTail * (0.68 + 0.26 * Math.sin(now * 0.022 + pt.sparklePhase));
+          radius = pt.size * (1.05 - rawT * 0.34);
+        }
+
+        const sprite = getDustMoteSprite(pt.spriteVariant || 'gold');
+        const drawR = radius * 2.95;
+        ctx.globalAlpha = Math.max(0, Math.min(0.95, alpha));
+        ctx.drawImage(sprite, x - drawR, y - drawR, drawR * 2, drawR * 2);
+      }
+
+      ctx.restore();
+
+      if (heatChanged) {
+        saveWordHeat();
+        scheduleHeatmapRender();
+      }
+
+      if (underDustParticles.length > 0) {
+        underDustAnimRaf = requestAnimationFrame(stepUnderDustAnimation);
+      }
+    }
+
+    function flushLiveUnderDustForPassedWords() {
+      if (!state.recording || state.menuOpen) return;
+      // СРАЗУ при золотом караоке слова (включая текущее!) запускаем по-буквенную пыльцу слева-направо из-под букв в мини-лупу!
+      sessionWordPasses.forEach((passList, wordIdx) => {
+        if (!passList || !passList.length) return;
+        if (state.missedIndices.has(wordIdx)) return;
+        const committed = sessionWordCommittedCount.get(wordIdx) || 0;
+        for (let pIdx = committed; pIdx < passList.length; pIdx++) {
+          sessionWordCommittedCount.set(wordIdx, pIdx + 1);
+          launchLiveUnderDustForWord(wordIdx, passList[pIdx], pIdx, 'ok');
+        }
+      });
+      // Если слово отмечено пропуском прямо во время чтения — тихо подсвечиваем его на шкале через подтекстовую пыльцу, чтобы на «Стоп» пыль летела ТОЛЬКО в Мозг!
+      state.missedIndices.forEach((wordIdx) => {
+        if (!sessionWordMissedCommitted.has(wordIdx)) {
+          sessionWordMissedCommitted.add(wordIdx);
+          launchLiveUnderDustForWord(wordIdx, null, 0, 'miss');
+        }
+      });
+    }
+
+    function launchKaraokeDust(passedIndices, missedIndices = [], challengeMap = null, uncommittedPassesMap = null, committedOffsetMap = null, spacedBudgetMap = null, missedCommittedSet = null) {
+      const okList = Array.from(new Set(passedIndices || [])).sort((a, b) => a - b);
+      const missList = Array.from(new Set(missedIndices || [])).sort((a, b) => a - b);
+
+      // 1) Тихо дозачитываем в данные шкалы любые единичные прощённые/пропущенные слова БЕЗ полёта пыли на шкалу (на «Стоп» пыль летит ТОЛЬКО в Мозг!)
+      let silentHeatChanged = false;
+      const fallbackChallenge = getCurrentReciteChallenge();
+      const fallbackBonus = getActiveContextBonus();
+      okList.forEach((idx) => {
+        const hasUncommittedEntry = uncommittedPassesMap && uncommittedPassesMap.has(idx);
+        const remPasses = hasUncommittedEntry ? uncommittedPassesMap.get(idx) : [{ level: (challengeMap && challengeMap.get(idx)) || fallbackChallenge, bonus: fallbackBonus }];
+        const committedOffset = (committedOffsetMap && committedOffsetMap.get(idx)) || 0;
+        const spacedBudget = (spacedBudgetMap && spacedBudgetMap.get(idx)) || null;
+        if (Array.isArray(remPasses) && remPasses.length > 0) {
+          applyWordSpokenHeat(idx, remPasses, committedOffset, spacedBudget);
+          silentHeatChanged = true;
+        }
+      });
+      missList.forEach((idx) => {
+        if (!missedCommittedSet || !missedCommittedSet.has(idx)) {
+          state.wordMissHeat[idx] = (state.wordMissHeat[idx] || 0) + 1;
+          silentHeatChanged = true;
+        }
+      });
+      if (silentHeatChanged) {
+        saveWordHeat();
+        scheduleHeatmapRender();
+      }
+
+      if (state.menuOpen) return;
+
+      // Мягкое растворение розовых пропусков на тексте
+      missList.forEach((wordIdx) => {
+        const el = wordEls[wordIdx];
+        if (!el) return;
+        el.classList.remove('dust-dissolve', 'dust-dissolve-miss');
+        void el.offsetWidth;
+        el.classList.add('dust-dissolve-miss');
+        setTimeout(() => el.classList.remove('dust-dissolve-miss'), 360);
+      });
+
+      if (!okList.length) return;
+
+      const stageRect = stageEl.getBoundingClientRect();
       const now = performance.now();
 
-      // Если есть верно произнесённые слова — сольно выдвигаем логотип Мозга с правого края (БЕЗ остальных кнопок!),
-      // чтобы золотая пыль летела сразу и на полоску прогресса, и в полые прожилки Мозга!
-      const okEntriesCount = entries.reduce((acc, e) => acc + (e.kind === 'ok' ? 1 : 0), 0);
+      // 2) По «Стоп» весь фокус внимания — ТОЛЬКО на Мозге: выдвигаем лого Мозга справа,
+      // а золотой рой пыли со всех прочтённых слов взлетает НАД текстом и тюлью и разлетается по соответствующим долям Мозга!
       let brainTargetBox = null;
-      if (okEntriesCount > 0 && typeof triggerBrainSoloPeek === 'function') {
-        brainTargetBox = triggerBrainSoloPeek(4200);
+      if (typeof triggerBrainSoloPeek === 'function') {
+        brainTargetBox = triggerBrainSoloPeek(4400);
       }
-      const brainPerWord = okEntriesCount > 0 ? Math.max(1, Math.min(3, Math.floor(54 / okEntriesCount))) : 0;
+      const brainPerWord = Math.max(2, Math.min(6, Math.floor(118 / okList.length)));
+      const totalWords = okList.length;
 
-      // Цвета пыли точно соответствуют подсветке на тексте: золото (верно) и кораллово-розовый (пропуск/ошибка)
-      const okColors = ['#fff08a', '#f3c64f', '#ffe074', '#fcf6ba'];
-      const missColors = ['#f2a0a0', '#e28d8d', '#d97078', '#ffc2c2'];
-      const perWord = Math.max(3, Math.min(9, Math.floor(190 / entries.length)));
-      const totalWords = entries.length;
-
-      entries.forEach(({ wordIdx, kind, challenge }, orderIdx) => {
+      okList.forEach((wordIdx, orderIdx) => {
         const el = wordEls[wordIdx];
         if (!el) return;
 
         const r = el.getBoundingClientRect();
-        const originXBase = Math.max(16, Math.min(window.innerWidth - 16, r.left + r.width * 0.5));
-        const originYBase = Math.max(stageRect.top + 36, Math.min(stageRect.bottom - 44, r.top + r.height * 0.5));
-
+        const isOffscreenTop = r.bottom < stageRect.top + 88;
+        const isOffscreenBot = r.top > stageRect.bottom - 44;
         const normX = wordNormPos[wordIdx] !== undefined
           ? wordNormPos[wordIdx]
           : (normWords.length > 1 ? wordIdx / (normWords.length - 1) : 0.5);
-        const targetX = barRect.left + padX + normX * trackW;
 
-        // Мягкое растворение подсветки нужного цвета на самом тексте
-        const fadeClass = kind === 'miss' ? 'dust-dissolve-miss' : 'dust-dissolve';
         el.classList.remove('dust-dissolve', 'dust-dissolve-miss');
         void el.offsetWidth;
-        el.classList.add(fadeClass);
-        setTimeout(() => el.classList.remove(fadeClass), 360);
+        el.classList.add('dust-dissolve');
+        setTimeout(() => el.classList.remove('dust-dissolve'), 360);
 
-        const stagger = totalWords > 1 ? (orderIdx / (totalWords - 1)) * 220 : 0;
-        const palette = kind === 'miss' ? missColors : okColors;
-        let landedFlag = { done: false };
+        if (!brainTargetBox || brainPerWord <= 0) return;
 
-        for (let p = 0; p < perWord; p++) {
-          const sx = (r.width > 4 ? r.left + Math.random() * r.width : originXBase);
-          const sy = originYBase + (Math.random() - 0.5) * Math.min(14, r.height || 12);
-          const liftY = sy - (18 + Math.random() * 26);
-          const liftX = sx + (Math.random() - 0.5) * 20;
+        const stagger = totalWords > 1 ? (orderIdx / (totalWords - 1)) * 260 : 0;
+        const cellIdx = Math.max(0, Math.min(8, Math.floor(normX * 9)));
+        const cc = BRAIN_CELL_CENTERS[cellIdx] || [0.5, 0.5];
+        const btx = brainTargetBox.left + cc[0] * brainTargetBox.width;
+        const bty = brainTargetBox.top + cc[1] * brainTargetBox.height;
+        let brainLandedFlag = { done: false };
 
-          const midX = (liftX + targetX) * 0.5 + (Math.random() - 0.5) * 44;
-          const midY = Math.min(liftY, targetY) + (liftY - targetY) * 0.35 - (10 + Math.random() * 24);
+        // Ушедшие выше экрана строфы не слипаются полосой у верхней шкалы прогресса — их искры мягко рождаются из текстовой области экрана и летят прямо в свою долю Мозга!
+        const originXBase = isOffscreenTop || isOffscreenBot
+          ? (36 + Math.random() * Math.max(60, (window.innerWidth || 390) * 0.45))
+          : Math.max(16, Math.min(window.innerWidth - 16, r.left + r.width * 0.5));
+        const originYBase = isOffscreenTop
+          ? (stageRect.top + 148 + Math.random() * 110)
+          : (isOffscreenBot
+            ? (stageRect.bottom - 140 - Math.random() * 80)
+            : Math.max(stageRect.top + 110, Math.min(stageRect.bottom - 52, r.top + r.height * 0.5)));
+        const countForWord = (isOffscreenTop || isOffscreenBot) ? 1 : brainPerWord;
 
+        for (let bp = 0; bp < countForWord; bp++) {
+          const sx = (!isOffscreenTop && !isOffscreenBot && r.width > 4) ? (r.left + Math.random() * r.width) : originXBase;
+          const sy = originYBase + (Math.random() - 0.5) * Math.min(12, r.height || 10);
+          const liftY = sy - (16 + Math.random() * 24);
+          const liftX = sx + (8 + Math.random() * 22);
+          const midX = (liftX + btx) * 0.5 + (Math.random() - 0.25) * 44;
+          const midY = (liftY + bty) * 0.5 - (12 + Math.random() * 26);
           dustParticles.push({
-            targetKind: 'bar',
+            targetKind: 'brain',
+            spriteVariant: bp % 2 === 0 ? 'hard' : 'gold',
+            cellIdx,
             wordIdx,
-            kind,
-            challenge,
+            kind: 'ok',
             normX,
-            landedFlag,
-            startTime: now + stagger + Math.random() * 75,
-            liftDur: 230 + Math.random() * 130,
-            flyDur: 560 + Math.random() * 320,
+            landedFlag: brainLandedFlag,
+            startTime: now + stagger + 30 + Math.random() * 90,
+            liftDur: 230 + Math.random() * 125,
+            flyDur: 640 + Math.random() * 360,
             sx, sy,
             liftX, liftY,
             ctrlX: midX, ctrlY: midY,
-            tx: targetX + (Math.random() - 0.5) * 1.4,
-            ty: targetY + (Math.random() - 0.5) * 1.8,
-            size: 1.3 + Math.random() * 1.9,
-            color: palette[Math.floor(Math.random() * palette.length)],
+            tx: btx + (Math.random() - 0.5) * 5.2,
+            ty: bty + (Math.random() - 0.5) * 4.6,
+            size: 0.88 + Math.random() * 0.92,
             sparklePhase: Math.random() * Math.PI * 2
           });
         }
-
-        // Параллельный поток золотых искр прямо в соответствующую долю-прожилку логотипа Мозга!
-        if (kind === 'ok' && brainTargetBox && brainPerWord > 0) {
-          const cellIdx = Math.max(0, Math.min(8, Math.floor(normX * 9)));
-          const cc = BRAIN_CELL_CENTERS[cellIdx] || [0.5, 0.5];
-          const btx = brainTargetBox.left + cc[0] * brainTargetBox.width;
-          const bty = brainTargetBox.top + cc[1] * brainTargetBox.height;
-          let brainLandedFlag = { done: false };
-          for (let bp = 0; bp < brainPerWord; bp++) {
-            const sx = (r.width > 4 ? r.left + Math.random() * r.width : originXBase);
-            const sy = originYBase + (Math.random() - 0.5) * Math.min(12, r.height || 10);
-            const liftY = sy - (16 + Math.random() * 22);
-            const liftX = sx + (Math.random() - 0.5) * 18;
-            const midX = (liftX + btx) * 0.5 + (Math.random() - 0.3) * 34;
-            const midY = (liftY + bty) * 0.5 - (14 + Math.random() * 28);
-            dustParticles.push({
-              targetKind: 'brain',
-              cellIdx,
-              wordIdx,
-              kind: 'ok',
-              challenge,
-              normX,
-              landedFlag: brainLandedFlag,
-              startTime: now + stagger + 55 + Math.random() * 95,
-              liftDur: 220 + Math.random() * 120,
-              flyDur: 640 + Math.random() * 340,
-              sx, sy,
-              liftX, liftY,
-              ctrlX: midX, ctrlY: midY,
-              tx: btx + (Math.random() - 0.5) * 5.0,
-              ty: bty + (Math.random() - 0.5) * 4.5,
-              size: 1.25 + Math.random() * 1.75,
-              color: okColors[Math.floor(Math.random() * okColors.length)],
-              sparklePhase: Math.random() * Math.PI * 2
-            });
-          }
-        }
       });
 
-      if (!dustAnimRaf) {
+      if (!dustAnimRaf && dustParticles.length > 0) {
         dustAnimRaf = requestAnimationFrame(stepDustAnimation);
       }
     }
@@ -9931,8 +10506,6 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      let heatChanged = false;
-
       for (let i = dustParticles.length - 1; i >= 0; i--) {
         const pt = dustParticles[i];
         const elapsed = now - pt.startTime;
@@ -9940,38 +10513,9 @@
 
         const totalDur = pt.liftDur + pt.flyDur;
         if (elapsed >= totalDur) {
-          if (pt.targetKind === 'brain') {
-            if (!pt.landedFlag.done) {
-              pt.landedFlag.done = true;
-              if (typeof onBrainDustLand === 'function') onBrainDustLand(pt.cellIdx);
-            }
-            dustParticles.splice(i, 1);
-            continue;
-          }
           if (!pt.landedFlag.done) {
             pt.landedFlag.done = true;
-            let flareKind = pt.kind;
-            if (pt.kind === 'miss') {
-              state.wordMissHeat[pt.wordIdx] = (state.wordMissHeat[pt.wordIdx] || 0) + 1;
-            } else {
-              flareKind = applyWordSpokenHeat(pt.wordIdx, pt.challenge || 'open');
-            }
-            heatChanged = true;
-            const flareDur = flareKind === 'thaw_gold' ? 620 : (flareKind === 'thaw' ? 540 : 440);
-            barFlares.push({ normX: pt.normX, t0: now, dur: flareDur, kind: flareKind });
-            if (flareKind === 'thaw' && meltDrops.length < 28) {
-              const dropCount = Math.random() < 0.55 ? 2 : 1;
-              for (let d = 0; d < dropCount; d++) {
-                meltDrops.push({
-                  normX: pt.normX + (Math.random() - 0.5) * 0.008,
-                  t0: now + d * 85,
-                  dur: 460 + Math.random() * 240,
-                  fallDist: 6.5 + Math.random() * 5.5,
-                  driftX: (Math.random() - 0.5) * 2.2,
-                  r: 0.95 + Math.random() * 0.55
-                });
-              }
-            }
+            if (typeof onBrainDustLand === 'function') onBrainDustLand(pt.cellIdx);
           }
           dustParticles.splice(i, 1);
           continue;
@@ -9979,7 +10523,6 @@
 
         let x, y, alpha, radius;
         if (elapsed < pt.liftDur) {
-          // Фаза 1: караоке-пыль чуть взлетает вверх над текстом и мерцает
           const t = elapsed / pt.liftDur;
           const easeOut = 1 - Math.pow(1 - t, 3);
           x = pt.sx + (pt.liftX - pt.sx) * easeOut;
@@ -9987,7 +10530,6 @@
           alpha = Math.min(1, t * 2.4) * (0.72 + 0.28 * Math.sin(now * 0.02 + pt.sparklePhase));
           radius = pt.size * (0.85 + 0.35 * easeOut);
         } else {
-          // Фаза 2: плавный полёт по дуге к точному месту блока на верхней полоске
           const rawT = (elapsed - pt.liftDur) / pt.flyDur;
           const t = rawT < 0.5
             ? 2 * rawT * rawT
@@ -9999,36 +10541,13 @@
           radius = pt.size * (1.15 - rawT * 0.45);
         }
 
-        // Светящийся ореол пылинки (золотой или кораллово-розовый)
-        const glowR = radius * 3.1;
-        const g = ctx.createRadialGradient(x, y, 0.2, x, y, glowR);
-        g.addColorStop(0, pt.color);
-        if (pt.kind === 'miss') {
-          g.addColorStop(0.45, 'rgba(226, 141, 141, 0.48)');
-          g.addColorStop(1, 'rgba(226, 141, 141, 0)');
-        } else {
-          g.addColorStop(0.45, 'rgba(243, 198, 79, 0.45)');
-          g.addColorStop(1, 'rgba(243, 198, 79, 0)');
-        }
-
+        const sprite = getDustMoteSprite(pt.spriteVariant || 'gold');
+        const drawR = radius * 2.7;
         ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, y, glowR, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = pt.kind === 'miss' ? '#ffe0e0' : '#fffbe0';
-        ctx.beginPath();
-        ctx.arc(x, y, Math.max(0.7, radius * 0.6), 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(sprite, x - drawR, y - drawR, drawR * 2, drawR * 2);
       }
 
       ctx.restore();
-
-      if (heatChanged) {
-        saveWordHeat();
-        scheduleHeatmapRender();
-      }
 
       if (dustParticles.length > 0) {
         dustAnimRaf = requestAnimationFrame(stepDustAnimation);
@@ -10064,12 +10583,573 @@
       studioControls.classList.remove('drawer-open');
     }
 
+    /* ==================== ЖИВЫЕ МОРОЗНЫЕ УЗОРЫ НА КРОМКЕ И УГЛАХ ТЮЛИ (ХРУСТАЛЬНЫЕ ЛЕДЯНЫЕ ПЕРЬЯ КАК НА ЗИМНЕМ ОКНЕ) ==================== */
+    const TulleFrost = (() => {
+      const canvas = document.getElementById('tulleFrostCanvas');
+      let mode = 'idle'; // 'idle' | 'freezing' | 'frozen' | 'melting'
+      let modeStart = 0;
+      let raf = null;
+      let cssW = 200;
+      let cssH = 800;
+      let dpr = 2;
+      let plumes = [];
+      let rimeShards = [];
+      let glints = []; // { y, start, dur, spread, fullSweep }
+      let seedCounter = 1;
+      let frozenSnapshotProg = 1;
+
+      const clamp01 = (v) => (v <= 0 ? 0 : (v >= 1 ? 1 : v));
+
+      function makeRng(seed) {
+        let s = (seed >>> 0) || 1;
+        return () => {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+
+      function computeBlurOpacity() {
+        const t = clamp01((state.tulleBlur || 0) / 10);
+        // На малом блюре — воздушное кружево инея (0.36), на сильном — хрустящий рельефный хрусталь (0.88), сквозь который дышат ореолы слов
+        return 0.36 + Math.pow(t, 0.78) * 0.52;
+      }
+
+      function syncBlur() {
+        if (!canvas) return;
+        if (mode === 'idle') {
+          canvas.style.opacity = '0';
+          return;
+        }
+        canvas.style.opacity = computeBlurOpacity().toFixed(3);
+      }
+
+      // Строим изящное изогнутое ледяное перо-папоротник (как на зимнем стекле: плотно расчёсанные вперёд шёлковые ледяные жилки + 3D-фаска)
+      function buildPlume(rng, rootX, rootY, baseAngle, length, curveRate, widthScale, isCornerHero, delayMs, durMs) {
+        const steps = Math.max(8, Math.min(24, Math.round(length / 4.2)));
+        const stepLen = length / steps;
+        const spine = [{ x: rootX, y: rootY }];
+        const tangents = [baseAngle];
+        let x = rootX, y = rootY, ang = baseAngle;
+        for (let i = 1; i <= steps; i++) {
+          const u = i / steps;
+          ang += curveRate * (0.55 + 0.9 * u) + (rng() - 0.5) * 0.032;
+          x += Math.cos(ang) * stepLen;
+          y += Math.sin(ang) * stepLen;
+          spine.push({ x, y });
+          tangents.push(ang);
+        }
+
+        // Плотно посаженные, изящно зачёсанные ВПЕРЁД кривые ледяные волокна (угол 22°..36°, шаг ~2px!) — эффект настоящего замёрзшего папоротника
+        const strands = [];
+        const strandCount = Math.max(8, Math.round(length / (isCornerHero ? 2.1 : 2.35)));
+        const asymmetry = (rng() < 0.5 ? 1 : -1) * (0.16 + rng() * 0.16);
+        for (let i = 1; i < strandCount; i++) {
+          const u = i / strandCount;
+          const idxF = u * steps;
+          const idx0 = Math.min(steps - 1, Math.floor(idxF));
+          const frac = idxF - idx0;
+          const px = spine[idx0].x + (spine[idx0 + 1].x - spine[idx0].x) * frac;
+          const py = spine[idx0].y + (spine[idx0 + 1].y - spine[idx0].y) * frac;
+          const tang = tangents[idx0] + (tangents[idx0 + 1] - tangents[idx0]) * frac;
+
+          // Естественный силуэт морозного пера с органической зубчатостью края
+          const env = Math.pow(Math.sin(Math.pow(u, 0.68) * Math.PI), 0.78);
+          const jag = 0.72 + rng() * 0.52;
+
+          for (const side of [-1, 1]) {
+            const sideBias = 1 + side * asymmetry;
+            const sLen = length * (0.24 + (isCornerHero ? 0.14 : 0.09)) * env * jag * sideBias;
+            if (sLen < 3.0) continue;
+
+            // Острый вытянутый угол вперёд (как перья инея на фото №3 и №5!), а не торчащие еловые ветки
+            const launch = 0.34 + rng() * 0.24 + (1 - u) * 0.14; // ~20°..40°
+            const sAng = tang + side * launch;
+            const sCurve = -side * (0.09 + rng() * 0.11); // плавно подкручиваются к направлению роста пера
+            const midAng = sAng + sCurve;
+            const endAng = sAng + sCurve * 2.15;
+
+            const mx = px + Math.cos(midAng) * (sLen * 0.52);
+            const my = py + Math.sin(midAng) * (sLen * 0.52);
+            const ex = mx + Math.cos(endAng) * (sLen * 0.48);
+            const ey = my + Math.sin(endAng) * (sLen * 0.48);
+
+            // Крошечные морозные микро-зубчики (хрустящие боковые кристаллики) на крупных перьях
+            let spur = null;
+            if (isCornerHero && sLen >= 12 && rng() < 0.68) {
+              const spAng = endAng + side * (0.45 + rng() * 0.25);
+              const spLen = sLen * (0.26 + rng() * 0.16);
+              spur = {
+                x0: mx,
+                y0: my,
+                x1: mx + Math.cos(spAng) * spLen,
+                y1: my + Math.sin(spAng) * spLen
+              };
+            }
+
+            strands.push({
+              u,
+              x0: px,
+              y0: py,
+              mx,
+              my,
+              x1: ex,
+              y1: ey,
+              w: Math.max(0.42, (0.78 - u * 0.34) * widthScale),
+              bright: 0.34 + (1 - u * 0.45) * 0.36 + (rng() * 0.14),
+              spur
+            });
+          }
+        }
+
+        // Пара тонких кристаллических искр-бликов на хребте пера
+        const facets = [];
+        const fCount = isCornerHero ? 3 : 1;
+        for (let k = 0; k < fCount; k++) {
+          const fi = Math.max(1, Math.min(steps - 1, Math.floor((0.22 + rng() * 0.58) * steps)));
+          facets.push({ x: spine[fi].x, y: spine[fi].y, u: fi / steps, r: 0.9 + rng() * 0.9 });
+        }
+
+        return { rootX, rootY, spine, strands, facets, widthScale, isCornerHero, delayMs, durMs };
+      }
+
+      function generateGeometry() {
+        const rect = tulleLayer ? tulleLayer.getBoundingClientRect() : null;
+        const h = (rect && rect.height > 120) ? Math.round(rect.height) : Math.max(480, (window.innerHeight || 800) - 11);
+        const fullW = (rect && rect.width > 120) ? Math.round(rect.width) : (window.innerWidth || 390);
+        cssW = Math.min(fullW, Math.max(195, Math.min(245, Math.round(fullW * 0.52))));
+        cssH = h;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        if (canvas) {
+          canvas.style.width = `${cssW}px`;
+          canvas.style.height = `${cssH}px`;
+          const pw = Math.round(cssW * dpr);
+          const ph = Math.round(cssH * dpr);
+          if (canvas.width !== pw || canvas.height !== ph) {
+            canvas.width = pw;
+            canvas.height = ph;
+          }
+        }
+
+        const rng = makeRng(0x73B1C00 + (++seedCounter) * 9173);
+        plumes = [];
+        rimeShards = [];
+
+        // 1) СПЛОШНАЯ КРУЖЕВНАЯ ЛЕДЯНАЯ КАЙМА ВДОЛЬ ВСЕЙ ЛЕВОЙ КРОМКИ (~8 мм = 24..38px, плотно перекрывающиеся веера — НОЛЬ голых проплешин!)
+        const edgeCount = Math.max(26, Math.round(h / 24));
+        for (let i = 0; i < edgeCount; i++) {
+          const frac = (i + 0.15 + rng() * 0.7) / edgeCount;
+          const ry = Math.max(4, Math.min(h - 4, frac * h));
+          const cornerProx = Math.max(
+            Math.max(0, 1 - ry / 145),
+            Math.max(0, 1 - (h - ry) / 145)
+          );
+          const isLarge = (i % 2 === 0) || cornerProx > 0.35;
+          // ~24..38px по всей рабочей высоте (~8 мм), и плавно пышнее к углам
+          const len = (isLarge ? (26 + rng() * 14) : (16 + rng() * 11)) + cornerProx * cornerProx * (34 + rng() * 18);
+          // Перья изящно скользят вдоль кромки под косыми углами (как кристаллы на фото №2 и №5), сплетаясь в сплошную кружевную ленту!
+          const dirSign = (i % 2 === 0) ? -1 : 1;
+          const baseAng = dirSign * (0.38 + rng() * 0.52) * (1 - cornerProx * 0.35) + (ry < h * 0.5 ? 0.18 : -0.18) * cornerProx;
+          const curve = -dirSign * (0.045 + rng() * 0.055);
+          const katanaDelay = (ry / h) * 300 + rng() * 45;
+          plumes.push(buildPlume(rng, -1, ry, baseAng, len, curve, isLarge ? 0.96 : 0.76, cornerProx > 0.5, katanaDelay, 680 + rng() * 220));
+
+          // Второе перекрёстное микро-перо в основании для живого переплетения у самой кромки
+          const crossAng = -dirSign * (0.58 + rng() * 0.48);
+          const crossLen = Math.max(12, len * (0.48 + rng() * 0.22));
+          plumes.push(buildPlume(rng, -1, ry + (rng() - 0.5) * 6, crossAng, crossLen, dirSign * 0.055, 0.72, false, katanaDelay + 35, 580 + rng() * 160));
+        }
+
+        // 2) ВЕРХНИЙ-ЛЕВЫЙ УГОЛ (цельный закруглённый ледяной веер до самого реального угла y=0, плавно сходящий на нет вдоль верха — никаких одиноких веточек!)
+        const topArc = [
+          { rx: -1, ry: 2,  ang: 0.28, len: 102, curve: 0.042,  w: 1.15, hero: true,  d: 15 },
+          { rx: -1, ry: 10, ang: 0.62, len: 92,  curve: -0.045, w: 1.12, hero: true,  d: 28 },
+          { rx: 6,  ry: -1, ang: 0.92, len: 84,  curve: -0.042, w: 1.08, hero: true,  d: 45 },
+          { rx: 20, ry: -1, ang: 0.68, len: 74,  curve: 0.048,  w: 1.02, hero: true,  d: 68 },
+          { rx: 36, ry: -1, ang: 0.52, len: 62,  curve: 0.052,  w: 0.94, hero: true,  d: 92 },
+          { rx: 54, ry: -1, ang: 0.42, len: 50,  curve: 0.050,  w: 0.86, hero: false, d: 118 },
+          { rx: 72, ry: -1, ang: 0.34, len: 38,  curve: 0.045,  w: 0.78, hero: false, d: 148 },
+          { rx: 90, ry: -1, ang: 0.26, len: 26,  curve: 0.038,  w: 0.68, hero: false, d: 178 }
+        ];
+        for (const s of topArc) {
+          const rx = Math.min(cssW - 20, s.rx + (rng() - 0.5) * 4);
+          plumes.push(buildPlume(rng, rx, s.ry, s.ang + (rng() - 0.5) * 0.10, s.len * (0.92 + rng() * 0.16), s.curve, s.w, s.hero, s.d, 740 + rng() * 190));
+        }
+
+        // 3) НИЖНИЙ-ЛЕВЫЙ УГОЛ (цельный закруглённый веер от самого нижнего угла y=H вверх-вправо)
+        const botArc = [
+          { rx: -1, ry: h - 2,  ang: -0.28, len: 106, curve: -0.042, w: 1.15, hero: true,  d: 280 },
+          { rx: -1, ry: h - 10, ang: -0.62, len: 94,  curve: 0.045,  w: 1.12, hero: true,  d: 292 },
+          { rx: 6,  ry: h + 1,  ang: -0.92, len: 86,  curve: 0.042,  w: 1.08, hero: true,  d: 310 },
+          { rx: 20, ry: h + 1,  ang: -0.68, len: 74,  curve: -0.048, w: 1.02, hero: true,  d: 332 },
+          { rx: 36, ry: h + 1,  ang: -0.52, len: 62,  curve: -0.052, w: 0.94, hero: true,  d: 356 },
+          { rx: 54, ry: h + 1,  ang: -0.42, len: 50,  curve: -0.050, w: 0.86, hero: false, d: 382 },
+          { rx: 72, ry: h + 1,  ang: -0.34, len: 38,  curve: -0.045, w: 0.78, hero: false, d: 410 },
+          { rx: 90, ry: h + 1,  ang: -0.26, len: 26,  curve: -0.038, w: 0.68, hero: false, d: 438 }
+        ];
+        for (const s of botArc) {
+          const rx = Math.min(cssW - 20, s.rx + (rng() - 0.5) * 4);
+          plumes.push(buildPlume(rng, rx, s.ry, s.ang + (rng() - 0.5) * 0.10, s.len * (0.92 + rng() * 0.16), s.curve, s.w, s.hero, s.d, 740 + rng() * 190));
+        }
+
+        // 4) Корневые микро-кустики хрустального инея, физически растущие прямо от самой кромки (0..13px) — ни одной «висящей в воздухе» чёрточки!
+        const tuftCount = Math.max(46, Math.round(h / 12));
+        for (let i = 0; i < tuftCount; i++) {
+          const sy = (i + 0.2 + rng() * 0.6) / tuftCount * h;
+          const cProx = Math.max(Math.max(0, 1 - sy / 110), Math.max(0, 1 - (h - sy) / 110));
+          const rays = 3 + (rng() < 0.45 ? 1 : 0);
+          const baseLen = (6 + rng() * 8) + cProx * (8 + rng() * 8);
+          const fan = [];
+          for (let k = 0; k < rays; k++) {
+            const spread = -0.88 + (k / Math.max(1, rays - 1)) * 1.76 + (rng() - 0.5) * 0.22;
+            const rl = baseLen * (0.65 + rng() * 0.45);
+            fan.push({ dx: Math.cos(spread) * rl, dy: Math.sin(spread) * rl });
+          }
+          rimeShards.push({
+            x: -0.5,
+            y: sy,
+            fan,
+            w: 0.45 + rng() * 0.35,
+            a: 0.22 + rng() * 0.26,
+            delayMs: (sy / h) * 300 + rng() * 140
+          });
+        }
+      }
+
+      function drawPartialPolyline(ctx, pts, frac) {
+        const n = pts.length - 1;
+        if (n < 1 || frac <= 0.002) return;
+        const scaled = clamp01(frac) * n;
+        const fullIdx = Math.floor(scaled);
+        const rem = scaled - fullIdx;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i <= fullIdx; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        if (rem > 0.001 && fullIdx < n) {
+          const a = pts[fullIdx], b = pts[fullIdx + 1];
+          ctx.lineTo(a.x + (b.x - a.x) * rem, a.y + (b.y - a.y) * rem);
+        }
+        ctx.stroke();
+      }
+
+      function render(now) {
+        if (!canvas) return false;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return false;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cssW, cssH);
+
+        if (mode === 'idle') return false;
+
+        let anyGrowing = false;
+        let globalMelt = 1;
+        let globalFade = 1;
+
+        if (mode === 'melting') {
+          const mRaw = clamp01((now - modeStart) / 680);
+          globalMelt = Math.max(0, 1 - Math.pow(mRaw, 1.55)) * frozenSnapshotProg;
+          globalFade = Math.max(0, 1 - Math.pow(mRaw, 1.25));
+          if (mRaw >= 1) {
+            mode = 'idle';
+            glints = [];
+            canvas.style.opacity = '0';
+            tulleLayer.classList.remove('frosted');
+            return false;
+          }
+          anyGrowing = true;
+        }
+
+        const activeGlints = [];
+        for (let i = 0; i < glints.length; i++) {
+          const g = glints[i];
+          const gr = clamp01((now - g.start) / g.dur);
+          if (gr < 1) activeGlints.push({ ...g, raw: gr });
+        }
+        glints = activeGlints;
+
+        const overallGrowth = mode === 'frozen' ? 1 : (mode === 'melting' ? globalMelt : clamp01((now - modeStart) / 920));
+
+        // 1) Полупрозрачная ледяная вуаль у самой кромки и в закруглённых углах (деликатно, чтобы ореолы слов спокойно просвечивали)
+        if (overallGrowth > 0.01) {
+          const edgeA = 0.14 * overallGrowth * globalFade;
+          const eg = ctx.createLinearGradient(0, 0, 34, 0);
+          eg.addColorStop(0, `rgba(186, 228, 255, ${(edgeA * 1.35).toFixed(3)})`);
+          eg.addColorStop(0.38, `rgba(154, 206, 248, ${(edgeA * 0.55).toFixed(3)})`);
+          eg.addColorStop(1, 'rgba(154, 206, 248, 0)');
+          ctx.fillStyle = eg;
+          ctx.fillRect(0, 0, 34, cssH);
+
+          const drawCornerPocket = (cy) => {
+            const cg = ctx.createRadialGradient(0, cy, 2, 0, cy, 106);
+            cg.addColorStop(0, `rgba(196, 234, 255, ${(edgeA * 1.6).toFixed(3)})`);
+            cg.addColorStop(0.42, `rgba(158, 210, 250, ${(edgeA * 0.65).toFixed(3)})`);
+            cg.addColorStop(0.78, `rgba(140, 196, 245, ${(edgeA * 0.18).toFixed(3)})`);
+            cg.addColorStop(1, 'rgba(140, 196, 245, 0)');
+            ctx.fillStyle = cg;
+            ctx.beginPath();
+            ctx.arc(0, cy, 106, 0, Math.PI * 2);
+            ctx.fill();
+          };
+          drawCornerPocket(0);
+          drawCornerPocket(cssH);
+        }
+
+        const sampleGlintBoost = (y) => {
+          if (!activeGlints.length) return 0;
+          let boost = 0;
+          for (let i = 0; i < activeGlints.length; i++) {
+            const g = activeGlints[i];
+            if (g.fullSweep) {
+              const waveY = g.raw * cssH;
+              const dist = Math.abs(y - waveY);
+              if (dist < 130) {
+                boost = Math.max(boost, Math.pow(1 - dist / 130, 1.8) * Math.sin(g.raw * Math.PI));
+              }
+            } else {
+              const dist = Math.abs(y - g.y);
+              const radius = g.spread * (0.52 + 0.58 * g.raw);
+              if (dist < radius) {
+                const timeEnv = g.raw < 0.22 ? (g.raw / 0.22) : Math.pow(1 - (g.raw - 0.22) / 0.78, 1.45);
+                boost = Math.max(boost, Math.pow(1 - dist / radius, 1.65) * timeEnv);
+              }
+            }
+          }
+          return boost;
+        };
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // 2) Корневые микро-кустики кристаллов инея вдоль самой кромки (плотная непрерывная ледяная кайма)
+        for (let i = 0; i < rimeShards.length; i++) {
+          const sh = rimeShards[i];
+          let sp = 1;
+          if (mode === 'freezing') {
+            const raw = clamp01((now - modeStart - sh.delayMs) / 380);
+            sp = 1 - Math.pow(1 - raw, 2.2);
+            if (raw < 1) anyGrowing = true;
+          } else if (mode === 'melting') {
+            sp = globalMelt;
+          }
+          if (sp <= 0.05) continue;
+          const gSh = sampleGlintBoost(sh.y);
+          ctx.strokeStyle = `rgba(218, 240, 255, ${((sh.a + gSh * 0.55) * sp * globalFade).toFixed(3)})`;
+          ctx.lineWidth = sh.w;
+          ctx.beginPath();
+          for (let k = 0; k < sh.fan.length; k++) {
+            const r = sh.fan[k];
+            ctx.moveTo(sh.x, sh.y);
+            ctx.lineTo(sh.x + r.dx * sp, sh.y + r.dy * sp);
+          }
+          ctx.stroke();
+        }
+
+        // 3) Отрисовка резных шёлковых ледяных перьев с 3D-фаской (тень льда -> голубое тело -> резкий светлый гребень кристалла)
+        for (let pi = 0; pi < plumes.length; pi++) {
+          const p = plumes[pi];
+          let prog;
+          if (mode === 'frozen') {
+            prog = 1;
+          } else if (mode === 'melting') {
+            prog = globalMelt;
+          } else {
+            const raw = clamp01((now - modeStart - p.delayMs) / p.durMs);
+            prog = 1 - Math.pow(1 - raw, 2.65);
+            if (raw < 1) anyGrowing = true;
+          }
+          if (prog <= 0.005) continue;
+
+          const glint = sampleGlintBoost(p.rootY);
+          const alpha = globalFade;
+
+          // Слой 3А: мягкое полупрозрачное морозно-голубое тело вокруг пера (связывает тонкие волокна в единый кристалл)
+          ctx.strokeStyle = `rgba(150, 206, 248, ${((0.09 + glint * 0.24) * alpha).toFixed(3)})`;
+          ctx.lineWidth = 4.2 * p.widthScale;
+          drawPartialPolyline(ctx, p.spine, prog);
+
+          // Слой 3Б: плотно расчёсанные вперёд кривые шёлковые волокна (3D-фаска: тонкая тёмная тень + хрустальный светлый гребень!)
+          for (let si = 0; si < p.strands.length; si++) {
+            const s = p.strands[si];
+            const sProg = clamp01((prog - s.u * 0.78) / Math.max(0.22, 1 - s.u * 0.78));
+            if (sProg <= 0.02) continue;
+
+            // Точка роста кривого волокна (квадратичный Безье-отрезок)
+            const t1 = Math.min(1, sProg * 1.45);
+            const qx = s.x0 + (s.mx - s.x0) * t1;
+            const qy = s.y0 + (s.my - s.y0) * t1;
+            const ex = sProg < 0.55
+              ? (s.x0 + (s.mx - s.x0) * (sProg / 0.55))
+              : (s.mx + (s.x1 - s.mx) * ((sProg - 0.55) / 0.45));
+            const ey = sProg < 0.55
+              ? (s.y0 + (s.my - s.y0) * (sProg / 0.55))
+              : (s.my + (s.y1 - s.my) * ((sProg - 0.55) / 0.45));
+
+            // Тонкая ледяная тень-рельеф (даёт ощущение вырезанного на стекле хрусталя, как на фото №5!)
+            if (p.isCornerHero) {
+              ctx.strokeStyle = `rgba(16, 36, 62, ${(0.28 * alpha).toFixed(3)})`;
+              ctx.lineWidth = s.w + 0.5;
+              ctx.beginPath();
+              ctx.moveTo(s.x0 + 0.65, s.y0 + 0.65);
+              ctx.quadraticCurveTo(qx + 0.65, qy + 0.65, ex + 0.65, ey + 0.65);
+              ctx.stroke();
+            }
+
+            // Светлая хрустальная грань волокна
+            const sAlpha = Math.min(1, s.bright + glint * 0.48) * alpha;
+            ctx.strokeStyle = `rgba(218, 239, 255, ${sAlpha.toFixed(3)})`;
+            ctx.lineWidth = s.w;
+            ctx.beginPath();
+            ctx.moveTo(s.x0, s.y0);
+            ctx.quadraticCurveTo(qx, qy, ex, ey);
+            ctx.stroke();
+
+            // Микро-зубчик кристалла на крупном пере
+            if (s.spur && sProg > 0.62) {
+              const spf = clamp01((sProg - 0.62) / 0.38);
+              ctx.strokeStyle = `rgba(210, 236, 255, ${((0.34 + glint * 0.44) * spf * alpha).toFixed(3)})`;
+              ctx.lineWidth = 0.45;
+              ctx.beginPath();
+              ctx.moveTo(s.spur.x0, s.spur.y0);
+              ctx.lineTo(s.spur.x0 + (s.spur.x1 - s.spur.x0) * spf, s.spur.y0 + (s.spur.y1 - s.spur.y0) * spf);
+              ctx.stroke();
+            }
+          }
+
+          // Слой 3В: центральный сверкающий хрустальный хребет пера
+          ctx.strokeStyle = `rgba(238, 248, 255, ${((0.58 + glint * 0.40) * alpha).toFixed(3)})`;
+          ctx.lineWidth = 0.95 * p.widthScale;
+          drawPartialPolyline(ctx, p.spine, prog);
+
+          // Слой 3Г: редкие алмазные вспышки-блики на гранях кристаллов
+          for (let fi = 0; fi < p.facets.length; fi++) {
+            const fc = p.facets[fi];
+            if (prog < fc.u + 0.1) continue;
+            const gF = sampleGlintBoost(fc.y);
+            const fA = (0.28 + gF * 0.72) * clamp01((prog - fc.u - 0.1) / 0.25) * alpha;
+            const rad = fc.r * (1 + gF * 1.9);
+            ctx.strokeStyle = `rgba(246, 252, 255, ${fA.toFixed(3)})`;
+            ctx.lineWidth = 0.6 + gF * 0.45;
+            ctx.beginPath();
+            ctx.moveTo(fc.x - rad * 2.1, fc.y);
+            ctx.lineTo(fc.x + rad * 2.1, fc.y);
+            ctx.moveTo(fc.x, fc.y - rad * 2.1);
+            ctx.lineTo(fc.x, fc.y + rad * 2.1);
+            ctx.stroke();
+          }
+        }
+
+        // 4) Выразительный локальный ледяной блик при реальной паузе Play на уровне скрытой строки
+        for (let i = 0; i < activeGlints.length; i++) {
+          const g = activeGlints[i];
+          if (g.fullSweep) continue;
+          const env = g.raw < 0.22 ? (g.raw / 0.22) : Math.pow(1 - (g.raw - 0.22) / 0.78, 1.5);
+          const rY = 64 + g.raw * 62;
+          const grad = ctx.createRadialGradient(3, g.y, 0, 3, g.y, rY);
+          grad.addColorStop(0, `rgba(240, 250, 255, ${(0.46 * env * globalFade).toFixed(3)})`);
+          grad.addColorStop(0.42, `rgba(182, 228, 255, ${(0.18 * env * globalFade).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(182, 228, 255, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(3, g.y, rY, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (mode === 'freezing' && !anyGrowing) {
+          mode = 'frozen';
+          frozenSnapshotProg = 1;
+        }
+        return anyGrowing || activeGlints.length > 0;
+      }
+
+      function ensureLoop() {
+        if (raf) return;
+        const step = (now) => {
+          raf = null;
+          let keepGoing = false;
+          try {
+            keepGoing = render(now);
+          } catch (err) {
+            console.warn('TulleFrost frame error:', err);
+          } finally {
+            if (!raf && keepGoing) {
+              raf = requestAnimationFrame(step);
+            }
+          }
+        };
+        raf = requestAnimationFrame(step);
+      }
+
+      function freeze() {
+        if (!canvas || state.menuOpen || state.tulleRatio <= 0.12) return;
+        generateGeometry();
+        mode = 'freezing';
+        modeStart = performance.now();
+        frozenSnapshotProg = 1;
+        glints = [];
+        tulleLayer.classList.add('frosted');
+        syncBlur();
+        ensureLoop();
+      }
+
+      function melt(immediate = false) {
+        if (!canvas) return;
+        if (immediate || mode === 'idle') {
+          mode = 'idle';
+          glints = [];
+          if (raf) { cancelAnimationFrame(raf); raf = null; }
+          const ctx = canvas.getContext('2d');
+          if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.style.opacity = '0';
+          tulleLayer.classList.remove('frosted');
+          return;
+        }
+        if (mode === 'melting') return;
+        const now = performance.now();
+        frozenSnapshotProg = mode === 'freezing' ? clamp01((now - modeStart) / 880) : 1;
+        mode = 'melting';
+        modeStart = now;
+        glints = [];
+        ensureLoop();
+      }
+
+      function pulseEdge() {
+        if (mode !== 'frozen' && mode !== 'freezing') return;
+        glints.push({ y: 0, start: performance.now(), dur: 560, spread: 130, fullSweep: true });
+        ensureLoop();
+      }
+
+      function pulseGlintAtWord(wordIdx) {
+        if (mode !== 'frozen' && mode !== 'freezing') return;
+        const el = wordEls[wordIdx];
+        const tr = tulleLayer ? tulleLayer.getBoundingClientRect() : null;
+        if (!el || !tr) return;
+        const wr = el.getBoundingClientRect();
+        const localY = Math.max(12, Math.min(cssH - 12, (wr.top + wr.height * 0.5) - tr.top));
+        glints.push({ y: localY, start: performance.now(), dur: 740, spread: 145, fullSweep: false });
+        ensureLoop();
+      }
+
+      function resize() {
+        if (!canvas || mode === 'idle') return;
+        generateGeometry();
+        if (mode === 'frozen') {
+          render(performance.now());
+        } else {
+          ensureLoop();
+        }
+      }
+
+      return { freeze, melt, pulseEdge, pulseGlintAtWord, syncBlur, resize };
+    })();
+
     function triggerTulleGoldSweep() {
       const el = document.getElementById('tulleGoldSweep');
       if (!el || state.menuOpen || state.tulleRatio <= 0.12) return;
       el.classList.remove('sweep');
       void el.offsetWidth;
       el.classList.add('sweep');
+      if (typeof TulleFrost !== 'undefined') TulleFrost.freeze();
     }
 
     function triggerKatanaSpark() {
@@ -10079,6 +11159,14 @@
       tulleSpark.classList.remove('flash');
       void tulleSpark.offsetWidth;
       tulleSpark.classList.add('flash');
+    }
+
+    if (tulleSpark) {
+      tulleSpark.addEventListener('animationend', () => tulleSpark.classList.remove('flash'));
+    }
+    const tulleGoldSweepInitEl = document.getElementById('tulleGoldSweep');
+    if (tulleGoldSweepInitEl) {
+      tulleGoldSweepInitEl.addEventListener('animationend', () => tulleGoldSweepInitEl.classList.remove('sweep'));
     }
 
     document.addEventListener('pointerdown', (e) => {
@@ -10823,6 +11911,7 @@
 
     /* ==================== ПЛАВНЫЙ МНОГОСЛОЙНЫЙ ТУМАННЫЙ ЛУЧ (PLAY → КНОПКА ОТСЕЧКИ НА КРОМКЕ ТЮЛИ) ==================== */
     const CutoffBeam = (() => {
+      const clamp01 = (v) => (v <= 0 ? 0 : (v >= 1 ? 1 : v));
       let phase = 'idle'; // 'idle' | 'extending' | 'alive' | 'absorbing' | 'fading'
       let phaseStart = 0;
       let buttonRevealed = false;
@@ -10851,10 +11940,10 @@
         const inCycle = since % repeatPeriod;
         if (inCycle > glideDur) return;
 
-        const raw = inCycle / glideDur;
+        const raw = clamp01(inCycle / glideDur);
         const ease = raw < 0.5
           ? 2 * raw * raw
-          : 1 - Math.pow(-2 * raw + 2, 2.2) / 2;
+          : 1 - Math.pow(Math.max(0, -2 * raw + 2), 2.2) / 2;
         const u = 0.08 + ease * 0.80;
 
         const fadeIn = Math.min(1, raw / 0.24);
@@ -10964,16 +12053,20 @@
       };
 
       function drawSilkyMist(ctx, now, x0, y0, x1, y1, tailU, headU, masterAlpha, phaseName) {
+        if (!Number.isFinite(x0) || !Number.isFinite(y0) || !Number.isFinite(x1) || !Number.isFinite(y1)) return;
+        const tU = clamp01(tailU);
+        const hU = clamp01(headU);
+        const mA = clamp01(masterAlpha);
         const dx = x1 - x0;
         const dy = y1 - y0;
-        const drawX0 = x0 + dx * tailU;
-        const drawY0 = y0 + dy * tailU;
-        const drawX1 = x0 + dx * headU;
-        const drawY1 = y0 + dy * headU;
+        const drawX0 = x0 + dx * tU;
+        const drawY0 = y0 + dy * tU;
+        const drawX1 = x0 + dx * hU;
+        const drawY1 = y0 + dy * hU;
         const sdx = drawX1 - drawX0;
         const sdy = drawY1 - drawY0;
         const segLen = Math.hypot(sdx, sdy);
-        if (segLen <= 3) return;
+        if (!Number.isFinite(segLen) || segLen <= 3) return;
 
         const ux = sdx / segLen;
         const uy = sdy / segLen;
@@ -10981,7 +12074,7 @@
         const ny = ux;
         const segSteps = Math.max(12, Math.min(40, Math.round(segLen / 8)));
         const breath = 0.86 + 0.14 * Math.sin(now * 0.0024);
-        const a = masterAlpha * breath;
+        const a = mA * breath;
 
         const drawMistRibbon = (widthPx, alphaScale, ampPx, freq1, spd1, warm) => {
           const grad = ctx.createLinearGradient(drawX0, drawY0, drawX1, drawY1);
@@ -11041,13 +12134,24 @@
 
       function ensureLoop() {
         if (raf) return;
+        if (!cutoffBeamCanvas) return;
         resize();
         const ctx = cutoffBeamCanvas.getContext('2d');
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (!ctx) return;
 
         const step = (now) => {
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          ctx.clearRect(0, 0, cutoffBeamCanvas.width / dpr, cutoffBeamCanvas.height / dpr);
+          // Сбрасываем raf в самом начале кадра + оборачиваем в try/finally: цикл НИКОГДА не сможет зависнуть навсегда!
+          raf = null;
+          try {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const curW = window.innerWidth || 390;
+            const curH = window.innerHeight || 800;
+            if (cutoffBeamCanvas.width !== Math.round(curW * dpr) || cutoffBeamCanvas.height !== Math.round(curH * dpr)) {
+              cutoffBeamCanvas.width = Math.round(curW * dpr);
+              cutoffBeamCanvas.height = Math.round(curH * dpr);
+            }
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, cutoffBeamCanvas.width / dpr, cutoffBeamCanvas.height / dpr);
 
           const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
           const coords = getPlayBeamCoords();
@@ -11066,7 +12170,7 @@
           let masterAlpha = 1;
 
           if (phase === 'extending') {
-            const raw = Math.min(1, (now - phaseStart) / 420);
+            const raw = clamp01((now - phaseStart) / 420);
             headU = 1 - Math.pow(1 - raw, 3);
             if (!buttonRevealed && raw >= 0.78) {
               buttonRevealed = true;
@@ -11088,7 +12192,7 @@
               phaseStart = now;
             }
           } else if (phase === 'absorbing') {
-            const raw = Math.min(1, (now - phaseStart) / 250);
+            const raw = clamp01((now - phaseStart) / 250);
             tailU = Math.pow(raw, 2.1);
             masterAlpha = 1 - raw * 0.25;
             if (!sliceFired && raw >= 0.88) {
@@ -11100,7 +12204,7 @@
               phase = 'idle';
             }
           } else if (phase === 'fading') {
-            const raw = Math.min(1, (now - phaseStart) / 220);
+            const raw = clamp01((now - phaseStart) / 220);
             masterAlpha = 1 - raw;
             if (raw >= 1) {
               phase = 'idle';
@@ -11117,16 +12221,16 @@
             let pTail = 0;
             let pAlpha = 1;
             if (plusPhase === 'extending') {
-              const raw = Math.min(1, (now - plusStart) / 420);
+              const raw = clamp01((now - plusStart) / 420);
               pHead = 1 - Math.pow(1 - raw, 3);
               if (raw >= 1) plusPhase = 'alive';
             } else if (plusPhase === 'absorbing') {
-              const raw = Math.min(1, (now - plusStart) / 240);
+              const raw = clamp01((now - plusStart) / 240);
               pTail = Math.pow(raw, 2.1);
               pAlpha = 1 - raw * 0.25;
               if (raw >= 1) plusPhase = 'idle';
             } else if (plusPhase === 'fading') {
-              const raw = Math.min(1, (now - plusStart) / 220);
+              const raw = clamp01((now - plusStart) / 220);
               pAlpha = 1 - raw;
               if (raw >= 1) plusPhase = 'idle';
             }
@@ -11157,11 +12261,11 @@
             let eHead = 1;
             let eAlpha = 1;
             if (echoFxPhase === 'extending') {
-              const raw = Math.min(1, (now - echoFxStart) / 340);
+              const raw = clamp01((now - echoFxStart) / 340);
               eHead = 1 - Math.pow(1 - raw, 3);
               if (raw >= 1) echoFxPhase = 'alive';
             } else if (echoFxPhase === 'fading') {
-              const raw = Math.min(1, (now - echoFxStart) / 220);
+              const raw = clamp01((now - echoFxStart) / 220);
               eAlpha = 1 - raw;
               if (raw >= 1) {
                 echoFxPhase = 'idle';
@@ -11179,7 +12283,7 @@
                 const goalY = tr.top + tr.height * 0.5;
 
                 if (echoFxJumping) {
-                  const jRaw = Math.min(1, (now - echoFxJumpStart) / 240);
+                  const jRaw = clamp01((now - echoFxJumpStart) / 240);
                   const jEase = 1 - Math.pow(1 - jRaw, 3);
                   echoFxCurX = echoFxFromX + (goalX - echoFxFromX) * jEase;
                   echoFxCurY = echoFxFromY + (goalY - echoFxFromY) * jEase;
@@ -11210,7 +12314,7 @@
               let bHead = 1;
               let bAlpha = 1;
               if (brainLinkPhase === 'extending') {
-                const raw = Math.min(1, (now - brainLinkStart) / 310);
+                const raw = clamp01((now - brainLinkStart) / 310);
                 bHead = 1 - Math.pow(1 - raw, 3);
                 if (raw >= 1) brainLinkPhase = 'alive';
               } else if (brainLinkPhase === 'alive') {
@@ -11220,7 +12324,7 @@
                   if (typeof EmbeddedBrain3D !== 'undefined') EmbeddedBrain3D.clearFocus();
                 }
               } else if (brainLinkPhase === 'fading') {
-                const raw = Math.min(1, (now - brainLinkStart) / 260);
+                const raw = clamp01((now - brainLinkStart) / 260);
                 bAlpha = 1 - raw;
                 if (raw >= 1) {
                   brainLinkPhase = 'idle';
@@ -11358,11 +12462,12 @@
           if (prevBrainVisActive && !brainLinkVisual.active && lensState.visible && typeof drawLensOptic === 'function') {
             drawLensOptic();
           }
-
-          if (phase !== 'idle' || plusPhase !== 'idle' || echoFxPhase !== 'idle' || brainLinkPhase !== 'idle') {
-            raf = requestAnimationFrame(step);
-          } else {
-            raf = null;
+          } catch (err) {
+            console.warn('CutoffBeam frame error:', err);
+          } finally {
+            if (!raf && (phase !== 'idle' || plusPhase !== 'idle' || echoFxPhase !== 'idle' || brainLinkPhase !== 'idle')) {
+              raf = requestAnimationFrame(step);
+            }
           }
         };
 
@@ -11370,9 +12475,11 @@
       }
 
       function onPlayStart() {
+        resize();
         // Микро-микрофон на кромке тюли никогда не включается автоматически — только осознанным нажатием пользователя
         state.tulleVoiceCutoff = false;
         tulleCutoffBtn.classList.remove('active');
+        if (typeof TulleFrost !== 'undefined') TulleFrost.melt(true);
         buttonRevealed = false;
         autoAbsorbAfterExtend = false;
         sliceFired = false;
@@ -11385,6 +12492,7 @@
       function extendToCutoff() {
         const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
         if (!isPlayActive) return;
+        resize();
         buttonRevealed = true;
         autoAbsorbAfterExtend = false;
         sliceFired = false;
@@ -11397,6 +12505,7 @@
       function absorbAndSlice() {
         const isPlayActive = state.echoPlaying || state.echoWaiting || state.echoLoading;
         if (!isPlayActive) return;
+        resize();
         buttonRevealed = true;
         phase = 'absorbing';
         phaseStart = performance.now();
@@ -11407,6 +12516,7 @@
       function onPlayStop() {
         state.tulleVoiceCutoff = false;
         tulleCutoffBtn.classList.remove('active');
+        if (typeof TulleFrost !== 'undefined') TulleFrost.melt(false);
         buttonRevealed = false;
         autoAbsorbAfterExtend = false;
         if (phase !== 'idle') {
@@ -11979,7 +13089,34 @@
       }
     }
 
-    function jumpToWord(idx) {
+    function jumpToWord(idx, fromStageTap = false) {
+      const now = performance.now();
+      if (!fromStageTap && (now - lastWordTapHandledAt) < 260) return;
+      if (fromStageTap) lastWordTapHandledAt = now;
+      if (idx < 0 || idx >= normWords.length) return;
+
+      if (!state.echoPlaying) {
+        // Секретная функция: тап по любому слову подсвечивает его серебристым маячком (точкой старта для микрофона); повторный тап по нему же снимает метку
+        if (!state.recording && state.manualStartCueIdx === idx) {
+          state.manualStartCueIdx = -1;
+          state.anchorStart = 0;
+          state.missedIndices.clear();
+          tgHaptic('light');
+          setSpokenCount(0);
+          return;
+        }
+        state.manualStartCueIdx = idx;
+        state.anchorStart = idx;
+        state.missedIndices.clear();
+        tgHaptic('selection');
+        setSpokenCount(idx);
+        if (state.recording) {
+          setLiveLensTargetForWord(idx);
+        }
+        return;
+      }
+
+      state.manualStartCueIdx = -1;
       state.anchorStart = idx;
       state.missedIndices.clear();
       setSpokenCount(idx);
@@ -12161,9 +13298,10 @@
             span.innerHTML = buildWordHTML(part);
             span.className = 'word';
             const idx = wIdx;
+            span.dataset.wIdx = String(idx);
             span.addEventListener('click', (e) => {
               e.stopPropagation();
-              jumpToWord(idx);
+              jumpToWord(idx, false);
             });
             curStanzaEl.appendChild(span);
             wordEls.push(span);
@@ -12178,6 +13316,8 @@
         }
       });
 
+      nextCueCurrentWordIdx = -1;
+      if (state.manualStartCueIdx >= normWords.length) state.manualStartCueIdx = -1;
       loadWordHeat();
       updateWordHighlight();
       requestAnimationFrame(() => {
@@ -12219,16 +13359,39 @@
         el.classList.toggle('current', isCurrent);
       });
 
-      const hasProgress = state.spokenCount > 0 || state.anchorStart > 0;
+      const hasProgress = (state.spokenCount > state.anchorStart) || sessionReadWords.size > 0 || state.missedIndices.size > 0;
       resetBtn.classList.toggle('visible', hasProgress && !state.recording && !state.echoPlaying && !state.echoLoading);
 
+      // Спокойный театральный «переворот страницы»: НЕ прыгаем на каждой строке в центре!
+      // Текст стоит неподвижно (пользователь может сам плавно двигать пальцем), и только когда активная золотая строка
+      // приближается к нижней зоне микрофона/кнопок — плавно поднимаем её ровно на стартовую высоту первой строчки!
       if ((state.recording || state.echoPlaying) && !state.menuOpen && lastSpokenIdx >= 0 && wordEls[lastSpokenIdx]) {
-        const el = wordEls[lastSpokenIdx];
-        const target = el.offsetTop - scrollContainer.clientHeight * 0.38;
-        if (Math.abs(scrollContainer.scrollTop - target) > 36) {
-          scrollContainer.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+        const nowScroll = performance.now();
+        if (nowScroll - lastAutoPageTurnAt > 420) {
+          const el = wordEls[lastSpokenIdx];
+          const wr = el.getBoundingClientRect();
+          const scRect = scrollContainer.getBoundingClientRect();
+          const micRect = micBtn ? micBtn.getBoundingClientRect() : null;
+          const micTop = (micRect && micRect.height > 10) ? micRect.top : (scRect.bottom - 92);
+          const bottomTriggerY = Math.min(scRect.bottom - 132, micTop - 54);
+          const topTriggerY = scRect.top + 82;
+          if (wr.bottom >= bottomTriggerY || wr.top < topTriggerY) {
+            const anchorTop = (poemLineEntries.length && poemLineEntries[0].top > 40) ? poemLineEntries[0].top : 154;
+            const targetTop = Math.max(0, el.offsetTop - anchorTop);
+            if (Math.abs(scrollContainer.scrollTop - targetTop) > 24) {
+              lastAutoPageTurnAt = nowScroll;
+              scrollContainer.scrollTo({ top: targetTop, behavior: 'smooth' });
+            }
+          }
         }
       }
+      if (state.recording) {
+        // Живая по-буквенная золотая пыльца слева-направо СРАЗУ с произносимого слова ПОД текстом -> снизу в мини-лупу!
+        flushLiveUnderDustForPassedWords();
+        const liveTrackIdx = lastSpokenIdx >= 0 ? lastSpokenIdx : Math.max(0, Math.min(normWords.length - 1, state.spokenCount));
+        setLiveLensTargetForWord(liveTrackIdx);
+      }
+      updateNextWordCue();
       if (state.recording && typeof SessionEcho !== 'undefined') {
         SessionEcho.recordKaraoke(sessionReadWords, state.missedIndices, lastSpokenIdx);
       }
@@ -12288,6 +13451,7 @@
       blurSlider.value = state.tulleBlur;
 
       tulleCutoffBtn.classList.toggle('active', state.tulleVoiceCutoff);
+      if (typeof TulleFrost !== 'undefined') TulleFrost.syncBlur();
       if (typeof syncMaskUI === 'function') syncMaskUI();
 
       syncKeyIndicators();
@@ -12529,8 +13693,10 @@
       }
       hideHeatmapLens();
       if (!state.menuOpen) {
+        if (typeof TulleFrost !== 'undefined') TulleFrost.melt(true);
         savedScroll = scrollContainer.scrollTop;
         state.menuOpen = true;
+        hideNextWordCue();
         studioControls.classList.add('menu-open');
         poemEditor.value = state.poem;
         syncKeyIndicators();
@@ -12554,6 +13720,7 @@
       } else {
         savedScroll = poemEditor.scrollTop;
         state.menuOpen = false;
+        requestAnimationFrame(() => updateNextWordCue());
         studioControls.classList.remove('menu-open');
         scrollContainer.classList.remove('hidden');
         editorWrap.classList.remove('active');
@@ -12673,6 +13840,7 @@
       if (state.tulleVoiceCutoff) {
         CutoffBeam.absorbAndSlice();
       } else {
+        if (typeof TulleFrost !== 'undefined') TulleFrost.melt(false);
         CutoffBeam.extendToCutoff();
       }
     };
@@ -13414,11 +14582,13 @@
 
       state.anchorStart = 0;
       state.spokenCount = 0;
+      state.manualStartCueIdx = -1;
       state.missedIndices.clear();
       sessionReadWords.clear();
       sessionWordChallenge.clear();
       sessionWordPasses.clear();
       sessionWordLastSeq.clear();
+      resetSessionLiveState();
       sessionHitSeq = 0;
       scrollContainer.scrollTop = 0;
       renderPoem();
@@ -13706,7 +14876,7 @@
           }
 
           const step = (now) => {
-            const raw = Math.min(1, (now - startAt) / dur);
+            const raw = Math.max(0, Math.min(1, (now - startAt) / dur));
             let x, y, sc, op;
             if (raw < split) {
               const p = raw / split;
@@ -13975,6 +15145,9 @@
       gesture.startScroll = scrollContainer.scrollTop;
       gesture.startTulle = state.tulleRatio;
       gesture.startCurtain = state.curtainRatio;
+      gesture.downWordEl = (!state.brainViewOpen && !state.menuOpen && x < curtainEdge - 8 && e.target && e.target.closest)
+        ? e.target.closest('.word')
+        : null;
 
       try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
     });
@@ -14051,14 +15224,24 @@
     function finishGesture() {
       if (!gesture.active) return;
       const movedTulle = gesture.mode === 'tulle';
+      const wasCleanTap = gesture.mode === null;
+      const tappedWordEl = gesture.downWordEl;
       if (gesture.pointerId !== null) {
         try { stageEl.releasePointerCapture(gesture.pointerId); } catch (_) {}
       }
       gesture.active = false;
       gesture.pointerId = null;
       gesture.mode = null;
+      gesture.downWordEl = null;
       pointerViz.active = false;
       fingerprint.style.opacity = '0';
+
+      if (wasCleanTap && tappedWordEl && !state.menuOpen && !state.brainViewOpen) {
+        const wIdx = Number(tappedWordEl.dataset.wIdx);
+        if (Number.isInteger(wIdx) && wIdx >= 0 && wIdx < normWords.length) {
+          jumpToWord(wIdx, true);
+        }
+      }
 
       if (state.recording && typeof SessionEcho !== 'undefined') {
         SessionEcho.recordTouch(0, 0, false);
@@ -14066,6 +15249,9 @@
 
       if (movedTulle) {
         triggerKatanaSpark();
+        if (typeof TulleFrost !== 'undefined' && state.tulleVoiceCutoff) {
+          TulleFrost.pulseEdge();
+        }
       }
     }
 
@@ -14418,8 +15604,11 @@
 
         prevUnmatchedToken = sp;
         missStreak++;
-        if (missStreak >= 3) {
-          const jumpAnchor = findPhraseAnchor(recentBuffer, true, cursor);
+        const earlyFreeStart = sessionReadWords.size === 0 && missStreak >= 2;
+        if (missStreak >= 3 || earlyFreeStart) {
+          const jumpAnchor = earlyFreeStart
+            ? findPhraseAnchor(recentBuffer, false)
+            : findPhraseAnchor(recentBuffer, true, cursor);
           if (jumpAnchor) {
             // Если это локальный подхват через 1-4 слова вперёд — закрываем пропущенные слова (не оставляем белых дырок),
             // а если прыжок в другое четверостишие (>4 слов) — пропущенные строфы остаются чистыми белыми!
@@ -14448,6 +15637,7 @@
       }
 
       if (cursor !== state.spokenCount || needVisualSync) {
+        if (sessionReadWords.size > 0) state.manualStartCueIdx = -1;
         const hadNewMiss = state.missedIndices.size > prevMissedSize;
         const nextStanzaEl = (typeof wordEls !== 'undefined' && cursor > 0 && wordEls[cursor - 1] && wordEls[cursor - 1].closest) ? wordEls[cursor - 1].closest('.poem-stanza') : null;
         setSpokenCount(cursor);
@@ -14825,7 +16015,7 @@
       echoBtn.classList.toggle('active', state.echoPlaying);
       echoBtn.classList.toggle('waiting', state.echoWaiting);
       echoBtn.classList.toggle('loading', state.echoLoading);
-      const hasProgress = state.spokenCount > 0 || state.anchorStart > 0;
+      const hasProgress = (state.spokenCount > state.anchorStart) || sessionReadWords.size > 0 || state.missedIndices.size > 0;
       resetBtn.classList.toggle('visible', hasProgress && !state.recording && !state.echoPlaying && !state.echoLoading);
       positionCutoffBtn();
 
@@ -16072,10 +17262,24 @@
 
         const missedList = Array.from(missedSet).sort((a, b) => a - b);
         const readList = Array.from(readSet).sort((a, b) => a - b);
+
+        // Вычитаем проходы, УЖЕ начисленные на лету через живую пыльцу в мини-лупу — НОЛЬ двойного счёта!
+        const uncommittedPassesMap = new Map();
+        const committedOffsetMap = new Map();
+        const spacedBudgetSnapshot = new Map(sessionWordSpacedBudget);
+        const missedCommittedSnapshot = new Set(sessionWordMissedCommitted);
+        readList.forEach((idx) => {
+          const allPasses = readPasses.get(idx) || [{ level: readChallenges.get(idx) || getCurrentReciteChallenge(), bonus: getActiveContextBonus() }];
+          const committed = sessionWordCommittedCount.get(idx) || 0;
+          committedOffsetMap.set(idx, committed);
+          uncommittedPassesMap.set(idx, allPasses.slice(committed));
+        });
+
         sessionReadWords.clear();
         sessionWordChallenge.clear();
         sessionWordPasses.clear();
         sessionWordLastSeq.clear();
+        resetSessionLiveState();
         sessionHitSeq = 0;
 
         sessionToken++;
@@ -16084,16 +17288,19 @@
         state.recording = false;
         state.micLoading = false;
         state.locked = false;
+        state.manualStartCueIdx = -1;
         setMicStatus('');
         micBtn.style.transform = 'translate3d(0,0,0)';
 
-        // Подсветка обоих цветов (верная золотая и ошибочная розовая) взлетает пылью на полоску прогресса
+        // Остаточное золото взлетает НАД текстом роем пыли СТРОГО в доли Мозга (на шкалу при выключении микрофона ничего не летит!)
         if (readList.length > 0 || missedList.length > 0) {
-          launchKaraokeDust(readList, missedList, readChallenges, readPasses);
+          launchKaraokeDust(readList, missedList, readChallenges, uncommittedPassesMap, committedOffsetMap, spacedBudgetSnapshot, missedCommittedSnapshot);
           state.anchorStart = 0;
           state.spokenCount = 0;
           state.missedIndices.clear();
           updateWordHighlight();
+        } else {
+          updateNextWordCue();
         }
 
         if (wasRecording && typeof SessionEcho !== 'undefined') {
@@ -16729,12 +17936,18 @@
       sessionWordChallenge.clear();
       sessionWordPasses.clear();
       sessionWordLastSeq.clear();
+      resetSessionLiveState();
       sessionHitSeq = 0;
       state.recording = true;
       if (isTelegramMiniApp) state.locked = true;
-      if (state.spokenCount >= normWords.length) {
-        state.anchorStart = 0;
-        state.spokenCount = 0;
+      if (state.manualStartCueIdx >= 0 && state.manualStartCueIdx < normWords.length) {
+        state.anchorStart = state.manualStartCueIdx;
+        state.spokenCount = state.manualStartCueIdx;
+        state.missedIndices.clear();
+      } else {
+        const visStart = getFirstVisibleWordIndex();
+        state.anchorStart = visStart;
+        state.spokenCount = visStart;
         state.missedIndices.clear();
       }
       updateVoiceUI();
@@ -16862,6 +18075,7 @@
       studioAudio.pause();
       state.echoWaiting = true;
       updateVoiceUI();
+      if (typeof TulleFrost !== 'undefined') TulleFrost.pulseGlintAtWord(firstHiddenIdx);
 
       let endHiddenIdx = firstHiddenIdx;
       while (
@@ -17072,6 +18286,15 @@
           echoTimers.push(t);
           elapsedMs += wordDur;
         });
+      }
+
+      if (hiddenWords.length > 0 && typeof TulleFrost !== 'undefined') {
+        const glintTimer = setTimeout(() => {
+          if (mySession === echoSessionId && state.echoPlaying) {
+            TulleFrost.pulseGlintAtWord(hiddenWords[0]);
+          }
+        }, elapsedMs);
+        echoTimers.push(glintTimer);
       }
 
       hiddenWords.forEach((wordIdx) => {
@@ -18862,6 +20085,7 @@
       stopEcho();
       closeVoiceDock();
       state.anchorStart = 0;
+      state.manualStartCueIdx = -1;
       state.missedIndices.clear();
       setSpokenCount(0);
       scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
@@ -22748,6 +23972,7 @@
       if (next) {
         // Закрываем открытые подменю без выдвигания остальных иконок
         hideHeatmapLens();
+        hideNextWordCue();
         if (typeof CutoffBeam !== 'undefined') CutoffBeam.stopBrainLinkBeam(true);
         if (typeof EmbeddedBrain3D !== 'undefined') EmbeddedBrain3D.clearFocus();
         clearTimeout(tulleHideTimer);
@@ -22791,6 +24016,7 @@
           EmbeddedBrain3D.close();
         }
         enterBrainMiniLens();
+        updateNextWordCue();
         applyCurtains(true);
         // Тюль плавно вернулась на место — показываем все кнопки тюли на стандартные 4 сек
         triggerTulleHUD();
@@ -22818,6 +24044,7 @@
       resizeHeatmapCanvases();
       resizeMagicFxCanvas();
       CutoffBeam.resize();
+      if (typeof TulleFrost !== 'undefined') TulleFrost.resize();
       positionCutoffBtn();
       if (typeof EchoVoiceFX !== 'undefined') EchoVoiceFX.reposition();
       if (lensState.visible) {
