@@ -270,13 +270,13 @@
       transition: color 1s ease-in-out;
     }
 
-    .poem-text.heatmap-fading .word {
+    .poem-text.heatmap-fading .word:not(.passed):not(.current):not(.missed) {
       color: rgba(255, 255, 255, 0.9);
       text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78), 0 0 0px rgba(252, 246, 186, 0);
       transition: color 1s ease-in-out, text-shadow 1s ease-in-out;
     }
 
-    .poem-text.heatmap-fading .word .mask-char.masked::after {
+    .poem-text.heatmap-fading .word:not(.passed):not(.current):not(.missed) .mask-char.masked::after {
       color: rgba(252, 246, 186, 0.55);
       transition: color 1s ease-in-out;
     }
@@ -7096,6 +7096,7 @@
     let sessionWordCommittedCount = new Map();
     let sessionWordMissedCommitted = new Set();
     let sessionWordSpacedBudget = new Map();
+    let sessionWordLastTime = new Map();
     let lastAutoPageTurnAt = 0;
     let sessionHitSeq = 0;
     let lastTulleEdgeX = -1;
@@ -7551,12 +7552,14 @@
       sessionReadWords.add(wordIdx);
       const passInfo = overridePass || getWordChallengeAt(wordIdx);
       const prevSeq = sessionWordLastSeq.get(wordIdx);
+      const prevTime = sessionWordLastTime.get(wordIdx) || 0;
+      const nowMs = performance.now();
       let list = sessionWordPasses.get(wordIdx);
       if (!list) {
         list = [];
         sessionWordPasses.set(wordIdx, list);
       }
-      if (prevSeq === undefined || (sessionHitSeq - prevSeq) >= 4) {
+      if (prevSeq === undefined || ((sessionHitSeq - prevSeq) >= 4 && (nowMs - prevTime) >= 2400)) {
         if (list.length < 6) {
           list.push({ level: passInfo.level, bonus: passInfo.bonus });
         } else {
@@ -7564,6 +7567,7 @@
           last.level = pickStrongerChallenge(last.level, passInfo.level);
           last.bonus = Math.max(last.bonus, passInfo.bonus);
         }
+        sessionWordLastTime.set(wordIdx, nowMs);
       } else if (list.length > 0) {
         const last = list[list.length - 1];
         last.level = pickStrongerChallenge(last.level, passInfo.level);
@@ -7699,6 +7703,7 @@
       sessionWordCommittedCount.clear();
       sessionWordMissedCommitted.clear();
       sessionWordSpacedBudget.clear();
+      sessionWordLastTime.clear();
       lastAutoPageTurnAt = 0;
     }
 
@@ -9421,6 +9426,10 @@
       if (poemDisplay.classList.contains('heatmap-active')) {
         poemDisplay.classList.remove('heatmap-active');
         poemDisplay.classList.add('heatmap-fading');
+        clearTimeout(lensFadeTimer);
+        lensFadeTimer = setTimeout(() => {
+          poemDisplay.classList.remove('heatmap-fading');
+        }, 1050);
       }
       if (state.brainViewOpen && !keepBeamAndFocus) {
         if (typeof CutoffBeam !== 'undefined') CutoffBeam.stopBrainLinkBeam(false);
@@ -16932,27 +16941,86 @@
         setMicStatus(`TinyASR · ${langUpper}`, 3500, { tinyAsr: true, lang: langUpper });
         updateVoiceUI();
 
-        // Трекинг потоковых слов TinyASR: отправляем в матчер каждое новое и уточнённое слово с минимальной задержкой
+        // Трекинг потоковых слов TinyASR по монотонному аудио-времени w.start:
+        // ретроспективные правки в partial/commit/replace со старыми w.start физически НЕ могут повторно прогнать верхние строки!
         let lastPartialNorms = [];
-        const feedDiff = (wordObjs, isFinal) => {
-          const rawList = [];
+        let maxFedWordStart = -1;
+        let lastFedNorm = '';
+
+        const extractWordItems = (wordObjs) => {
+          const out = [];
           for (let i = 0; i < wordObjs.length; i++) {
-            const txt = (wordObjs[i] && wordObjs[i].text || '').trim();
+            const wObj = wordObjs[i];
+            const txt = (wObj && wObj.text || '').trim();
             if (!txt) continue;
+            const hasStart = typeof wObj.start === 'number' && Number.isFinite(wObj.start);
             const parts = txt.split(/\s+/);
             for (let p = 0; p < parts.length; p++) {
-              if (parts[p]) rawList.push(parts[p]);
+              const n = normalizeWord(parts[p]);
+              if (n) out.push({ norm: n, start: hasStart ? (wObj.start + p * 0.005) : null });
             }
           }
-          const norms = rawList.map(normalizeWord).filter(Boolean);
-          let common = 0;
-          while (common < lastPartialNorms.length && common < norms.length && lastPartialNorms[common] === norms[common]) {
-            common++;
+          return out;
+        };
+
+        const feedTinyWords = (wordObjs, evType) => {
+          const items = extractWordItems(wordObjs);
+          if (!items.length) {
+            if (evType === 'commit' || evType === 'replace') lastPartialNorms = [];
+            return;
           }
-          if (common < norms.length) {
-            processSpokenTokens(norms.slice(common));
+          const hasTimestamps = items.some(it => it.start !== null);
+          if (hasTimestamps) {
+            const fresh = [];
+            for (let i = 0; i < items.length; i++) {
+              const it = items[i];
+              if (it.start === null) continue;
+              if (it.start > maxFedWordStart + 0.04) {
+                fresh.push(it.norm);
+                maxFedWordStart = it.start;
+                lastFedNorm = it.norm;
+              } else if (
+                evType === 'partial' &&
+                i === items.length - 1 &&
+                Math.abs(it.start - maxFedWordStart) <= 0.04 &&
+                it.norm !== lastFedNorm &&
+                it.norm.length > lastFedNorm.length &&
+                it.norm.startsWith(lastFedNorm)
+              ) {
+                // Единственное разрешённое доуточнение: текущее недосказанное слово на самом хвосте выросло из префикса (напр. «бла» -> «благословенной»)
+                fresh.push(it.norm);
+                lastFedNorm = it.norm;
+              }
+            }
+            if (fresh.length) processSpokenTokens(fresh);
+            lastPartialNorms = (evType === 'commit' || evType === 'replace') ? [] : items.map(it => it.norm);
+            return;
           }
-          lastPartialNorms = isFinal ? [] : norms;
+
+          // Фолбэк без w.start: никогда не кормим replace (это полная перезапись всего абзаца с начала!)
+          if (evType === 'replace') {
+            lastPartialNorms = [];
+            return;
+          }
+          const norms = items.map(it => it.norm);
+          const prevLen = lastPartialNorms.length;
+          if (evType === 'commit') {
+            if (norms.length > prevLen && (norms.length - prevLen) <= 3) {
+              processSpokenTokens(norms.slice(prevLen));
+            }
+            lastPartialNorms = [];
+            return;
+          }
+          if (norms.length > prevLen) {
+            let startIdx = prevLen;
+            if (prevLen > 0 && norms[prevLen - 1] !== lastPartialNorms[prevLen - 1]) {
+              startIdx = prevLen - 1;
+            }
+            processSpokenTokens(norms.slice(startIdx));
+          } else if (norms.length === prevLen && prevLen > 0 && norms[prevLen - 1] !== lastPartialNorms[prevLen - 1]) {
+            processSpokenTokens([norms[prevLen - 1]]);
+          }
+          lastPartialNorms = norms;
         };
 
         tinySessionEventsHandler = (evList) => {
@@ -16961,9 +17029,9 @@
             const e = evList[i];
             if (e.type === 'partial') {
               const combined = (e.open || []).concat(e.tail || []);
-              if (combined.length) feedDiff(combined, false);
+              if (combined.length) feedTinyWords(combined, 'partial');
             } else if (e.type === 'commit' || e.type === 'replace') {
-              if (e.words && e.words.length) feedDiff(e.words, true);
+              if (e.words && e.words.length) feedTinyWords(e.words, e.type);
               else lastPartialNorms = [];
             }
           }
@@ -17023,10 +17091,13 @@
               fullTokens = fullTokens.concat(parts);
             }
             const norms = fullTokens.map(normalizeWord).filter(Boolean);
-            let common = 0;
-            while (common < lastNorms.length && common < norms.length && lastNorms[common] === norms[common]) common++;
-            if (common < norms.length) {
-              processSpokenTokens(norms.slice(common));
+            const prevLen = lastNorms.length;
+            if (norms.length > prevLen) {
+              let startIdx = prevLen;
+              if (prevLen > 0 && norms[prevLen - 1] !== lastNorms[prevLen - 1]) startIdx = prevLen - 1;
+              processSpokenTokens(norms.slice(startIdx));
+            } else if (norms.length === prevLen && prevLen > 0 && norms[prevLen - 1] !== lastNorms[prevLen - 1]) {
+              processSpokenTokens([norms[prevLen - 1]]);
             }
             lastNorms = norms;
           };
@@ -17118,10 +17189,13 @@
               return;
             }
             const norms = transcript.split(/\s+/).map(normalizeWord).filter(Boolean);
-            let common = 0;
-            while (common < lastUtteranceNorms.length && common < norms.length && lastUtteranceNorms[common] === norms[common]) common++;
-            if (common < norms.length) {
-              processSpokenTokens(norms.slice(common));
+            const prevLen = lastUtteranceNorms.length;
+            if (norms.length > prevLen) {
+              let startIdx = prevLen;
+              if (prevLen > 0 && norms[prevLen - 1] !== lastUtteranceNorms[prevLen - 1]) startIdx = prevLen - 1;
+              processSpokenTokens(norms.slice(startIdx));
+            } else if (norms.length === prevLen && prevLen > 0 && norms[prevLen - 1] !== lastUtteranceNorms[prevLen - 1]) {
+              processSpokenTokens([norms[prevLen - 1]]);
             }
             lastUtteranceNorms = data.is_final ? [] : norms;
           } catch (_) {}
@@ -17930,6 +18004,7 @@
       }
       if (state.menuOpen) hideHeatmapLens();
       else shrinkBrainLensToMini(false);
+      applyTextHeatmap(false);
       recentBuffer = [];
       missStreak = 0;
       prevUnmatchedToken = '';
