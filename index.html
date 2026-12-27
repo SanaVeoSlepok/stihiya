@@ -6612,6 +6612,51 @@
 
     .tinyasr-info-ok:active { transform: scale(0.98); }
 
+    .asr-mode-box {
+      margin: 8px 0 11px;
+      padding: 9px 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(215, 232, 255, 0.12);
+    }
+
+    .asr-mode-label {
+      font-size: 11px;
+      color: rgba(210, 228, 250, 0.78);
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .asr-mode-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .asr-mode-btn {
+      padding: 6px 6px;
+      border-radius: 11px;
+      border: 1px solid rgba(215, 232, 255, 0.14);
+      background: rgba(16, 24, 40, 0.56);
+      color: rgba(226, 238, 255, 0.80);
+      font-size: 11.2px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+
+    .asr-mode-btn:active { transform: scale(0.96); }
+
+    .asr-mode-btn.active {
+      border-color: rgba(252, 232, 145, 0.52);
+      background: linear-gradient(145deg, rgba(252, 232, 138, 0.22), rgba(55, 174, 226, 0.16));
+      color: #fff6d2;
+      font-weight: 600;
+    }
+
     /* Эфемерная кнопка-спутник «Эхо из прошлого» рядом с микрофоном (15с обратный отсчёт + дым) */
     .session-echo-wrap {
       position: absolute;
@@ -8448,6 +8493,18 @@
           <span class="tinyasr-info-chip" id="tinyAsrInfoLangChip">Модель: TinyASR · RU</span>
           <span class="tinyasr-info-chip" id="tinyAsrInfoOfflineChip">Работает офлайн · WebAssembly</span>
           <span class="tinyasr-info-chip" id="tinyAsrInfoZeroChip">Хранение голоса: 0 байт</span>
+        </div>
+
+        <div class="asr-mode-box" id="asrModeBox">
+          <div class="asr-mode-label">
+            <span>Движок распознавания</span>
+            <span id="asrModeActiveHint" style="color:rgba(252,232,148,0.88)">Авто</span>
+          </div>
+          <div class="asr-mode-pills">
+            <button type="button" class="asr-mode-btn" data-asr-mode="auto">Авто</button>
+            <button type="button" class="asr-mode-btn" data-asr-mode="live">Живой (Android)</button>
+            <button type="button" class="asr-mode-btn" data-asr-mode="tinyasr">TinyASR</button>
+          </div>
         </div>
 
         <button class="tinyasr-info-ok" id="tinyAsrInfoOkBtn">Понятно</button>
@@ -15753,8 +15810,10 @@
 
     function phoneticKey(s) {
       return s
+        .replace(/[ьъ]/g, '')
+        .replace(/тьс|тс|дс/g, 'ц')
         .replace(/[оа]/g, 'а')
-        .replace(/[еиэы]/g, 'и')
+        .replace(/[еиэыя]/g, 'и')
         .replace(/[ую]/g, 'у')
         .replace(/б/g, 'п')
         .replace(/в/g, 'ф')
@@ -21807,6 +21866,24 @@
             prevUnmatchedToken = '';
             continue;
           }
+          // Если строка начинается с короткого предлога/союза («В», «И», «На», «У», «Но»), который мобильный ASR проглотил — сразу подхватываем со 2-го слова!
+          if (
+            normWords.length >= 2 &&
+            normWords[0].length <= 2 &&
+            normWords[1].length >= 3 &&
+            sp.length >= 3 &&
+            isWordMatch(normWords[1], sp)
+          ) {
+            state.anchorStart = 0;
+            state.missedIndices.delete(0);
+            state.missedIndices.delete(1);
+            markSessionWordRead(0);
+            markSessionWordRead(1);
+            cursor = 2;
+            missStreak = 0;
+            prevUnmatchedToken = '';
+            continue;
+          }
           const anchor = findPhraseAnchor(recentBuffer, false);
           if (anchor) {
             state.anchorStart = anchor.start;
@@ -21941,10 +22018,10 @@
           }
         }
 
-        // 5. Пропуск 2 слов внутри текущей/соседней строки по точному совпадению длинного слова (>=5 букв)
+        // 5. Пропуск 2 слов внутри текущей/соседней строки по совпадению слова (>=4 букв)
         if (cursor + 2 < normWords.length) {
           const word2 = normWords[cursor + 2];
-          if (wordLines[cursor + 2] - wordLines[cursor] <= 1 && word2.length >= 5 && sp.length >= 5 && isWordMatch(word2, sp)) {
+          if (wordLines[cursor + 2] - wordLines[cursor] <= 1 && word2.length >= 4 && sp.length >= 4 && isWordMatch(word2, sp)) {
             for (const skipped of [cursor, cursor + 1]) {
               if (normWords[skipped].length >= 2) {
                 state.missedIndices.add(skipped);
@@ -22304,6 +22381,9 @@
       // Автоматически выключаем микрофон при открытии справки, чтобы пользователь никогда не забыл его включённым!
       if (state.recording) stopVoice({ clearStatus: true });
       applyTinyAsrInfoLocalization();
+      if (typeof SpeechEngine !== 'undefined' && SpeechEngine.syncAsrModeModalUI) {
+        SpeechEngine.syncAsrModeModalUI();
+      }
       tinyAsrInfoModal.classList.add('open');
       tinyAsrInfoModal.setAttribute('aria-hidden', 'false');
       if (typeof Haptics !== 'undefined') Haptics.play('light');
@@ -22551,7 +22631,10 @@
         : (model.langs.find(l => l.split('-')[0].toLowerCase() === lang.split('-')[0].toLowerCase()) || model.langs[0]);
 
       const langsList = [exactLang];
-      if (model.langs.includes('en') && exactLang !== 'en') langsList.push('en');
+      // Не подмешиваем 'en' к чисто русскому/кириллическому стиху — это ускоряет TinyASR и убирает английские галлюцинации на именах («Альф», «Ксанад»)
+      if (model.langs.includes('en') && exactLang !== 'en' && /[a-zA-Z]{2,}/.test(sample)) {
+        langsList.push('en');
+      }
 
       return { file: model.file, lang: exactLang, langs: langsList.join(','), mb: model.mb };
     }
@@ -22708,12 +22791,18 @@
             free(l); if (s0) free(s0);
             postMessage({ type: 'started' });
           } else if (m.type === 'audio') {
-            if (!S) return;
+            if (!S) {
+              postMessage({ type: 'ack', ms: 0, n: 0 });
+              return;
+            }
+            const t0 = performance.now();
             const raw = withPcm(m.x, p => x.tinyasr_session_push(S, p, m.x.length));
+            const dt = performance.now() - t0;
             if (raw) {
               const evList = JSON.parse(str(raw) || '[]');
               if (evList.length) postMessage({ type: 'events', ev: evList });
             }
+            postMessage({ type: 'ack', ms: dt, n: m.x.length });
           } else if (m.type === 'stop') {
             stopSession();
             postMessage({ type: 'stopped' });
@@ -22856,8 +22945,15 @@
       return unpacked;
     }
 
-    /* Модульный SpeechEngine: Deepgram (если введён ключ) -> TinyASR WASM (75+ языков офлайн, по умолчанию) -> WebSpeech фолбэк */
+    /* Модульный SpeechEngine: Deepgram (если введён ключ) -> на Android по умолчанию Живой аппаратный голос (с дедупликацией и 3 гипотезами) -> TinyASR WASM (с backpressure + AGC) */
     const SpeechEngine = (() => {
+      const isAndroidDevice = /Android/i.test(navigator.userAgent || '');
+      let asrModePref = 'auto'; // 'auto' | 'live' | 'tinyasr'
+      try {
+        const savedAsr = localStorage.getItem('stihiya_asr_mode');
+        if (savedAsr === 'auto' || savedAsr === 'live' || savedAsr === 'tinyasr') asrModePref = savedAsr;
+      } catch (_) {}
+
       let activeProvider = 'none';
       let sessionToken = 0;
       let silentCtx = null;
@@ -22877,6 +22973,70 @@
       const tinyModelsLoaded = {};
       const tinyModelPromises = {};
       let tinySessionEventsHandler = null;
+      let tinySessionAckHandler = null;
+
+      function hasNativeWebSpeech() {
+        return Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+      }
+
+      function canUseTinyAsrRaw() {
+        return typeof WebAssembly !== 'undefined' && typeof Worker !== 'undefined' && typeof DecompressionStream !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+      }
+
+      function shouldPreferLiveWebSpeech() {
+        if (!hasNativeWebSpeech()) return false;
+        if (asrModePref === 'tinyasr') return false;
+        if (asrModePref === 'live') return true;
+        // В режиме 'auto': на Android используем быстрый аппаратный SpeechRecognition (~200 мс, 0% нагрузки CPU, без отставания на 8 строк!),
+        // если устройство онлайн; на ПК (Windows/macOS) оставляем TinyASR WASM по умолчанию!
+        return isAndroidDevice && navigator.onLine !== false;
+      }
+
+      function getMicPillSpec(text) {
+        const langUpper = detectPoemTinyAsrConfig(text || state.poem).lang.toUpperCase();
+        const useLive = activeProvider === 'webspeech' || (activeProvider === 'none' && shouldPreferLiveWebSpeech());
+        return {
+          label: useLive ? `Живой · ${langUpper}` : `TinyASR · ${langUpper}`,
+          lang: langUpper,
+          isLive: useLive
+        };
+      }
+
+      function syncAsrModeModalUI() {
+        const box = document.getElementById('asrModeBox');
+        const hint = document.getElementById('asrModeActiveHint');
+        if (box) {
+          box.querySelectorAll('.asr-mode-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.asrMode === asrModePref);
+          });
+        }
+        if (hint) {
+          if (asrModePref === 'auto') {
+            hint.textContent = shouldPreferLiveWebSpeech() ? 'Авто (Живой Android)' : 'Авто (TinyASR)';
+          } else {
+            hint.textContent = asrModePref === 'live' ? 'Живой (Android/браузер)' : 'TinyASR (офлайн)';
+          }
+        }
+      }
+
+      function setAsrModePref(mode) {
+        if (mode !== 'auto' && mode !== 'live' && mode !== 'tinyasr') return;
+        asrModePref = mode;
+        try { localStorage.setItem('stihiya_asr_mode', mode); } catch (_) {}
+        syncAsrModeModalUI();
+      }
+
+      const asrBoxEl = document.getElementById('asrModeBox');
+      if (asrBoxEl) {
+        asrBoxEl.querySelectorAll('.asr-mode-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            tgHaptic('selection');
+            setAsrModePref(btn.dataset.asrMode);
+          });
+        });
+        syncAsrModeModalUI();
+      }
 
       function setVuLevel(rms) {
         if (!state.recording || state.micLoading) return;
@@ -22994,11 +23154,16 @@
         if (tinyWorker && activeProvider === 'tinyasr') {
           try { tinyWorker.postMessage({ type: 'stop' }); } catch (_) {}
           tinySessionEventsHandler = null;
+          tinySessionAckHandler = null;
         }
         if (fallbackRec) {
           try {
+            fallbackRec.onresult = null;
             fallbackRec.onend = null;
             fallbackRec.onerror = null;
+            fallbackRec.onspeechstart = null;
+            fallbackRec.onspeechend = null;
+            fallbackRec.onsoundstart = null;
             fallbackRec.stop();
           } catch (_) {}
           fallbackRec = null;
@@ -23077,6 +23242,8 @@
                 }
               } else if (m.type === 'events') {
                 if (tinySessionEventsHandler) tinySessionEventsHandler(m.ev);
+              } else if (m.type === 'ack') {
+                if (tinySessionAckHandler) tinySessionAckHandler(m.ms || 0, m.n || 0);
               } else if (m.type === 'error') {
                 reject(new Error(m.text));
                 Object.values(tinyModelPromises).forEach(entry => entry.reject && entry.reject(new Error(m.text)));
@@ -23129,13 +23296,14 @@
             : { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
         });
         const AC = window.AudioContext || window.webkitAudioContext;
-        // Просим нативный 16kHz + стабильный буфер playback (убирает WASAPI/драйверные трески под нагрузкой WASM)
+        // На Android берём interactive (минимальная задержка), на ПК playback (без треска под WASM)
         let ctx;
+        const hint = isAndroidDevice ? 'interactive' : 'playback';
         try {
-          ctx = new AC({ sampleRate: 16000, latencyHint: 'playback' });
+          ctx = new AC({ sampleRate: 16000, latencyHint: hint });
         } catch (_) {
           try {
-            ctx = new AC({ latencyHint: 'playback' });
+            ctx = new AC({ latencyHint: hint });
           } catch (_) {
             ctx = new AC();
           }
@@ -23230,20 +23398,85 @@
         let peak = 0;
         let heardSamples = 0;
         let sessionStarted = false;
-        const pendingChunks = [];
+
+        // ACK-очередь с коалесингом и жёстким лимитом отставания (<= 1.2 сек):
+        // физически не даёт TinyASR накопить очередь на 8 строчек на слабом/мобильном CPU!
+        const MIN_BATCH_SAMPLES = isAndroidDevice ? 1600 : 640; // 100 мс на Android (в 2.5 раза меньше накладных расходов WASM), 40 мс на ПК
+        const MAX_QUEUED_SAMPLES = 19200; // 1.2 сек жёсткий потолок
+        const TRIM_TO_SAMPLES = 12800;    // при перегрузе оставляем только свежие 0.8 сек
+        let queuedChunks = [];
+        let queuedSamples = 0;
+        let workerBusy = false;
+        let rtfEma = 0.25;
+        let highRtfSince = 0;
+        let agcEnv = 0.08;
+
+        const enqueueAndFlushTinyAudio = (chunk) => {
+          queuedChunks.push(chunk);
+          queuedSamples += chunk.length;
+          // Защита от «отставания на 8 строчек»: если CPU не успевает за реальным временем, сбрасываем устаревшие старые чанки!
+          if (queuedSamples > MAX_QUEUED_SAMPLES) {
+            while (queuedChunks.length > 1 && queuedSamples > TRIM_TO_SAMPLES) {
+              const dropped = queuedChunks.shift();
+              queuedSamples -= dropped.length;
+            }
+          }
+          if (!sessionStarted || !tinyWorker || workerBusy) return;
+          if (queuedSamples < MIN_BATCH_SAMPLES) return;
+          flushTinyQueue();
+        };
+
+        const flushTinyQueue = () => {
+          if (!sessionStarted || !tinyWorker || workerBusy || queuedSamples === 0) return;
+          let batch;
+          if (queuedChunks.length === 1) {
+            batch = queuedChunks[0];
+          } else {
+            batch = new Float32Array(queuedSamples);
+            let off = 0;
+            for (let i = 0; i < queuedChunks.length; i++) {
+              batch.set(queuedChunks[i], off);
+              off += queuedChunks[i].length;
+            }
+          }
+          queuedChunks = [];
+          queuedSamples = 0;
+          workerBusy = true;
+          tinyWorker.postMessage({ type: 'audio', x: batch }, [batch.buffer]);
+        };
 
         const handleAudioChunk = (chunk) => {
           if (!state.recording || myToken !== sessionToken) return;
           let sum = 0;
+          let chunkMax = 0;
           for (let i = 0; i < chunk.length; i += 4) {
             const v = chunk[i];
             sum += v * v;
             const av = Math.abs(v);
+            if (av > chunkMax) chunkMax = av;
             if (av > peak) peak = av;
           }
-          setVuLevel(Math.sqrt(sum / (chunk.length / 4)));
+          const rms = Math.sqrt(sum / (chunk.length / 4));
+          setVuLevel(rms);
+
+          // Мягкий адаптивный предусилитель (Adaptive Soft-AGC) для Android:
+          // при echoCancellation:false телефоны часто отдают очень тихий сигнал (RMS 0.015), который Silero VAD принимает за тишину!
+          let feedChunk = chunk;
+          if (isAndroidDevice && chunkMax > 0.003) {
+            agcEnv = chunkMax > agcEnv ? (agcEnv * 0.65 + chunkMax * 0.35) : (agcEnv * 0.985 + chunkMax * 0.015);
+            const targetPeak = 0.32;
+            const gain = Math.max(1.0, Math.min(4.5, targetPeak / Math.max(0.035, agcEnv)));
+            if (gain > 1.15) {
+              feedChunk = new Float32Array(chunk.length);
+              for (let i = 0; i < chunk.length; i++) {
+                const boosted = chunk[i] * gain;
+                feedChunk[i] = Math.abs(boosted) > 0.85 ? Math.tanh(boosted) : boosted;
+              }
+            }
+          }
+
           if (typeof SessionEcho !== 'undefined') {
-            SessionEcho.pushPcmFloat16k(chunk);
+            SessionEcho.pushPcmFloat16k(feedChunk);
           }
           if (sessionStarted) {
             heardSamples += chunk.length;
@@ -23269,9 +23502,10 @@
           }
 
           if (sessionStarted && tinyWorker) {
-            tinyWorker.postMessage({ type: 'audio', x: chunk }, [chunk.buffer]);
-          } else if (!state.micLoading && pendingChunks.length < 40) {
-            pendingChunks.push(chunk);
+            enqueueAndFlushTinyAudio(feedChunk);
+          } else if (!state.micLoading && queuedSamples < MAX_QUEUED_SAMPLES) {
+            queuedChunks.push(feedChunk);
+            queuedSamples += feedChunk.length;
           }
         };
 
@@ -23397,91 +23631,260 @@
           }
         };
 
+        tinySessionAckHandler = (inferMs, sampleCount) => {
+          if (!state.recording || myToken !== sessionToken) return;
+          workerBusy = false;
+          if (sampleCount > 0 && inferMs > 0) {
+            const audioMs = (sampleCount / 16000) * 1000;
+            const instRtf = inferMs / Math.max(10, audioMs);
+            rtfEma = rtfEma * 0.78 + instRtf * 0.22;
+            // Если на Android в авто-режиме TinyASR стабильно не успевает за речью >3.5с — мгновенно переключаем на Живой голос!
+            if (isAndroidDevice && asrModePref === 'auto' && hasNativeWebSpeech() && navigator.onLine !== false) {
+              const nowTs = performance.now();
+              if (rtfEma > 1.42) {
+                if (!highRtfSince) highRtfSince = nowTs;
+                else if (nowTs - highRtfSince > 3500) {
+                  releaseAudioHardware();
+                  startWebSpeechProvider(++sessionToken, null);
+                  return;
+                }
+              } else {
+                highRtfSince = 0;
+              }
+            }
+          }
+          if (queuedSamples >= MIN_BATCH_SAMPLES) {
+            flushTinyQueue();
+          }
+        };
+
         tinyWorker.postMessage({ type: 'start', file: cfg.file, langs: cfg.langs, start: cfg.lang });
         sessionStarted = true;
-        while (pendingChunks.length) {
-          const ch = pendingChunks.shift();
-          tinyWorker.postMessage({ type: 'audio', x: ch }, [ch.buffer]);
+        if (queuedSamples > 0) {
+          flushTinyQueue();
         }
       }
 
-      function startWebSpeechProvider(myToken, existingStream) {
+      /* Выбор лучшей из 3 акустических гипотез WebSpeech по ближайшим строкам стиха:
+         «оксана» -> «ксанад», «эльф» -> «альф», «кукла» -> «кубла»! */
+      function pickBestSpeechAlternative(result, cursorIdx) {
+        if (!result || !result.length) return '';
+        const first = (result[0] && result[0].transcript || '').trim();
+        if (result.length <= 1 || !normWords.length) return first;
+        const winStart = Math.max(0, cursorIdx - 2);
+        const winEnd = Math.min(normWords.length, cursorIdx + 12);
+        let bestText = first;
+        let bestScore = -1;
+        const limit = Math.min(result.length, 3);
+        for (let a = 0; a < limit; a++) {
+          const t = (result[a] && result[a].transcript || '').trim();
+          if (!t) continue;
+          const toks = t.split(/\s+/).map(normalizeWord).filter(Boolean);
+          let score = a === 0 ? 0.15 : 0;
+          let scan = winStart;
+          for (let ti = 0; ti < toks.length; ti++) {
+            const sp = toks[ti];
+            for (let wi = scan; wi < winEnd; wi++) {
+              if (isWordMatch(normWords[wi], sp)) {
+                score += (normWords[wi] === sp ? 1.25 : 1.0);
+                scan = wi + 1;
+                break;
+              }
+            }
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            bestText = t;
+          }
+        }
+        return bestText;
+      }
+
+      /* Пересобранный нативный голосовой движок для Android / браузера:
+         1) Убирает знаменитый баг Android Chrome с дублирующимися кумулятивными event.results;
+         2) Использует maxAlternatives=3 + скоринг по стиху;
+         3) НЕ запускает конфликтный AudioContext (который на Android приглушает микрофон!);
+         4) Плавно перезапускается на паузах вдоха и автоматически падает в TinyASR при офлайне/сбое! */
+      function startWebSpeechProvider(myToken, existingStream, opts = null) {
         if (existingStream) {
           try { existingStream.getTracks().forEach(t => t.stop()); } catch (_) {}
         }
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) { stop(); return; }
+        if (!SR) {
+          if (canUseTinyAsrRaw()) {
+            startTinyAsrProvider(myToken).catch(() => stop());
+          } else {
+            stop();
+          }
+          return;
+        }
+
+        const allowFallback = !(opts && opts.noFallback);
+        const prevFailStreak = (opts && opts.failStreak) || 0;
 
         activeProvider = 'webspeech';
         state.micLoading = false;
         const cfgWs = detectPoemTinyAsrConfig(state.poem);
-        setMicStatus(`Браузер · ${cfgWs.lang.toUpperCase()}`, 3500);
+        const langUpper = cfgWs.lang.toUpperCase();
+        const holdingLockTrack = !isTelegramMiniApp && !state.locked;
+        setMicStatus(`Живой · ${langUpper}`, holdingLockTrack ? 0 : 4000, { tinyAsr: true, lang: langUpper });
         updateVoiceUI();
-        startSilentAudioFocus();
-        let lastNorms = [];
+
+        // На Android НИКОГДА не открываем параллельный AudioContext (он переводит AudioManager в режим ducking и глушит микрофон!)
+        if (!isAndroidDevice) {
+          startSilentAudioFocus();
+        }
+
+        const langMap = { ru: 'ru-RU', en: 'en-US', uk: 'uk-UA', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', pt: 'pt-BR', tr: 'tr-TR', pl: 'pl-PL', zh: 'zh-CN', ja: 'ja-JP', ko: 'ko-KR' };
+        let committedTokens = [];
+        let lastFinalIdx = -1;
+        const fedByResult = new Map();
+        let gotAnyResult = false;
+        let lastErrCode = '';
+        let startedAt = performance.now();
+
+        const stripAndroidCumulativePrefix = (tokens) => {
+          if (!committedTokens.length || !tokens.length) return tokens;
+          const maxCheck = Math.min(committedTokens.length, tokens.length);
+          // 1) Проверяем, начинается ли новый сегмент с хвоста (или полной копии) уже принятой фразы
+          // (для перекрытия >= 2 слов допускаем лёгкую правку слова через isWordMatch, т.к. Android Chrome иногда меняет 1 слово в повторе!)
+          for (let ov = maxCheck; ov >= 1; ov--) {
+            let match = true;
+            const cOff = committedTokens.length - ov;
+            for (let k = 0; k < ov; k++) {
+              const a = committedTokens[cOff + k];
+              const b = tokens[k];
+              if (a !== b && !(ov >= 2 && isWordMatch(a, b))) {
+                match = false;
+                break;
+              }
+            }
+            if (match) return tokens.slice(ov);
+          }
+          return tokens;
+        };
+
+        const failoverToTinyAsr = () => {
+          if (myToken !== sessionToken || !state.recording) return;
+          if (!allowFallback || !canUseTinyAsrRaw()) {
+            stop();
+            return;
+          }
+          releaseAudioHardware();
+          startTinyAsrProvider(++sessionToken).catch(() => stop());
+        };
 
         try {
           fallbackRec = new SR();
-          const cfg = detectPoemTinyAsrConfig(state.poem);
-          fallbackRec.lang = cfg.lang === 'en' ? 'en-US' : (cfg.lang === 'ru' ? 'ru-RU' : cfg.lang);
+          fallbackRec.lang = langMap[cfgWs.lang] || cfgWs.lang || 'ru-RU';
           fallbackRec.continuous = true;
           fallbackRec.interimResults = true;
-          fallbackRec.maxAlternatives = 1;
+          fallbackRec.maxAlternatives = 3;
+
+          fallbackRec.onsoundstart = () => {
+            if (myToken !== sessionToken || !state.recording) return;
+            vuRing.style.opacity = '0.55';
+            vuRing.style.transform = 'scale(1.08)';
+          };
 
           fallbackRec.onspeechstart = () => {
-            if (myToken !== sessionToken) return;
-            vuRing.style.opacity = '0.85';
-            vuRing.style.transform = 'scale(1.18)';
+            if (myToken !== sessionToken || !state.recording) return;
+            vuRing.style.opacity = '0.88';
+            vuRing.style.transform = 'scale(1.20)';
           };
 
           fallbackRec.onspeechend = () => {
-            if (myToken !== sessionToken) return;
-            vuRing.style.opacity = '0.2';
+            if (myToken !== sessionToken || !state.recording) return;
+            vuRing.style.opacity = '0.18';
             vuRing.style.transform = 'scale(0.98)';
           };
 
           fallbackRec.onresult = (event) => {
             if (myToken !== sessionToken || !state.recording) return;
+            gotAnyResult = true;
             pulseVu();
-            let fullTokens = [];
-            for (let r = 0; r < event.results.length; r++) {
-              const alt = event.results[r][0];
-              if (!alt || !alt.transcript) continue;
-              const parts = alt.transcript.trim().split(/\s+/).filter(Boolean);
-              fullTokens = fullTokens.concat(parts);
+
+            const startR = Math.max(0, typeof event.resultIndex === 'number' ? event.resultIndex : 0);
+            // На Android Chrome results[0..startR-1] часто финализируются одновременно со сдвигом resultIndex —
+            // фиксируем их в committedTokens ДО обработки нового сегмента, чтобы кумулятивный префикс срезался на 100%!
+            for (let p = lastFinalIdx + 1; p < startR; p++) {
+              const prevTokens = fedByResult.get(p);
+              if (prevTokens && prevTokens.length) {
+                committedTokens = committedTokens.concat(prevTokens);
+                if (committedTokens.length > 32) committedTokens = committedTokens.slice(-32);
+              }
+              lastFinalIdx = p;
             }
-            const norms = fullTokens.map(normalizeWord).filter(Boolean);
-            const prevLen = lastNorms.length;
-            if (norms.length > prevLen) {
-              let startIdx = prevLen;
-              if (prevLen > 0 && norms[prevLen - 1] !== lastNorms[prevLen - 1]) startIdx = prevLen - 1;
-              processSpokenTokens(norms.slice(startIdx));
-            } else if (norms.length === prevLen && prevLen > 0 && norms[prevLen - 1] !== lastNorms[prevLen - 1]) {
-              processSpokenTokens([norms[prevLen - 1]]);
+            for (let r = startR; r < event.results.length; r++) {
+              const res = event.results[r];
+              if (!res || !res.length) continue;
+              const bestText = pickBestSpeechAlternative(res, state.spokenCount);
+              if (!bestText) continue;
+
+              const rawNorms = bestText.split(/\s+/).map(normalizeWord).filter(Boolean);
+              if (!rawNorms.length) continue;
+
+              // Убираем кумулятивный дубль от предыдущего сегмента Android Chrome
+              const cleanTokens = r > lastFinalIdx ? stripAndroidCumulativePrefix(rawNorms) : rawNorms;
+              const prevFed = fedByResult.get(r) || [];
+
+              // Ищем длину общего уже поданного префикса внутри текущего живого сегмента r
+              let lcp = 0;
+              const minL = Math.min(prevFed.length, cleanTokens.length);
+              while (lcp < minL && prevFed[lcp] === cleanTokens[lcp]) lcp++;
+
+              if (lcp < cleanTokens.length) {
+                const delta = cleanTokens.slice(lcp);
+                if (delta.length) processSpokenTokens(delta);
+              }
+              fedByResult.set(r, cleanTokens);
+
+              if (res.isFinal) {
+                if (cleanTokens.length) {
+                  committedTokens = committedTokens.concat(cleanTokens);
+                  if (committedTokens.length > 32) {
+                    committedTokens = committedTokens.slice(-32);
+                  }
+                }
+                if (r > lastFinalIdx) lastFinalIdx = r;
+              }
             }
-            lastNorms = norms;
           };
 
           fallbackRec.onerror = (e) => {
-            if (myToken !== sessionToken) return;
-            if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-              stop();
+            if (myToken !== sessionToken || !state.recording) return;
+            const err = (e && e.error) || '';
+            lastErrCode = err;
+            if (err === 'not-allowed') {
+              setMicStatus('');
+              stop({ clearStatus: true });
+              return;
+            }
+            if (err === 'service-not-allowed' || err === 'network' || err === 'language-not-supported' || (!gotAnyResult && err === 'audio-capture')) {
+              failoverToTinyAsr();
             }
           };
 
           fallbackRec.onend = () => {
-            if (myToken === sessionToken && state.recording) {
-              fallbackTimer = setTimeout(() => {
-                if (myToken === sessionToken && state.recording) {
-                  startWebSpeechProvider(myToken, null);
-                }
-              }, 60);
+            if (myToken !== sessionToken || !state.recording) return;
+            const livedMs = performance.now() - startedAt;
+            const nextStreak = (!gotAnyResult && livedMs < 480) ? (prevFailStreak + 1) : 0;
+            if (nextStreak >= 3 && allowFallback && canUseTinyAsrRaw()) {
+              failoverToTinyAsr();
+              return;
             }
+            const delayMs = lastErrCode === 'aborted' || lastErrCode === 'audio-capture' ? 260 : 120;
+            fallbackTimer = setTimeout(() => {
+              if (myToken === sessionToken && state.recording) {
+                startWebSpeechProvider(myToken, null, { noFallback: !allowFallback, failStreak: nextStreak });
+              }
+            }, delayMs);
           };
 
+          startedAt = performance.now();
           fallbackRec.start();
         } catch (_) {
-          stop();
+          failoverToTinyAsr();
         }
       }
 
@@ -23599,8 +24002,15 @@
           }
         }
 
-        // 2. По умолчанию для всех пользователей (0 ₽, офлайн, 75+ языков) — встроенный TinyASR WASM!
-        const canTinyAsr = typeof WebAssembly !== 'undefined' && typeof Worker !== 'undefined' && typeof DecompressionStream !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+        // 2. На Android (или при явном выборе «Живой») — стартуем нативный аппаратный WebSpeech синхронно в жесте пользователя!
+        //    (Мгновенный отклик ~200 мс, 0% нагрузки CPU, авто-фолбэк в TinyASR при офлайне/сбое)
+        if (shouldPreferLiveWebSpeech()) {
+          startWebSpeechProvider(myToken, null, { noFallback: false });
+          return;
+        }
+
+        // 3. На ПК (Windows/macOS) и офлайн — встроенный TinyASR WASM (с ACK-backpressure и Adaptive AGC)!
+        const canTinyAsr = canUseTinyAsrRaw();
         if (canTinyAsr) {
           try {
             await startTinyAsrProvider(myToken);
@@ -23619,14 +24029,15 @@
           }
         }
 
-        // 3. Последний фолбэк для очень старых браузеров
-        startWebSpeechProvider(myToken, null);
+        // 4. Последний фолбэк — браузерный WebSpeech
+        startWebSpeechProvider(myToken, null, { noFallback: true });
       }
 
-      // Фоновый предпрогрев TinyASR (ТОЛЬКО если модель уже лежит в IndexedDB — ничего не качает из сети)
+      // Фоновый предпрогрев TinyASR (ТОЛЬКО если модель уже лежит в IndexedDB и устройство использует TinyASR)
       async function prewarmIfCached() {
         try {
-          if (typeof WebAssembly === 'undefined' || typeof Worker === 'undefined' || typeof DecompressionStream === 'undefined') return;
+          if (shouldPreferLiveWebSpeech()) return;
+          if (!canUseTinyAsrRaw()) return;
           const cfg = detectPoemTinyAsrConfig(state.poem);
           const hasModel = await getCachedTinyAsset('model_' + cfg.file);
           const hasVad = await getCachedTinyAsset('silero_vad.onnx');
@@ -23729,10 +24140,11 @@
         state.manualStartCueIdx = -1;
         if (clearStatus) {
           setMicStatus('');
-        } else if (wasRecording && prevProvider === 'tinyasr') {
-          // После простого отпускания кнопки (или снятия с замочка) плашка TinyASR держится 4 сек и плавно незаметно растворяется
+        } else if (wasRecording && (prevProvider === 'tinyasr' || prevProvider === 'webspeech')) {
+          // После отпускания кнопки (или снятия с замочка) плашка держится 4 сек и плавно незаметно растворяется
           const langUpper = detectPoemTinyAsrConfig(state.poem).lang.toUpperCase();
-          setMicStatus(`TinyASR · ${langUpper}`, 4000, { tinyAsr: true, lang: langUpper });
+          const label = prevProvider === 'webspeech' ? `Живой · ${langUpper}` : `TinyASR · ${langUpper}`;
+          setMicStatus(label, 4000, { tinyAsr: true, lang: langUpper });
         } else {
           setMicStatus('');
         }
@@ -23757,14 +24169,14 @@
       }
 
       function canUseTinyAsr() {
-        return !state.dgKey && typeof WebAssembly !== 'undefined' && typeof Worker !== 'undefined' && typeof DecompressionStream !== 'undefined';
+        return !state.dgKey && (canUseTinyAsrRaw() || hasNativeWebSpeech());
       }
 
       function detectLang(text) {
         return detectPoemTinyAsrConfig(text || state.poem).lang.toUpperCase();
       }
 
-      return { start, stop, prewarmIfCached, canUseTinyAsr, detectLang };
+      return { start, stop, prewarmIfCached, canUseTinyAsr, detectLang, getMicPillSpec, setAsrModePref, syncAsrModeModalUI, isAndroid: () => isAndroidDevice };
     })();
 
     /* ==================== ЭХО ИЗ ПРОШЛОГО (ЭФЕМЕРНАЯ ЗАПИСЬ СЕАНСА + ЗЕРКАЛЬНЫЙ ПОВТОР) ==================== */
@@ -26778,10 +27190,10 @@
         micDrag.holding = false;
         micBtn.style.transform = 'translate3d(0,0,0)';
         updateVoiceUI();
-        // После фиксации на замочек отсчитываем 4 сек и плавно незаметно растворяем плашку TinyASR
+        // После фиксации на замочек отсчитываем 4 сек и плавно незаметно растворяем плашку голоса
         if (SpeechEngine.canUseTinyAsr() && !state.micLoading) {
-          const langUpper = SpeechEngine.detectLang(state.poem);
-          setMicStatus(`TinyASR · ${langUpper}`, 4000, { tinyAsr: true, lang: langUpper });
+          const spec = SpeechEngine.getMicPillSpec(state.poem);
+          setMicStatus(spec.label, 4000, { tinyAsr: true, lang: spec.lang });
         }
       }
     });
@@ -30729,10 +31141,10 @@
     applyCurtains(false);
     updateVoiceUI();
     triggerTulleHUD();
-    // При каждом новом открытии сайта плашка TinyASR светится сразу, как только виден стих на фоне тюли (полные 4 сек после показа -> плавное исчезновение)
+    // При каждом новом открытии сайта плашка голоса светится сразу, как только виден стих на фоне тюли (полные 4 сек после показа -> плавное исчезновение)
     if (!state.menuOpen && typeof SpeechEngine !== 'undefined' && SpeechEngine.canUseTinyAsr()) {
-      const bootLang = SpeechEngine.detectLang(state.poem);
-      setMicStatus(`TinyASR · ${bootLang}`, 0, { tinyAsr: true, lang: bootLang });
+      const bootSpec = SpeechEngine.getMicPillSpec(state.poem);
+      setMicStatus(bootSpec.label, 0, { tinyAsr: true, lang: bootSpec.lang });
       if (micStatusPill) micStatusPill.classList.add('boot-instant');
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!micStatusPill) return;
