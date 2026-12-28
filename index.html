@@ -26,6 +26,8 @@
       --ice-shadow: 0 4px 16px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
     }
 
     * {
@@ -7078,8 +7080,88 @@
       .blur-slider-wrap { height: 76px; }
       .blur-slider { width: 76px; }
       .tulle-stripe-unit,
+      .tulle-brush-unit,
       .tulle-reverse-unit,
       .tulle-plus-unit { margin-top: 9px; }
+    }
+
+    /* Полноценная адаптация под горизонтальный поворот телефона (landscape: 700..930 × 340..500px) —
+       текст, карточки стихов, кнопки тюли, 3D-мозг и вырез камеры по бокам работают свободно и без наложений */
+    @media (orientation: landscape) and (max-height: 520px) {
+      .poem-scroll {
+        padding: 74px calc(32px + var(--safe-right)) max(120px, 46dvh) calc(32px + var(--safe-left));
+      }
+      .editor-textarea {
+        padding: 74px max(32px, calc((100% - 560px) / 2)) 110px;
+      }
+      .studio-controls,
+      .play-controls {
+        left: calc(14px + var(--safe-left));
+      }
+      .profile-controls,
+      .right-bottom-controls {
+        right: calc(14px + var(--safe-right));
+      }
+      .heatmap-bar-wrap {
+        left: calc(70px + var(--safe-left));
+        right: calc(70px + var(--safe-right));
+      }
+      .play-controls,
+      .right-bottom-controls {
+        bottom: calc(10px + var(--safe-bottom));
+      }
+      .mic-controls {
+        bottom: calc(8px + var(--safe-bottom));
+      }
+      .mic-btn {
+        width: 48px;
+        height: 48px;
+      }
+      .studio-icon-bar {
+        top: calc(56px + var(--safe-top));
+        padding-top: 10px;
+      }
+      .poem-cards-overlay .cards-col {
+        width: min(350px, 46vw);
+        margin-left: calc(min(350px, 46vw) * -0.5);
+        transform-origin: center calc(102px + var(--safe-top));
+      }
+      .poem-cards-overlay .cards-col-head {
+        top: calc(106px + var(--safe-top));
+        height: 36px;
+      }
+      .poem-cards-overlay .cards-search-capsule {
+        height: 36px;
+      }
+      .poem-cards-overlay .cards-col-scroll {
+        padding: calc(148px + var(--safe-top)) 18px 72px;
+      }
+      .poem-cards-overlay.from-drawer .cards-col {
+        left: 50%;
+        width: min(350px, 46vw);
+        margin-left: calc(min(350px, 46vw) * -0.5);
+        transform-origin: center calc(60px + var(--safe-top));
+      }
+      .poem-cards-overlay.from-drawer .cards-col-head {
+        top: calc(58px + var(--safe-top));
+      }
+      .poem-cards-overlay.from-drawer .cards-col-scroll {
+        padding-top: calc(102px + var(--safe-top));
+      }
+      .cards-col-dots {
+        bottom: calc(6px + var(--safe-bottom));
+      }
+      .card-preview-sheet,
+      .tinyasr-info-card {
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+      }
+      .bg-dock {
+        bottom: calc(10px + var(--safe-bottom));
+      }
+      .font-bar {
+        bottom: calc(74px + var(--safe-bottom));
+      }
     }
 
     /* Адаптация под узкие экраны (320px, например iPhone SE 1-го поколения): хлястики и нижние кнопки не задевают микрофон */
@@ -8943,6 +9025,7 @@
       try {
         tg.ready();
         tg.expand();
+        if (typeof tg.unlockOrientation === 'function') tg.unlockOrientation();
         if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
         if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#090b10');
         if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#090b10');
@@ -15547,11 +15630,12 @@
 
       // Капсула блюра целится ровно в вертикальный центр экрана (50%)
       const targetSliderY = m.h * 0.5;
-      // Резервируем гармоничный просвет сверху под лого Мозга между Профилем и Медитацией
-      const minBrainReserve = m.h < 640 ? 48 : 66;
-      const availTop = Math.max(96, targetSliderY - (m.profileBottom + minBrainReserve));
-      const availBot = Math.max(96, m.safeBottom - targetSliderY);
-      const scale = Math.min(1, Math.max(0.54, Math.min(availTop / aboveSlider, availBot / belowSlider)));
+      // Резервируем гармоничный просвет сверху под лого Мозга между Профилем и Медитацией (учитывая низкий альбомный экран!)
+      const minBrainReserve = m.h < 480 ? 34 : (m.h < 640 ? 48 : 66);
+      const minAvail = m.h < 480 ? 64 : 96;
+      const availTop = Math.max(minAvail, targetSliderY - (m.profileBottom + minBrainReserve));
+      const availBot = Math.max(minAvail, m.safeBottom - targetSliderY);
+      const scale = Math.min(1, Math.max(0.46, Math.min(availTop / aboveSlider, availBot / belowSlider)));
 
       // Позиция центра #tullePanel так, чтобы центр самой капсулы блюра оказался строго на targetSliderY (h * 0.5)
       const colTopInPanel = (panelH - colH) * 0.5;
@@ -31301,6 +31385,8 @@
     const onViewportResize = () => {
       measureCharPositions();
       applyCurtains(false);
+      updateTulleMask(true);
+      updateTulleStripeMask();
       resizeHeatmapCanvases();
       resizeMagicFxCanvas();
       CutoffBeam.resize();
@@ -31308,6 +31394,7 @@
       if (typeof PoemCardsApp !== 'undefined') PoemCardsApp.resize();
       positionCutoffBtn();
       if (typeof EchoVoiceFX !== 'undefined') EchoVoiceFX.reposition();
+      if (typeof updateLivingBackground === 'function') updateLivingBackground();
       if (lensState.visible) {
         positionLensEl(lensState.pos);
         updateMainLensTether();
@@ -31317,8 +31404,21 @@
         if (typeof EmbeddedBrain3D !== 'undefined') EmbeddedBrain3D.resize();
       }
     };
+    const onOrientationRotate = () => {
+      onViewportResize();
+      setTimeout(onViewportResize, 90);
+      setTimeout(onViewportResize, 260);
+      setTimeout(onViewportResize, 480);
+    };
     window.addEventListener('resize', onViewportResize);
-    window.addEventListener('orientationchange', () => setTimeout(onViewportResize, 120));
+    window.addEventListener('orientationchange', onOrientationRotate);
+    if (screen && screen.orientation && typeof screen.orientation.addEventListener === 'function') {
+      try { screen.orientation.addEventListener('change', onOrientationRotate); } catch (_) {}
+      try { if (typeof screen.orientation.unlock === 'function') screen.orientation.unlock(); } catch (_) {}
+    }
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+      window.visualViewport.addEventListener('resize', onViewportResize);
+    }
 
     initTelegramMiniApp();
     renderPoem();
