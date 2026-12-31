@@ -1757,6 +1757,11 @@
       pointer-events: none;
     }
 
+    /* Когда включён оптический зум 180° на снятой линзе — проявляем живой увеличительный слой */
+    .heatmap-lens.lens-floating.lens-zoom-on:not(.lens-mini-folding):not(.lens-mini-flying) .heatmap-lens-optic {
+      opacity: 1 !important;
+    }
+
     .heatmap-lens-optic {
       transition: opacity 0.22s ease;
     }
@@ -13522,11 +13527,456 @@
 
     /* Оптическое выпуклое увеличение участка шкалы прогресса под стеклянной лупой:
        пустая дорожка симметрично обтекает центральную строчку сверху и снизу, а цветные наросты и льдышки увеличиваются ещё сильнее и плавно сужаются к краям! */
+    let floatingOpticRaf = null;
+    function scheduleFloatingOpticRedraw() {
+      if (floatingOpticRaf) return;
+      floatingOpticRaf = requestAnimationFrame(() => {
+        floatingOpticRaf = null;
+        if (isLensDetached() && lensState.visible) {
+          drawFloatingOpticZoom();
+        }
+      });
+    }
+
+    // Циклический оптический зум по повороту на 360°:
+    // 0° -> 180°: плавно приближает (1.00× -> 2.45×)
+    // 180° -> 360°: плавно снимает приближение обратно к 1.00× (и так бесконечно по кругу!)
+    function getFloatingOpticZoom() {
+      if (!lensState.opticZoomOn || lensState.mode !== 'floating') return 1;
+      const deg = ((lensState.focusAngle % 360) + 360) % 360;
+      const wave = (1 - Math.cos(deg * Math.PI / 180)) * 0.5;
+      return 1 + wave * 1.45;
+    }
+
+    function drawFloatingOpticZoom() {
+      if (!heatmapLensOptic) return;
+      const octx = heatmapLensOptic.getContext('2d');
+      if (!octx) return;
+
+      if (!lensState.opticZoomOn || lensState.mode !== 'floating' || lensState.miniFolded || state.menuOpen) {
+        octx.clearRect(0, 0, heatmapLensOptic.width, heatmapLensOptic.height);
+        return;
+      }
+
+      const size = Math.round(heatmapLensOptic.clientWidth) || Math.round(74 * (lensState.floatScale || 1));
+      if (size < 16) return;
+      const R = size * 0.5;
+      const dpr = Math.max(1.5, Math.min(window.devicePixelRatio || 1, 2.25));
+      const targetPx = Math.round(size * dpr);
+      if (heatmapLensOptic.width !== targetPx || heatmapLensOptic.height !== targetPx) {
+        heatmapLensOptic.width = targetPx;
+        heatmapLensOptic.height = targetPx;
+      }
+
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      octx.clearRect(0, 0, size, size);
+
+      const zoom = getFloatingOpticZoom();
+      const deg = ((lensState.focusAngle % 360) + 360) % 360;
+      const wave = (1 - Math.cos(deg * Math.PI / 180)) * 0.5;
+      // Вблизи 0°/360° (1.00×) плавно растворяемся в чистое стекло, чтобы не было двойного наложения
+      const contentAlpha = zoom <= 1.006 ? 0 : Math.min(1, (zoom - 1) / 0.07);
+
+      const vw = appEl.clientWidth || window.innerWidth || 390;
+      const vh = window.innerHeight || 800;
+      const winW = window.innerWidth || vw;
+      const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
+      const lr = heatmapLens.getBoundingClientRect();
+      const cx = lr.width > 4 ? (lr.left + lr.width * 0.5) : (lensState.floatX || vw * 0.5);
+      const cy = lr.height > 4 ? (lr.top + lr.height * 0.5) : (lensState.floatY || vh * 0.5);
+      const srcR = R / Math.max(1, zoom);
+
+      // Мягкая оптическая коррекция фокуса у самых краёв экрана (как наклон ювелирной лупы у кромки):
+      // не даёт увеличенной верхней гардине «Stihia.pro» и угловому QR улетать за верхний/боковые пределы экрана!
+      const smoothEdge = (edge0, edge1, x) => {
+        const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+        return t * t * (3 - 2 * t);
+      };
+      const edgeZoomBlend = Math.min(1, Math.max(0, (zoom - 1) / 0.35));
+      let srcCx = cx;
+      let srcCy = cy;
+
+      if (edgeZoomBlend > 0.001) {
+        // Верхняя кромка экрана (гардина + Stihia.pro): плавно держим в видимой верхней зоне линзы
+        const topRimDist = (cy - R) - safeTop;
+        const topT = smoothEdge(42, 4, topRimDist) * edgeZoomBlend;
+        if (topT > 0.001) {
+          const visTop = Math.max(safeTop, cy - R);
+          const padTop = Math.min(16, Math.max(6, R * 0.19)) * wave;
+          const targetTopSy = visTop + padTop;
+          const srcCyTop = safeTop + (cy - targetTopSy) / zoom;
+          if (srcCyTop < srcCy) {
+            srcCy = srcCy + (srcCyTop - srcCy) * topT;
+          }
+        }
+        // Правая кромка экрана (угловой QR-хлястик): удерживаем мини-QR целиком внутри стекла
+        const rightRimDist = winW - (cx + R);
+        const rightT = smoothEdge(34, 0, rightRimDist) * edgeZoomBlend;
+        if (rightT > 0.001) {
+          const visRight = Math.min(winW, cx + R);
+          const padRight = Math.min(14, Math.max(6, R * 0.17)) * wave;
+          const targetRightSx = visRight - padRight;
+          const srcCxRight = winW - (targetRightSx - cx) / zoom;
+          if (srcCxRight > srcCx) {
+            srcCx = srcCx + (srcCxRight - srcCx) * rightT;
+          }
+        }
+        // Левая кромка экрана (симметричная защита от улёта левого края гардины/текста)
+        const leftRimDist = cx - R;
+        const leftT = smoothEdge(34, 0, leftRimDist) * edgeZoomBlend;
+        if (leftT > 0.001) {
+          const visLeft = Math.max(0, cx - R);
+          const padLeft = Math.min(14, Math.max(6, R * 0.17)) * wave;
+          const targetLeftSx = visLeft + padLeft;
+          const srcCxLeft = (cx - targetLeftSx) / zoom;
+          if (srcCxLeft < srcCx) {
+            srcCx = srcCx + (srcCxLeft - srcCx) * leftT;
+          }
+        }
+      }
+
+      octx.save();
+      octx.beginPath();
+      octx.arc(R, R, R - 0.6, 0, Math.PI * 2);
+      octx.clip();
+
+      if (contentAlpha > 0.005) {
+        octx.save();
+        octx.globalAlpha = contentAlpha;
+
+        // 1. Увеличенный живой фон под линзой
+        octx.fillStyle = '#090b10';
+        octx.fillRect(0, 0, size, size);
+        try {
+          if (typeof getCachedBackground === 'function') {
+            const bgCan = getCachedBackground(vw, vh);
+            if (bgCan && bgCan.width > 0 && bgCan.height > 0) {
+              octx.imageSmoothingEnabled = true;
+              octx.imageSmoothingQuality = 'high';
+              octx.save();
+              octx.translate(R, R);
+              octx.scale(zoom, zoom);
+              octx.translate(-srcCx, -srcCy);
+              octx.drawImage(bgCan, 0, 0, vw, vh);
+              octx.restore();
+            }
+          }
+        } catch (_) {}
+
+        // 2–3. Увеличенные элементы сцены ровно в той точке экрана, над которой стоит линза
+        octx.save();
+        octx.translate(R, R);
+        octx.scale(zoom, zoom);
+        octx.translate(-srcCx, -srcCy);
+
+        if (!state.brainViewOpen && wordEls && wordEls.length) {
+          const minX = srcCx - srcR - 48;
+          const maxX = srcCx + srcR + 48;
+          const minY = srcCy - srcR - 36;
+          const maxY = srcCy + srcR + 36;
+          const fontSize = state.fontSize || 16;
+          const fontFam = (poemDisplay && getComputedStyle(poemDisplay).fontFamily) || "Georgia, 'Times New Roman', serif";
+          const isHeat = poemDisplay && poemDisplay.classList.contains('heatmap-active');
+
+          octx.font = `${fontSize}px ${fontFam}`;
+          octx.textBaseline = 'top';
+          octx.shadowColor = 'rgba(0, 0, 0, 0.82)';
+          octx.shadowBlur = 6;
+          octx.shadowOffsetY = 1;
+
+          for (let i = 0; i < wordEls.length; i++) {
+            const el = wordEls[i];
+            if (!el) continue;
+            const wr = el.getBoundingClientRect();
+            if (wr.bottom < minY || wr.top > maxY || wr.right < minX || wr.left > maxX) continue;
+            const txt = el.textContent;
+            if (!txt) continue;
+
+            let fill = 'rgba(255, 255, 255, 0.92)';
+            if (el.classList.contains('current')) fill = '#fff296';
+            else if (el.classList.contains('passed')) fill = '#f3c64f';
+            else if (el.classList.contains('missed')) fill = '#e28d8d';
+            else if (isHeat) {
+              const hc = el.style.getPropertyValue('--heat-color');
+              if (hc) fill = hc;
+            }
+            octx.fillStyle = fill;
+            octx.fillText(txt, wr.left, wr.top + 1);
+          }
+
+          // 3. Лёгкое отображение границ тюли и шторы внутри увеличенного кадра
+          const stageTop = 11 + safeTop;
+          const tEdge = typeof getTulleEdgeX === 'function' ? getTulleEdgeX(vw) : (1 - state.tulleRatio) * vw;
+          const cEdge = (1 - state.curtainRatio) * vw;
+          if (state.tulleRatio > 0.03) {
+            octx.shadowBlur = 0;
+            octx.fillStyle = 'rgba(14, 20, 32, 0.36)';
+            if (state.tulleSide === 'left') {
+              octx.fillRect(0, stageTop, Math.max(0, tEdge), vh);
+              octx.fillStyle = 'rgba(252, 246, 186, 0.34)';
+              octx.fillRect(tEdge - 1, stageTop, 1.2, vh);
+            } else {
+              octx.fillRect(tEdge, stageTop, Math.max(0, vw - tEdge), vh);
+              octx.fillStyle = 'rgba(252, 246, 186, 0.34)';
+              octx.fillRect(tEdge, stageTop, 1.2, vh);
+            }
+          }
+          if (cEdge < vw - 1) {
+            octx.shadowBlur = 0;
+            octx.fillStyle = '#111318';
+            octx.fillRect(cEdge, stageTop, vw - cEdge + 40, vh);
+          }
+        }
+
+        // 3б. Увеличенная шкала прогресса, если линза проходит над ней
+        if (heatmapBarWrap && heatmapCanvas && heatmapCanvas.width > 0) {
+          const br = heatmapBarWrap.getBoundingClientRect();
+          if (br.bottom >= srcCy - srcR - 4 && br.top <= srcCy + srcR + 4) {
+            octx.save();
+            octx.shadowBlur = 0;
+            const tx0 = br.left + 8;
+            const tw0 = Math.max(4, br.width - 16);
+            const ty0 = br.top + br.height * 0.5 - 3.5;
+            octx.fillStyle = 'rgba(210, 230, 255, 0.08)';
+            octx.strokeStyle = 'rgba(225, 240, 255, 0.24)';
+            octx.lineWidth = 1;
+            octx.beginPath();
+            octx.roundRect ? octx.roundRect(tx0, ty0, tw0, 7, 3.5) : octx.rect(tx0, ty0, tw0, 7);
+            octx.fill();
+            octx.stroke();
+            octx.drawImage(heatmapCanvas, br.left, br.top, br.width, br.height);
+            octx.restore();
+          }
+        }
+
+        // 3в. Увеличенная верхняя металлическая гардина, векторная гравировка Stihia.pro и правый QR-хлястик!
+        const corniceEl = document.getElementById('curtainCornice');
+        if (corniceEl) {
+          const cr = corniceEl.getBoundingClientRect();
+          const cLeft = cr.left;
+          const cWidth = cr.width || winW;
+          const cRight = cLeft + cWidth;
+          if (cr.bottom + 14 >= srcCy - srcR && cr.top - 4 <= srcCy + srcR) {
+            octx.save();
+            octx.shadowBlur = 0;
+
+            // Тот же самый 3-слойный дымчатый серебряно-титановый градиент гардины (1:1 с CSS .cornice)
+            const metalH = octx.createLinearGradient(cLeft, cr.top, cRight, cr.top);
+            metalH.addColorStop(0.00, '#555860');
+            metalH.addColorStop(0.15, '#8f8d87');
+            metalH.addColorStop(0.29, '#bab7ae');
+            metalH.addColorStop(0.45, '#72757c');
+            metalH.addColorStop(0.60, '#999790');
+            metalH.addColorStop(0.75, '#b8b5ac');
+            metalH.addColorStop(0.89, '#86888e');
+            metalH.addColorStop(1.00, '#6e7178');
+
+            const metalMidSheen = octx.createLinearGradient(cLeft, cr.top, cRight, cr.top);
+            metalMidSheen.addColorStop(0.00, 'rgba(242, 240, 234, 0)');
+            metalMidSheen.addColorStop(0.27, 'rgba(242, 240, 234, 0.18)');
+            metalMidSheen.addColorStop(0.47, 'rgba(242, 240, 234, 0.04)');
+            metalMidSheen.addColorStop(0.74, 'rgba(232, 229, 220, 0.16)');
+            metalMidSheen.addColorStop(1.00, 'rgba(242, 240, 234, 0)');
+
+            const metalV = octx.createLinearGradient(0, cr.top, 0, cr.top + 21);
+            metalV.addColorStop(0.00, 'rgba(242, 240, 234, 0.13)');
+            metalV.addColorStop(0.34, 'rgba(210, 208, 200, 0.03)');
+            metalV.addColorStop(0.68, 'rgba(12, 15, 22, 0.08)');
+            metalV.addColorStop(1.00, 'rgba(8, 10, 16, 0.20)');
+
+            // Мягкая тень под гардиной
+            const sh = octx.createLinearGradient(0, cr.bottom, 0, cr.bottom + 7);
+            sh.addColorStop(0, 'rgba(0, 0, 0, 0.62)');
+            sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            octx.fillStyle = sh;
+            octx.fillRect(cLeft, cr.bottom, cWidth, 7);
+
+            // Сама плоская пластина 11px-гардины (+ бесшовное продолжение в правый QR-хлястик!)
+            const safeRight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-right')) || 0;
+            const qrRight = cRight - safeRight;
+            const qrLeft = qrRight - 32;
+            const tabDrawer = document.getElementById('corniceQrDrawer');
+            const qrOpen = Boolean(tabDrawer && (tabDrawer.classList.contains('open') || tabDrawer.classList.contains('revealed')));
+
+            octx.beginPath();
+            octx.moveTo(cLeft, cr.top);
+            octx.lineTo(cRight, cr.top);
+            if (!qrOpen && qrLeft > cLeft + 20) {
+              octx.lineTo(cRight, cr.bottom + 10);
+              octx.lineTo(qrLeft + 14.5, cr.bottom + 10);
+              octx.bezierCurveTo(qrLeft + 8.5, cr.bottom + 10, qrLeft + 7, cr.bottom, qrLeft + 1, cr.bottom);
+            } else {
+              octx.lineTo(cRight, cr.bottom);
+            }
+            octx.lineTo(cLeft, cr.bottom);
+            octx.closePath();
+            octx.fillStyle = metalH;
+            octx.fill();
+            octx.fillStyle = metalMidSheen;
+            octx.fill();
+            octx.fillStyle = metalV;
+            octx.fill();
+
+            // Верхний сатиновый блик и нижняя тёмная кромка гардины и скоса
+            octx.fillStyle = 'rgba(242, 240, 234, 0.48)';
+            octx.fillRect(cLeft, cr.top, cWidth, 0.9);
+            octx.beginPath();
+            octx.moveTo(cLeft, cr.bottom - 0.45);
+            if (!qrOpen && qrLeft > cLeft + 20) {
+              octx.lineTo(qrLeft + 1, cr.bottom - 0.45);
+              octx.bezierCurveTo(qrLeft + 7, cr.bottom - 0.45, qrLeft + 8.5, cr.bottom + 9.55, qrLeft + 14.5, cr.bottom + 9.55);
+              octx.lineTo(cRight, cr.bottom + 9.55);
+            } else {
+              octx.lineTo(cRight, cr.bottom - 0.45);
+            }
+            octx.strokeStyle = 'rgba(8, 10, 14, 0.88)';
+            octx.lineWidth = 1.0;
+            octx.stroke();
+
+            // Попиксельно точная векторная гравировка «Stihia.pro» (каждая буква и обе точки над i по живым координатам SVG!)
+            const engSvg = corniceEl.querySelector('.cornice-engrave');
+            const engTxt = document.getElementById('corniceEngraveText');
+            if (engSvg && engTxt) {
+              const sr = engSvg.getBoundingClientRect();
+              const sx = sr.width > 0 ? (sr.width / 136) : 1;
+              const sy = sr.height > 0 ? (sr.height / 11) : 1;
+              const csTxt = getComputedStyle(engTxt);
+              const engFontSize = (parseFloat(csTxt.fontSize) || 7.6) * sy;
+              const engFont = `${engFontSize}px ${csTxt.fontFamily || 'Verdana, sans-serif'}`;
+              // В 1.0× совпадает с тонким 0.168-отблеском, а при наезде линзой мягко раскрывает гравировку в металле!
+              const grooveVis = 0.22 + wave * 0.48;
+              const grooveGrad = octx.createLinearGradient(0, sr.top, 0, sr.bottom);
+              grooveGrad.addColorStop(0.0, `rgba(218, 218, 220, ${(grooveVis * 0.82).toFixed(3)})`);
+              grooveGrad.addColorStop(0.5, `rgba(232, 232, 230, ${(grooveVis * 0.96).toFixed(3)})`);
+              grooveGrad.addColorStop(1.0, `rgba(242, 241, 238, ${grooveVis.toFixed(3)})`);
+
+              octx.font = engFont;
+              octx.textBaseline = 'alphabetic';
+              octx.textAlign = 'left';
+              octx.lineJoin = 'round';
+
+              const str = engTxt.textContent || 'Stıhıa.pro';
+              let drawnByChars = false;
+              if (typeof engTxt.getStartPositionOfChar === 'function') {
+                try {
+                  const nCh = engTxt.getNumberOfChars();
+                  if (nCh > 0) {
+                    for (let ci = 0; ci < nCh; ci++) {
+                      const ch = str.charAt(ci);
+                      if (!ch) continue;
+                      const pt = engTxt.getStartPositionOfChar(ci);
+                      const gx = sr.left + pt.x * sx;
+                      const gy = sr.top + pt.y * sy;
+                      const isDotSep = (ch === '.');
+                      // Микро-тень верхнего края реза ножом + серебряный желобок гравировки
+                      octx.fillStyle = `rgba(18, 20, 26, ${(grooveVis * 0.48).toFixed(3)})`;
+                      octx.fillText(ch, gx - 0.12, gy - 0.18);
+                      octx.fillStyle = grooveGrad;
+                      octx.fillText(ch, gx, gy);
+                      if (!isDotSep) {
+                        octx.strokeStyle = grooveGrad;
+                        octx.lineWidth = 0.20 * sy;
+                        octx.strokeText(ch, gx, gy);
+                      }
+                    }
+                    drawnByChars = true;
+                  }
+                } catch (_) {}
+              }
+              if (!drawnByChars) {
+                octx.textAlign = 'center';
+                octx.fillStyle = grooveGrad;
+                octx.fillText(str, sr.left + sr.width * 0.5, sr.top + 8.15 * sy);
+              }
+
+              // Обе отдельные шапочки-точки над буквами i по их точным выровненным координатам
+              ['corniceDot1', 'corniceDot2'].forEach((dotId) => {
+                const dotEl = document.getElementById(dotId);
+                if (!dotEl) return;
+                const dcx = sr.left + (parseFloat(dotEl.getAttribute('cx')) || 0) * sx;
+                const dcy = sr.top + (parseFloat(dotEl.getAttribute('cy')) || 2.58) * sy;
+                const dr = ((parseFloat(dotEl.getAttribute('r')) || 0.50) + 0.06) * sx;
+                octx.beginPath();
+                octx.arc(dcx - 0.10, dcy - 0.14, dr, 0, Math.PI * 2);
+                octx.fillStyle = `rgba(18, 20, 26, ${(grooveVis * 0.48).toFixed(3)})`;
+                octx.fill();
+                octx.beginPath();
+                octx.arc(dcx, dcy, dr, 0, Math.PI * 2);
+                octx.fillStyle = grooveGrad;
+                octx.fill();
+              });
+            }
+
+            // Мини-QR в правом углу гардины — строго по живым координатам верхнего и нижнего SVG!
+            if (typeof Path2D !== 'undefined' && qrRight - 22 <= srcCx + srcR && qrRight >= srcCx - srcR) {
+              const topSvg = document.getElementById('corniceMiniQrTop');
+              const botSvg = document.getElementById('corniceMiniQrBottom');
+              const topMod = topSvg && topSvg.querySelector('.cornice-mini-qr-modules');
+              const botMod = botSvg && botSvg.querySelector('.cornice-mini-qr-modules');
+              const qrAlpha = (0.22 + wave * 0.36).toFixed(3);
+              if (topSvg && topMod) {
+                const tr = topSvg.getBoundingClientRect();
+                if (tr.width > 1) {
+                  octx.save();
+                  octx.translate(tr.left, tr.top);
+                  octx.scale(tr.width / 14, tr.height / 7);
+                  if (qrOpen) {
+                    octx.beginPath();
+                    octx.rect(0, 0, 14, 5);
+                    octx.clip();
+                  }
+                  octx.fillStyle = `rgba(232, 232, 228, ${qrAlpha})`;
+                  octx.fill(new Path2D(topMod.getAttribute('d') || ''));
+                  octx.restore();
+                }
+              }
+              if (!qrOpen && botSvg && botMod) {
+                const btr = botSvg.getBoundingClientRect();
+                if (btr.width > 1) {
+                  octx.save();
+                  octx.translate(btr.left, btr.top);
+                  octx.scale(btr.width / 14, btr.height / 7);
+                  octx.translate(0, -7);
+                  octx.fillStyle = `rgba(232, 232, 228, ${qrAlpha})`;
+                  octx.fill(new Path2D(botMod.getAttribute('d') || ''));
+                  octx.restore();
+                }
+              }
+            }
+
+            octx.restore();
+          }
+        }
+        octx.restore();
+
+        // 4. Мягкая оптическая виньетка выпуклой линзы по внутренней кромке
+        const vig = octx.createRadialGradient(R, R, R * 0.56, R, R, R);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(0.80, 'rgba(8, 12, 20, 0.10)');
+        vig.addColorStop(1, 'rgba(4, 7, 14, 0.44)');
+        octx.fillStyle = vig;
+        octx.fillRect(0, 0, size, size);
+        octx.restore();
+      }
+
+      // 5. Тонкая оптическая дуга-индикатор хода приближения (0° -> 180° наполняется, 180° -> 360° плавно уходит обратно!)
+      const arcR = R - 2.4;
+      octx.beginPath();
+      octx.arc(R, R, arcR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.025, wave));
+      octx.strokeStyle = wave > 0.04
+        ? `rgba(250, 232, 166, ${(0.24 + wave * 0.52).toFixed(3)})`
+        : 'rgba(218, 226, 240, 0.28)';
+      octx.lineWidth = 1.6;
+      octx.lineCap = 'round';
+      octx.stroke();
+
+      octx.restore();
+    }
+
     function drawLensOptic() {
       if (!heatmapLensOptic || !heatmapCanvas || !heatmapBarWrap || !lensState.visible) return;
       if (isLensDetached()) {
-        const octx = heatmapLensOptic.getContext('2d');
-        if (octx) octx.clearRect(0, 0, heatmapLensOptic.width, heatmapLensOptic.height);
+        drawFloatingOpticZoom();
         return;
       }
       const barRect = heatmapBarWrap.getBoundingClientRect();
@@ -14001,6 +14451,7 @@
       }
       if (isLensDetached()) {
         applyFloatingLensPos(lensState.floatX, lensState.floatY);
+        if (lensState.opticZoomOn) scheduleFloatingOpticRedraw();
       }
       return clamped;
     }
@@ -14011,13 +14462,27 @@
       lensState.floatY = c.y;
       heatmapLens.style.left = `${c.x.toFixed(1)}px`;
       heatmapLens.style.top = `${c.y.toFixed(1)}px`;
+      if (lensState.opticZoomOn && lensState.mode === 'floating') scheduleFloatingOpticRedraw();
       return c;
     }
 
     function setLensFocusAngle(deg, withDetent = false) {
+      const prevMod = ((lensState.focusAngle % 360) + 360) % 360;
       lensState.focusAngle = deg;
+      const curMod = ((deg % 360) + 360) % 360;
       if (heatmapLensRotary) {
         heatmapLensRotary.style.setProperty('--lens-angle', `${deg.toFixed(2)}deg`);
+      }
+      if (lensState.opticZoomOn && lensState.mode === 'floating') {
+        scheduleFloatingOpticRedraw();
+        if (withDetent && typeof window !== 'undefined' && window.LensPetals && window.LensPetals.showZoomReadout) {
+          window.LensPetals.showZoomReadout(getFloatingOpticZoom(), curMod);
+        }
+        // Мягкий фиксатор ровно при проходе пика 180° (максимум приближения)
+        if (withDetent && ((prevMod < 180 && curMod >= 180 && (curMod - prevMod) < 90) || (prevMod > 180 && curMod <= 180 && (prevMod - curMod) < 90))) {
+          if (typeof Haptics !== 'undefined') Haptics.play('latch');
+          tgHaptic('medium');
+        }
       }
       if (withDetent) {
         const detent = Math.round(deg / 15);
@@ -14056,7 +14521,7 @@
           'lens-floating', 'lens-rotating', 'lens-resizing', 'lens-at-max',
           'lens-petals-tucked', 'lens-retracting', 'lens-mini-folding', 'lens-blades-blooming',
           'lens-mini-flying', 'lens-size-anim', 'lens-snap-ready',
-          'lens-returning', 'lens-docking'
+          'lens-returning', 'lens-docking', 'lens-zoom-on'
         );
         heatmapLens.style.setProperty('--lens-size', '74px');
         heatmapLens.style.setProperty('--lens-ear-scale', '1');
@@ -14788,8 +15253,9 @@
       if (r.width < 10) return false;
       const inX = cx >= r.left - 8 && cx <= r.right + 8;
       if (!inX) return false;
-      // Если центр лупы завели прямо на верхнюю кромку экрана (на половину за край), не перехватываем в шкалу
+      // Если центр лупы завели прямо на верхнюю кромку экрана (на половину за край) или разглядывают гардину с включённым зумом, не перехватываем в шкалу
       if (cy < r.top - 6) return false;
+      if (lensState.mode === 'floating' && lensState.opticZoomOn && cy < r.top + 10) return false;
       const barMidY = r.top + r.height * 0.5;
       if (Math.abs(cy - barMidY) <= 26) return true;
       if (Number.isFinite(pointerY) && pointerY <= r.bottom + 14 && pointerY >= r.top - 6 && cy <= r.bottom + 24) return true;
@@ -14842,7 +15308,7 @@
           'lens-handle-pulling', 'lens-handle-out', 'lens-carrying',
           'lens-floating', 'lens-rotating', 'lens-resizing', 'lens-at-max',
           'lens-petals-tucked', 'lens-retracting', 'lens-mini-folding', 'lens-blades-blooming',
-          'lens-size-anim', 'lens-snap-ready', 'lens-returning', 'brain-expanded', 'fading-out'
+          'lens-size-anim', 'lens-snap-ready', 'lens-returning', 'brain-expanded', 'fading-out', 'lens-zoom-on'
         );
         heatmapLens.classList.add('visible', 'brain-mode', 'lens-docking', 'lens-mini-flying');
         heatmapLens.style.setProperty('--lens-size', '37px');
@@ -14887,7 +15353,7 @@
         'lens-handle-pulling', 'lens-handle-out', 'lens-carrying',
         'lens-floating', 'lens-rotating', 'lens-resizing', 'lens-at-max',
         'lens-petals-tucked', 'lens-retracting', 'lens-mini-folding', 'lens-blades-blooming',
-        'lens-mini-flying', 'lens-size-anim', 'lens-snap-ready', 'brain-mini', 'fading-out'
+        'lens-mini-flying', 'lens-size-anim', 'lens-snap-ready', 'brain-mini', 'fading-out', 'lens-zoom-on'
       );
       heatmapLens.classList.add('visible', 'brain-mode', 'brain-expanded', 'lens-docking');
       if (animateFlight) heatmapLens.classList.add('lens-returning');
@@ -14960,6 +15426,7 @@
         'lens-snap-ready', 'lens-returning', 'lens-docking'
       );
       heatmapLens.classList.add('visible', 'brain-mode', 'brain-expanded', 'lens-floating');
+      heatmapLens.classList.toggle('lens-zoom-on', Boolean(lensState.opticZoomOn));
       heatmapLens.style.setProperty('--blade-retract', '0');
       heatmapLens.style.removeProperty('--blade-ear-op');
       heatmapLens.style.removeProperty('--blade-petal-op');
@@ -15031,12 +15498,26 @@
 
       const ic = (paths) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 
+      const toggleOpticZoomMode = () => {
+        lensState.opticZoomOn = !lensState.opticZoomOn;
+        heatmapLens.classList.toggle('lens-zoom-on', Boolean(lensState.opticZoomOn));
+        drawFloatingOpticZoom();
+        if (lensState.opticZoomOn) {
+          const z = getFloatingOpticZoom();
+          showLensBadge(z > 1.04 ? `Зум · ${z.toFixed(1)}×` : 'Зум 180° · крути кольцо', 1700);
+        } else {
+          showLensBadge('Зум 180° · выкл', 1200);
+        }
+        return lensState.opticZoomOn;
+      };
+
       // 10 наборов инструментов (смесь на 2, 3 и 4 иконки внутри выдвижного капсуля каждого лепестка)
       const PETAL_DEFS = [
         {
           key: 'optics',
           title: 'Оптика',
           icons: [
+            { id: 'optic_zoom', title: 'Приближение 180° (вкл/выкл)', svg: ic('<circle cx="10.5" cy="10.5" r="6.2"/><line x1="15.1" y1="15.1" x2="20.2" y2="20.2"/><line x1="10.5" y1="7.8" x2="10.5" y2="13.2"/><line x1="7.8" y1="10.5" x2="13.2" y2="10.5"/>'), isActive: () => Boolean(lensState.opticZoomOn), run: toggleOpticZoomMode },
             { id: 'bright', title: 'Яркость', svg: ic('<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/>'), isActive: () => heatmapLens.classList.contains('lens-fx-bright'), run: () => toggleLensFxClass('lens-fx-bright', 'Яркость') },
             { id: 'contrast', title: 'Контраст', svg: ic('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>'), isActive: () => heatmapLens.classList.contains('lens-fx-contrast'), run: () => toggleLensFxClass('lens-fx-contrast', 'Контраст') },
             { id: 'warm', title: 'Тёплое стекло', svg: ic('<path d="M12 3c-2.8 4-5 6.8-5 10a5 5 0 0 0 10 0c0-3.2-2.2-6-5-10z"/>'), isActive: () => heatmapLens.classList.contains('lens-fx-warm'), run: () => toggleLensFxClass('lens-fx-warm', 'Тёплое стекло') }
@@ -15924,6 +16405,11 @@
       window.LensPetals = {
         openCapsule: openPetalCapsule,
         closeCapsule: closePetalCapsule,
+        toggleOpticZoom: toggleOpticZoomMode,
+        showZoomReadout: (z, deg) => {
+          const isBack = deg > 180;
+          showLensBadge(z <= 1.03 ? '1.0×' : `${z.toFixed(1)}×${isBack ? ' ↓' : ' ↑'}`, 950);
+        },
         getOrder: () => petalOrder.slice(),
         getDefs: () => PETAL_DEFS.map(d => ({ key: d.key, title: d.title, count: d.icons.length })),
         getState: () => ({
@@ -15933,7 +16419,9 @@
           openKey: openCapsuleDefIdx >= 0 ? PETAL_DEFS[openCapsuleDefIdx].key : null,
           openIconCount: openCapsuleDefIdx >= 0 ? PETAL_DEFS[openCapsuleDefIdx].icons.length : 0,
           reordering: heatmapLens.classList.contains('lens-reordering'),
-          capsuleOpen: Boolean(lensPetalCapsule && lensPetalCapsule.classList.contains('open'))
+          capsuleOpen: Boolean(lensPetalCapsule && lensPetalCapsule.classList.contains('open')),
+          opticZoomOn: Boolean(lensState.opticZoomOn),
+          opticZoom: +getFloatingOpticZoom().toFixed(3)
         }),
         resetOrder: () => {
           petalOrder = PETAL_DEFS.map((_, i) => i);
@@ -15957,6 +16445,7 @@
     let lastScrollTickCheckAt = 0;
     scrollContainer.addEventListener('scroll', () => {
       if (hasActiveTulleVisualMask()) scheduleTulleStripeMask();
+      if (lensState.mode === 'floating' && lensState.opticZoomOn) scheduleFloatingOpticRedraw();
       if (!lensState.dragging && performance.now() >= lensWheelScrubUntil) {
         if (lensState.jumpActive) {
           const arrived = Math.abs(scrollContainer.scrollTop - lensState.jumpTargetScrollTop) <= 4;
@@ -20234,6 +20723,7 @@
       }
       updateTulleMask(false);
       scheduleTulleStripeMask();
+      if (lensState.mode === 'floating' && lensState.opticZoomOn) scheduleFloatingOpticRedraw();
       if (state.recording && typeof SessionEcho !== 'undefined') {
         SessionEcho.recordCurtain(state.curtainRatio, state.tulleRatio);
       }
