@@ -122,7 +122,7 @@
           #86888e 89%,
           #6e7178 100%
         );
-      background-size: 100% 23px, 100vw 23px, 100vw 23px;
+      background-size: 100% 21px, 100vw 21px, 100vw 21px;
       background-position: right 0px, right 0px, right 0px;
       background-repeat: no-repeat;
       box-shadow:
@@ -228,43 +228,41 @@
       cursor: grabbing;
     }
 
-    /* Квадратный мини-QR (16×16px), разделённый строго пополам по линии гардины (y=11px):
-       верхняя половина (8px) всегда остаётся на гардине, нижняя (8px) уезжает вниз вместе с хлястиком;
-       отступы ровно 3px сверху, 3px справа и 3px снизу */
+    /* Квадратный мини-QR (14×14px), разделённый ровно пополам (7px на 10px-гардине и 7px на 10px-хлястике):
+       высота выступа хлястика ровно равна толщине самой гардины, отступы 3px со всех сторон */
     .cornice-mini-qr-top {
       position: absolute;
       top: -8px;
       right: 3px;
-      width: 16px;
-      height: 8px;
+      width: 14px;
+      height: 7px;
       z-index: 5;
       display: block;
       pointer-events: none;
       shape-rendering: crispEdges;
     }
 
-    /* Когда хлястик сдвинут вниз, скрываем нижние 3px точечных рядов у тёмного канта гардины,
-       оставляя ровно чистые верхние квадратики по центру 11px-гардины (3px сверху / 5px / 3px снизу) */
+    /* Когда хлястик сдвинут вниз, скрываем нижние 2px (ряды 5..6), оставляя чистые 5×5 квадраты по центру гардины */
     .cornice-qr-drawer.revealed .cornice-mini-qr-top,
     .cornice-qr-drawer.open .cornice-mini-qr-top {
-      clip-path: inset(0 0 3px 0);
+      clip-path: inset(0 0 2px 0);
     }
 
     .cornice-mini-qr-bottom {
       position: absolute;
-      top: 3px;
+      top: 2px;
       right: 3px;
-      width: 16px;
-      height: 8px;
+      width: 14px;
+      height: 7px;
       z-index: 3;
       display: block;
       pointer-events: none;
       shape-rendering: crispEdges;
     }
 
+    /* Едва заметный однородный отблеск гравировки в тон Stihia.pro (0.17) */
     .cornice-mini-qr-modules {
-      fill: #e6e5e2;
-      opacity: 0.28;
+      opacity: 0.17;
     }
 
     /* Окно обрезки, из которого квадратный QR-кубик плавно выезжает прямо из-под гардины */
@@ -346,14 +344,14 @@
       shape-rendering: crispEdges;
     }
 
-    /* Цельнометаллический компактный хлястик (36×15px: на 6px короче влево, ближе к QR):
-       единая C²-гладкая кубическая S-кривая без единого излома/ямки, плавно растворяющаяся фаска */
+    /* Цельнометаллический компактный хлястик (32×13px: выступ ровно 10px — 1:1 с видимой толщиной 10px гардины!):
+       единый 21px градиент, скат ближе к правому краю телефона, равные 3px поля вокруг 14×14px QR */
     .cornice-qr-tab-wrap {
       position: absolute;
       top: -3px;
       right: 0;
-      width: 36px;
-      height: 15px;
+      width: 32px;
+      height: 13px;
       z-index: 2;
       pointer-events: none;
       will-change: transform;
@@ -364,26 +362,26 @@
       position: absolute;
       top: 0;
       right: 0;
-      width: 36px;
-      height: 16px;
+      width: 32px;
+      height: 14px;
       z-index: 4;
       pointer-events: auto;
       cursor: grab;
       touch-action: none;
       -webkit-tap-highlight-color: transparent;
-      clip-path: polygon(0 0, 36px 0, 36px 16px, 16px 16px, 4px 3px, 0 3px);
+      clip-path: polygon(0 0, 32px 0, 32px 14px, 14px 14px, 3px 3px, 0 3px);
     }
 
     .cornice-qr-drawer.open .cornice-qr-tab-hit {
-      width: 48px;
+      width: 44px;
       height: 22px;
       clip-path: none;
     }
 
     .cornice-qr-tab {
       position: relative;
-      width: 36px;
-      height: 15px;
+      width: 32px;
+      height: 13px;
       border: none;
       outline: none;
       padding: 0;
@@ -395,7 +393,7 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
-      /* Побитово идентичный 3-слойный 23px градиент гардины, сдвинутый ровно на -8px */
+      /* Побитово идентичный 3-слойный 21px градиент гардины, сдвинутый ровно на -8px */
       background-image:
         linear-gradient(
           180deg,
@@ -423,11 +421,11 @@
           #86888e 89%,
           #6e7178 100%
         );
-      background-size: 100% 23px, 100vw 23px, 100vw 23px;
+      background-size: 100% 21px, 100vw 21px, 100vw 21px;
       background-position: right -8px, right -8px, right -8px;
       background-repeat: no-repeat;
-      /* Единая плавная кубическая S-кривая по осевой кромки (y=2.5..14.5) без ступенек и изломов */
-      clip-path: path('M 0 0 L 36 0 L 36 14.5 L 17 14.5 C 10 14.5, 8 2.5, 1 2.5 L 0 2.5 Z');
+      /* Единая компактная C²-гладкая кубическая S-кривая по осевой кромки (y=2.5..12.5, перепад ровно 10px) */
+      clip-path: path('M 0 0 L 32 0 L 32 12.5 L 14.5 12.5 C 8.5 12.5, 7 2.5, 1 2.5 L 0 2.5 Z');
     }
 
     .cornice-qr-tab:active,
@@ -439,8 +437,8 @@
     .cornice-qr-tab-edge {
       position: absolute;
       inset: 0;
-      width: 36px;
-      height: 15px;
+      width: 32px;
+      height: 13px;
       z-index: 2;
       overflow: visible;
       pointer-events: none;
@@ -1056,11 +1054,12 @@
 
     /* Линза-увеличитель: внутреннее стекло строго 74px; утончённый ювелирный ободок (~5px) из приглушённого дымчатого серебра/бронзы расширяется наружу */
     .heatmap-lens {
+      --lens-size: 74px;
       position: fixed;
       top: calc(46px + var(--safe-top));
       left: 50%;
-      width: 74px;
-      height: 74px;
+      width: var(--lens-size);
+      height: var(--lens-size);
       border-radius: 50%;
       z-index: 28;
       display: flex;
@@ -1085,16 +1084,456 @@
       cursor: grab;
     }
 
-    /* Утончённый металлический ободок (дымчатое серебро / лёгкая бронза-титан, 5.2px наружу, не сжимает 74px линзу) */
+    /* Вращаемое кольцо (ободок + два противоположных хлястика фокусировки вращаются единым монолитом!) */
+    .heatmap-lens-rotary {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      transform: rotate(var(--lens-angle, 0deg));
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+
+    .heatmap-lens.lens-docking .heatmap-lens-rotary {
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Утончённый металлический ободок (дымчатое серебро / лёгкая бронза-титан, пропорционально стеклу на любом диаметре!) */
     .heatmap-lens-bezel {
       position: absolute;
-      inset: -5.2px;
-      width: calc(100% + 10.4px);
-      height: calc(100% + 10.4px);
+      inset: -7.03%;
+      width: 114.06%;
+      height: 114.06%;
       pointer-events: none;
       z-index: 4;
       overflow: visible;
       filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.66));
+    }
+
+    /* Малый хлястик на 4:30 у пристыкованной лупы (потянуть или нажать -> вырастает ручка лупы!) */
+    .lens-pull-tab-vis {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 24px;
+      height: 22px;
+      margin-left: 0;
+      margin-top: -11px;
+      transform-origin: 0 50%;
+      transform: rotate(45deg) translateX(35px) scale(1);
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0.96;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.72));
+      transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lens-pull-tab-hit {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 34px;
+      margin-left: -17px;
+      margin-top: -17px;
+      transform: rotate(45deg) translateX(48px);
+      z-index: 10;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: grab;
+      pointer-events: auto;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .heatmap-lens.brain-mode.brain-expanded:not(.lens-handle-pulling):not(.lens-handle-out):not(.lens-carrying):not(.lens-floating) .lens-pull-tab-vis {
+      transform: rotate(45deg) translateX(37.5px) scale(0.68);
+      opacity: 0.78;
+    }
+
+    .heatmap-lens:not(.visible) .lens-pull-tab-vis,
+    .heatmap-lens:not(.visible) .lens-pull-tab-hit,
+    .heatmap-lens.lens-handle-pulling .lens-pull-tab-vis,
+    .heatmap-lens.lens-handle-pulling .lens-pull-tab-hit,
+    .heatmap-lens.lens-handle-out .lens-pull-tab-vis,
+    .heatmap-lens.lens-handle-out .lens-pull-tab-hit,
+    .heatmap-lens.lens-carrying .lens-pull-tab-vis,
+    .heatmap-lens.lens-carrying .lens-pull-tab-hit,
+    .heatmap-lens.lens-floating .lens-pull-tab-vis,
+    .heatmap-lens.lens-floating .lens-pull-tab-hit {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .heatmap-lens.lens-handle-out .lens-pull-tab-vis,
+    .heatmap-lens.lens-carrying .lens-pull-tab-vis,
+    .heatmap-lens.lens-floating .lens-pull-tab-vis {
+      transform: rotate(45deg) translateX(30px) scale(0.45);
+    }
+
+    /* Скульптурная телескопическая ручка лупы на 4:30: вырастает из-под ободка при потягивании хлястика */
+    .lens-handle-vis {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 74px;
+      height: 26px;
+      margin-left: 0;
+      margin-top: -13px;
+      transform-origin: 0 50%;
+      transform: rotate(45deg) translateX(38px) scaleX(0.05);
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      filter: drop-shadow(0 5px 11px rgba(0, 0, 0, 0.72));
+      transition: transform 0.34s cubic-bezier(0.22, 1.08, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .lens-handle-hit {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 82px;
+      height: 36px;
+      margin-left: 0;
+      margin-top: -18px;
+      transform-origin: 0 50%;
+      transform: rotate(45deg) translateX(36px);
+      z-index: 10;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: grab;
+      pointer-events: none;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .heatmap-lens.lens-handle-pulling .lens-handle-vis {
+      transform: rotate(45deg) translateX(38px) scaleX(var(--handle-pull, 0.4));
+      opacity: var(--handle-alpha, 1);
+      transition: none;
+    }
+
+    .heatmap-lens.lens-handle-out .lens-handle-vis,
+    .heatmap-lens.lens-carrying .lens-handle-vis {
+      transform: rotate(45deg) translateX(38px) scaleX(1);
+      opacity: 1;
+    }
+
+    .heatmap-lens.lens-handle-out .lens-handle-hit,
+    .heatmap-lens.lens-carrying .lens-handle-hit {
+      pointer-events: auto;
+    }
+
+    .heatmap-lens.lens-carrying .lens-handle-hit {
+      cursor: grabbing;
+    }
+
+    /* Два увеличенных противоположных хлястика-ушка на 4:30 и 10:30 для вращения фокусировки (появляются после отпускания лупы на свободном месте!) */
+    .lens-focus-ear-vis {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 26px;
+      height: 28px;
+      margin-left: 0;
+      margin-top: -14px;
+      transform-origin: 0 50%;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.70));
+      transition: opacity 0.24s ease, transform 0.34s cubic-bezier(0.22, 1.12, 0.36, 1);
+    }
+
+    .lens-focus-ear-vis.ear-a {
+      transform: rotate(45deg) translateX(calc(var(--lens-size) * 0.5623 - 10px)) scale(0.32);
+    }
+
+    .lens-focus-ear-vis.ear-b {
+      transform: rotate(225deg) translateX(calc(var(--lens-size) * 0.5623 - 10px)) scale(0.32);
+    }
+
+    .heatmap-lens.lens-floating .lens-focus-ear-vis.ear-a {
+      opacity: var(--blade-ear-op, 1);
+      transform: rotate(45deg) translateX(calc(var(--lens-size) * 0.5623 - 5px - var(--blade-retract, 0) * 19.5px)) scale(var(--lens-ear-scale, 1));
+      clip-path: inset(-8px -8px -8px calc(var(--blade-retract, 0) * 19.5px + 2px));
+    }
+
+    .heatmap-lens.lens-floating .lens-focus-ear-vis.ear-b {
+      opacity: var(--blade-ear-op, 1);
+      transform: rotate(225deg) translateX(calc(var(--lens-size) * 0.5623 - 5px - var(--blade-retract, 0) * 19.5px)) scale(var(--lens-ear-scale, 1));
+      clip-path: inset(-8px -8px -8px calc(var(--blade-retract, 0) * 19.5px + 2px));
+    }
+
+    .heatmap-lens.lens-resizing .lens-focus-ear-vis,
+    .heatmap-lens.lens-resizing .lens-focus-ear-hit,
+    .heatmap-lens.lens-resizing .lens-petal-vis,
+    .heatmap-lens.lens-resizing .lens-petal-hit {
+      transition: none !important;
+    }
+
+    .heatmap-lens.lens-size-anim .lens-focus-ear-vis,
+    .heatmap-lens.lens-size-anim .lens-petal-vis {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), clip-path 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.20s ease !important;
+    }
+
+    /* Когда лупа сжата в чистый мини-вид (лопасти полностью заехали внутрь ободка) или перелетает на шкалу прогресса */
+    .heatmap-lens.lens-floating.lens-mini-folding,
+    .heatmap-lens.lens-mini-flying {
+      background:
+        radial-gradient(circle at 36% 24%, rgba(226, 232, 242, 0.14) 0%, rgba(190, 198, 212, 0.04) 36%, rgba(11, 14, 22, 0.42) 74%, rgba(6, 9, 16, 0.64) 100%) !important;
+      backdrop-filter: blur(4px) !important;
+      -webkit-backdrop-filter: blur(4px) !important;
+      box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.56),
+        inset 0 1.5px 5px rgba(225, 236, 252, 0.28),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.54) !important;
+    }
+
+    .heatmap-lens.lens-mini-flying .lens-petal-vis {
+      opacity: 0 !important;
+      transform: rotate(var(--petal-angle, 0deg)) translateX(calc(var(--lens-size) * 0.5623 - 19px)) scale(0.5) !important;
+      clip-path: inset(-6px -6px -6px 16px) !important;
+      transition: transform 0.16s cubic-bezier(0.4, 0, 0.2, 1), clip-path 0.16s ease-out, opacity 0.12s ease-out !important;
+    }
+
+    .heatmap-lens.lens-mini-flying .lens-focus-ear-vis.ear-a {
+      opacity: 0 !important;
+      transform: rotate(45deg) translateX(calc(var(--lens-size) * 0.5623 - 24.5px)) scale(0.5) !important;
+      clip-path: inset(-8px -8px -8px 22px) !important;
+      transition: transform 0.16s cubic-bezier(0.4, 0, 0.2, 1), clip-path 0.16s ease-out, opacity 0.12s ease-out !important;
+    }
+
+    .heatmap-lens.lens-mini-flying .lens-focus-ear-vis.ear-b {
+      opacity: 0 !important;
+      transform: rotate(225deg) translateX(calc(var(--lens-size) * 0.5623 - 24.5px)) scale(0.5) !important;
+      clip-path: inset(-8px -8px -8px 22px) !important;
+      transition: transform 0.16s cubic-bezier(0.4, 0, 0.2, 1), clip-path 0.16s ease-out, opacity 0.12s ease-out !important;
+    }
+
+    .heatmap-lens.lens-floating.lens-mini-folding .lens-focus-dial,
+    .heatmap-lens.lens-mini-flying .lens-focus-dial,
+    .heatmap-lens.lens-mini-flying .lens-pull-tab-vis,
+    .heatmap-lens.lens-mini-flying .lens-handle-vis,
+    .heatmap-lens.lens-mini-flying .heatmap-lens-inner,
+    .heatmap-lens.lens-mini-flying .heatmap-lens-arrows {
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+
+    .heatmap-lens.lens-mini-flying {
+      z-index: 68;
+      opacity: 1;
+      pointer-events: none;
+      transform: translate3d(-50%, -50%, 0) scale(1) !important;
+      transition: left 0.30s cubic-bezier(0.22, 1, 0.36, 1), top 0.30s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), height 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    .lens-focus-ear-hit {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 40px;
+      height: 40px;
+      margin-left: -20px;
+      margin-top: -20px;
+      z-index: 11;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: grab;
+      pointer-events: none;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .lens-focus-ear-hit.ear-a {
+      transform: rotate(45deg) translateX(calc(var(--lens-size) * 0.5623 + 11px * var(--lens-ear-scale, 1))) scale(var(--lens-ear-scale, 1));
+    }
+
+    .lens-focus-ear-hit.ear-b {
+      transform: rotate(225deg) translateX(calc(var(--lens-size) * 0.5623 + 11px * var(--lens-ear-scale, 1))) scale(var(--lens-ear-scale, 1));
+    }
+
+    .heatmap-lens.lens-floating .lens-focus-ear-hit {
+      pointer-events: auto;
+    }
+
+    .heatmap-lens.lens-rotating .lens-focus-ear-hit {
+      cursor: grabbing;
+    }
+
+    /* 10 радиальных блеклых лепестков-хлястиков по периметру (по 5 с каждой стороны между ушками фокусировки):
+       растягивают лупу до предела, на максимуме галочки разворачиваются внутрь на сворачивание,
+       и быстро прячутся внутрь ободка при резком масштабировании/схлопывании */
+    .lens-resize-petals {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .lens-petal-vis {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 19px;
+      height: 22px;
+      margin-left: 0;
+      margin-top: -11px;
+      transform-origin: 0 50%;
+      transform: rotate(var(--petal-angle, 0deg)) translateX(calc(var(--lens-size) * 0.5623 - 13px)) scale(0.45);
+      pointer-events: none;
+      opacity: 0;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.56));
+      transition: transform 0.30s cubic-bezier(0.22, 1.08, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .heatmap-lens.lens-floating .lens-petal-vis {
+      opacity: var(--blade-petal-op, 0.72);
+      transform: rotate(var(--petal-angle, 0deg)) translateX(calc(var(--lens-size) * 0.5623 - 4.5px - var(--blade-retract, 0) * 14px)) scale(var(--lens-ear-scale, 1));
+      clip-path: inset(-6px -6px -6px calc(var(--blade-retract, 0) * 14px + 1.5px));
+    }
+
+    .heatmap-lens.lens-floating .lens-petal-vis.active {
+      opacity: var(--blade-petal-active-op, 0.96);
+      transform: rotate(var(--petal-angle, 0deg)) translateX(calc(var(--lens-size) * 0.5623 - 3.5px - var(--blade-retract, 0) * 15px)) scale(calc(var(--lens-ear-scale, 1) * (1.07 - var(--blade-retract, 0) * 0.07)));
+      clip-path: inset(-6px -6px -6px calc(var(--blade-retract, 0) * 14.5px + 1.5px));
+    }
+
+    /* Быстрое сворачивание/втягивание лепестков при резких приближениях и уменьшениях на больших размерах (когда ещё не в фазе плавного заезда внутрь) */
+    .heatmap-lens.lens-floating.lens-petals-tucked:not(.lens-retracting) .lens-petal-vis:not(.active) {
+      opacity: 0.14;
+      transform: rotate(var(--petal-angle, 0deg)) translateX(calc(var(--lens-size) * 0.5623 - 14px)) scale(calc(var(--lens-ear-scale, 1) * 0.52)) !important;
+      transition: transform 0.11s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.11s ease-out !important;
+    }
+
+    .lens-petal-chev {
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: rotate(0deg);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.22s ease;
+    }
+
+    /* Достигнут максимум растяжения -> галочки внутри всех 10 хлястиков разворачиваются внутрь на закрытие/сворачивание */
+    .heatmap-lens.lens-at-max .lens-petal-chev {
+      transform: rotate(180deg);
+    }
+
+    .lens-petal-hit {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 24px;
+      height: 24px;
+      margin-left: -12px;
+      margin-top: -12px;
+      transform: rotate(var(--petal-angle, 0deg)) translateX(calc(var(--lens-size) * 0.5623 + 7px * var(--lens-ear-scale, 1))) scale(var(--lens-ear-scale, 1));
+      z-index: 10;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      pointer-events: none;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .heatmap-lens.lens-floating .lens-petal-hit {
+      pointer-events: auto;
+    }
+
+    .heatmap-lens.lens-size-anim {
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), height 0.24s cubic-bezier(0.22, 1, 0.36, 1), left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease !important;
+    }
+
+    .heatmap-lens.lens-returning {
+      transition: width 0.30s cubic-bezier(0.22, 1, 0.36, 1), height 0.30s cubic-bezier(0.22, 1, 0.36, 1), left 0.34s cubic-bezier(0.22, 1, 0.36, 1), top 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.30s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease !important;
+    }
+
+    /* Тонкая оптическая шкала фокусировки по внутренней кромке стекла (видна при вращении снятой лупы) */
+    .lens-focus-dial {
+      position: absolute;
+      inset: 2px;
+      width: calc(100% - 4px);
+      height: calc(100% - 4px);
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+
+    .heatmap-lens.lens-floating .lens-focus-dial {
+      opacity: var(--blade-dial-op, 0.48);
+    }
+
+    .heatmap-lens.lens-floating.lens-rotating .lens-focus-dial {
+      opacity: 0.88;
+    }
+
+    /* Состояния снятой и свободно размещённой лупы */
+    .heatmap-lens.lens-handle-pulling,
+    .heatmap-lens.lens-handle-out,
+    .heatmap-lens.lens-carrying,
+    .heatmap-lens.lens-floating {
+      z-index: 68;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(-50%, -50%, 0) scale(1);
+    }
+
+    .heatmap-lens.lens-carrying,
+    .heatmap-lens.lens-floating {
+      background:
+        radial-gradient(circle at 36% 24%, rgba(232, 238, 248, 0.12) 0%, rgba(200, 210, 226, 0.03) 44%, rgba(10, 14, 22, 0.18) 80%, rgba(6, 9, 16, 0.36) 100%);
+      backdrop-filter: blur(0.4px) brightness(1.07) contrast(1.05);
+      -webkit-backdrop-filter: blur(0.4px) brightness(1.07) contrast(1.05);
+      box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.68),
+        inset 0 1px 5px rgba(240, 244, 252, 0.28),
+        inset 0 -2px 8px rgba(0, 0, 0, 0.48);
+    }
+
+    .heatmap-lens.lens-carrying {
+      transition: opacity 0.2s ease, transform 0.2s ease, background 0.24s ease, box-shadow 0.24s ease;
+      cursor: grabbing;
+    }
+
+    .heatmap-lens.lens-floating {
+      cursor: move;
+      transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.26s ease, box-shadow 0.26s ease;
+    }
+
+    .heatmap-lens.lens-snap-ready {
+      box-shadow:
+        0 0 0 2px rgba(236, 232, 218, 0.42),
+        0 0 20px rgba(236, 232, 218, 0.26),
+        0 10px 24px rgba(0, 0, 0, 0.64),
+        inset 0 1px 5px rgba(240, 244, 252, 0.32);
+    }
+
+    .heatmap-lens.lens-carrying .heatmap-lens-optic,
+    .heatmap-lens.lens-floating .heatmap-lens-optic,
+    .heatmap-lens.lens-carrying .heatmap-lens-inner,
+    .heatmap-lens.lens-floating .heatmap-lens-inner,
+    .heatmap-lens.lens-carrying .heatmap-lens-arrows,
+    .heatmap-lens.lens-floating .heatmap-lens-arrows,
+    .heatmap-lens.lens-handle-out .heatmap-lens-arrows {
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+
+    .heatmap-lens-optic {
+      transition: opacity 0.22s ease;
+    }
+
+    /* Убираем расширенную псевдо-область мини-лупы, чтобы она не мешала захвату хлястика */
+    .heatmap-lens.brain-mode.brain-mini::after {
+      z-index: 1;
     }
 
     /* Верхний и параллельный нижний оптические блики выпуклого стекла (строго под текстом, поверх шкалы) */
@@ -4967,6 +5406,420 @@
       border-color: rgba(250, 218, 118, 0.54);
     }
 
+    /* Панель диктовки в карточку (Микрофон + Камера + Стих/Песня/Кино) */
+    .card-capture-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 9px 10px;
+      border-radius: 14px;
+      background: linear-gradient(160deg, rgba(22, 31, 48, 0.72) 0%, rgba(11, 16, 28, 0.82) 100%);
+      border: 1px solid rgba(215, 232, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .card-capture-panel.capturing {
+      border-color: rgba(250, 214, 108, 0.42);
+      box-shadow: 0 0 18px rgba(245, 196, 56, 0.14), inset 0 1px 0 rgba(255, 245, 200, 0.14);
+    }
+
+    .card-capture-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: nowrap;
+    }
+
+    .card-cap-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(215, 232, 255, 0.20);
+      background: rgba(215, 232, 255, 0.08);
+      color: rgba(240, 247, 255, 0.90);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.2s ease, transform 0.14s ease;
+    }
+
+    .card-cap-btn:active {
+      transform: scale(0.95);
+    }
+
+    .card-cap-btn.active {
+      background: linear-gradient(135deg, rgba(245, 196, 56, 0.28), rgba(235, 92, 78, 0.22));
+      border-color: rgba(252, 224, 128, 0.62);
+      color: #fff6c8;
+      box-shadow: 0 0 14px rgba(245, 196, 56, 0.30);
+    }
+
+    .card-cap-btn .cap-rec-dot {
+      display: none;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ff5b52;
+      box-shadow: 0 0 8px rgba(255, 91, 82, 0.95);
+      animation: capRecPulse 1.15s infinite ease-in-out;
+    }
+
+    .card-cap-btn.active .cap-rec-dot {
+      display: inline-block;
+    }
+
+    @keyframes capRecPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.42; transform: scale(0.76); }
+    }
+
+    .card-cap-cam-preview {
+      display: none;
+      position: relative;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1.5px solid rgba(252, 228, 138, 0.72);
+      box-shadow: 0 0 12px rgba(235, 76, 62, 0.44);
+      background: #080b12;
+    }
+
+    .card-cap-cam-preview.active {
+      display: block;
+    }
+
+    .card-cap-cam-preview video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    .card-cap-lang {
+      margin-left: auto;
+      height: 28px;
+      min-width: 36px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(215, 232, 255, 0.16);
+      background: rgba(14, 20, 34, 0.68);
+      color: rgba(226, 238, 255, 0.80);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+
+    .card-cap-lang:active {
+      transform: scale(0.94);
+    }
+
+    .card-capture-modes {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-cap-chip {
+      flex: 1;
+      height: 25px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(215, 232, 255, 0.13);
+      background: rgba(215, 232, 255, 0.05);
+      color: rgba(214, 228, 246, 0.72);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .card-cap-chip.active {
+      background: rgba(248, 210, 102, 0.18);
+      border-color: rgba(252, 230, 146, 0.48);
+      color: #fff3b8;
+      font-weight: 600;
+    }
+
+    .card-capture-live {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 9px;
+      background: rgba(8, 12, 22, 0.64);
+      border: 1px solid rgba(250, 218, 118, 0.22);
+      color: rgba(252, 242, 198, 0.88);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 11.5px;
+      line-height: 1.35;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-capture-live.visible {
+      display: flex;
+    }
+
+    .card-capture-live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ffd76a;
+      box-shadow: 0 0 8px rgba(255, 215, 106, 0.88);
+      flex-shrink: 0;
+      animation: capRecPulse 1.1s infinite ease-in-out;
+    }
+
+    .card-capture-live-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    /* Плашка быстрого перевода речи в новую карточку над главным микрофоном */
+    .mic-new-card-pill {
+      position: absolute;
+      bottom: calc(100% + 40px);
+      left: 50%;
+      z-index: 46;
+      transform: translateX(-50%) translateY(6px);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 11px;
+      border-radius: 9999px;
+      background: linear-gradient(155deg, rgba(20, 28, 44, 0.84), rgba(11, 16, 28, 0.90));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(250, 222, 134, 0.34);
+      color: rgba(255, 245, 204, 0.94);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.015em;
+      white-space: nowrap;
+      cursor: pointer;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .mic-new-card-pill.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .mic-new-card-pill.has-words {
+      border-color: rgba(252, 224, 128, 0.62);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.58), 0 0 14px rgba(245, 196, 56, 0.26), inset 0 1px 0 rgba(255, 250, 220, 0.20);
+    }
+
+    .mic-new-card-pill.visible.under-lock-track {
+      z-index: 6;
+      opacity: 0.18;
+      pointer-events: none;
+    }
+
+    .mic-new-card-pill:active {
+      transform: translateX(-50%) scale(0.95);
+    }
+
+    .cap-count-badge {
+      display: none;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(250, 212, 96, 0.24);
+      color: #fff3b5;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .cap-count-badge.visible {
+      display: inline-block;
+    }
+
+    /* Плашка записи в карточку под кругляшком живой камеры */
+    .cam-new-card-pill {
+      position: fixed;
+      top: calc(158px + var(--safe-top));
+      right: 16px;
+      z-index: 53;
+      min-width: 132px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 9999px;
+      background: linear-gradient(155deg, rgba(18, 26, 42, 0.86), rgba(10, 14, 24, 0.92));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(250, 222, 134, 0.36);
+      color: rgba(255, 245, 206, 0.94);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cam-new-card-pill.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .cam-new-card-pill.has-words {
+      border-color: rgba(252, 224, 128, 0.66);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.64), 0 0 16px rgba(245, 196, 56, 0.30);
+    }
+
+    .cam-new-card-pill:active {
+      transform: scale(0.95);
+    }
+
+    .cam-new-card-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ff6256;
+      box-shadow: 0 0 8px rgba(255, 98, 86, 0.9);
+      flex-shrink: 0;
+      animation: capRecPulse 1.2s infinite ease-in-out;
+    }
+
+    /* Ненавязчивое предложение создать карточку после остановки камеры или микрофона */
+    .capture-offer-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(max(22px, var(--safe-bottom)) + 86px);
+      transform: translateX(-50%) translateY(16px);
+      z-index: 64;
+      width: min(352px, calc(100vw - 24px));
+      padding: 11px 12px 10px;
+      border-radius: 18px;
+      background: linear-gradient(165deg, rgba(19, 27, 43, 0.94) 0%, rgba(10, 14, 24, 0.96) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(252, 228, 140, 0.34);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72), 0 0 22px rgba(245, 196, 56, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .capture-offer-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .capture-offer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .capture-offer-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fcf4be;
+    }
+
+    .capture-offer-close {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(215, 232, 255, 0.16);
+      background: rgba(215, 232, 255, 0.08);
+      color: rgba(232, 242, 255, 0.80);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .capture-offer-preview {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: 13px;
+      line-height: 1.42;
+      color: rgba(242, 247, 255, 0.88);
+      background: rgba(7, 10, 18, 0.56);
+      border: 1px solid rgba(215, 232, 255, 0.10);
+      border-radius: 11px;
+      padding: 7px 9px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: pre-line;
+    }
+
+    .capture-offer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 7px;
+    }
+
+    .capture-offer-btn {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(215, 232, 255, 0.20);
+      background: rgba(215, 232, 255, 0.09);
+      color: rgba(240, 247, 255, 0.90);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .capture-offer-btn.primary {
+      background: linear-gradient(135deg, rgba(243, 198, 79, 0.30), rgba(252, 246, 186, 0.20));
+      border-color: rgba(252, 236, 158, 0.56);
+      color: #fff6c2;
+    }
+
+    .capture-offer-btn:active {
+      transform: scale(0.95);
+    }
+
     /* Выдвижной вниз мини-браузер поиска стихов из лупы в колонке «Сердце» */
     .heart-search-sheet {
       position: absolute;
@@ -7626,31 +8479,45 @@
       <div class="cornice-qr-tab-wrap" id="corniceQrTabWrap">
         <div class="cornice-qr-tab-hit" id="corniceQrTabHit" aria-hidden="true"></div>
         <button class="cornice-qr-tab" id="corniceQrTab" type="button" aria-label="Вытянуть QR-код" aria-expanded="false"></button>
-        <svg class="cornice-qr-tab-edge" viewBox="0 0 36 15" fill="none" aria-hidden="true">
+        <svg class="cornice-qr-tab-edge" viewBox="0 0 32 13" fill="none" aria-hidden="true">
           <defs>
             <filter id="corniceTabShadow" x="-40%" y="-20%" width="180%" height="260%">
               <feGaussianBlur stdDeviation="1.8" />
             </filter>
             <clipPath id="corniceTabShadowClip">
-              <path d="M -12 3 L 1 3 C 8 3, 10 15, 17 15 L 36 15 L 36 31 L -12 31 Z" />
+              <path d="M -12 3 L 1 3 C 7 3, 8.5 13, 14.5 13 L 32 13 L 32 29 L -12 29 Z" />
             </clipPath>
-            <linearGradient id="corniceTabBevelFade" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="12" y2="0">
+            <linearGradient id="corniceTabBevelFade" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="11" y2="0">
               <stop offset="0%" stop-color="#f0eee8" stop-opacity="0" />
               <stop offset="100%" stop-color="#f0eee8" stop-opacity="0.21" />
             </linearGradient>
           </defs>
-          <path d="M 1 3 C 8 3, 10 15, 17 15 L 36 15 L 36 19 L 16.2 19 C 8.2 19, 6.2 7, -1 6.5 Z" fill="rgba(0, 0, 0, 0.64)" filter="url(#corniceTabShadow)" clip-path="url(#corniceTabShadowClip)" />
-          <path d="M 0 2.5 L 1 2.5 C 8 2.5, 10 14.5, 17 14.5 L 36 14.5" stroke="rgba(8, 10, 14, 0.88)" stroke-width="1.1" stroke-linecap="butt" />
-          <path d="M 1 1.65 C 8.55 1.65, 10.55 13.65, 17 13.65 L 36 13.65" stroke="url(#corniceTabBevelFade)" stroke-width="0.6" />
+          <path d="M 1 3 C 7 3, 8.5 13, 14.5 13 L 32 13 L 32 17 L 13.7 17 C 6.7 17, 5.2 7, -1 6.5 Z" fill="rgba(0, 0, 0, 0.64)" filter="url(#corniceTabShadow)" clip-path="url(#corniceTabShadowClip)" />
+          <path d="M 0 2.5 L 1 2.5 C 7 2.5, 8.5 12.5, 14.5 12.5 L 32 12.5" stroke="rgba(8, 10, 14, 0.88)" stroke-width="1.1" stroke-linecap="butt" />
+          <path d="M 1 1.65 C 7.55 1.65, 9.05 11.65, 14.5 11.65 L 32 11.65" stroke="url(#corniceTabBevelFade)" stroke-width="0.6" />
         </svg>
-        <!-- Нижняя половина 16×16px QR (строки 8..15): строго тот же однородный тон и 3 угловых кубика, как на большом QR -->
-        <svg class="cornice-mini-qr-bottom" id="corniceMiniQrBottom" viewBox="0 8 16 8" width="16" height="8" aria-hidden="true">
-          <path class="cornice-mini-qr-modules" d="M0,8h1v1h-1zM2,8h2v1h-2zM5,8h2v1h-2zM8,8h1v1h-1zM10,8h2v1h-2zM13,8h2v1h-2zM1,9h1v1h-1zM4,9h1v1h-1zM7,9h1v1h-1zM9,9h1v1h-1zM12,9h1v1h-1zM15,9h1v1h-1zM6,10h1v1h-1zM8,10h1v1h-1zM10,10h1v1h-1zM12,10h2v1h-2zM15,10h1v1h-1zM0,11h5v1h-5zM7,11h1v1h-1zM9,11h2v1h-2zM13,11h1v1h-1zM0,12h1v1h-1zM4,12h1v1h-1zM6,12h2v1h-2zM10,12h2v1h-2zM14,12h2v1h-2zM0,13h1v1h-1zM2,13h1v1h-1zM4,13h1v1h-1zM6,13h1v1h-1zM8,13h2v1h-2zM12,13h2v1h-2zM0,14h1v1h-1zM4,14h1v1h-1zM7,14h2v1h-2zM10,14h2v1h-2zM14,14h1v1h-1zM0,15h5v1h-5zM6,15h1v1h-1zM8,15h1v1h-1zM11,15h1v1h-1zM13,15h3v1h-3z" />
+        <!-- Нижняя половина концептуального 14×14px QR (строки 7..13, 7px на 10px-хлястике) -->
+        <svg class="cornice-mini-qr-bottom" id="corniceMiniQrBottom" viewBox="0 7 14 7" width="14" height="7" aria-hidden="true">
+          <defs>
+            <linearGradient id="corniceMiniQrSheenBot" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="14" y2="14">
+              <stop offset="0%" stop-color="#d4d5d8" stop-opacity="0.78" />
+              <stop offset="50%" stop-color="#eae9e5" stop-opacity="1" />
+              <stop offset="100%" stop-color="#d8d9dc" stop-opacity="0.82" />
+            </linearGradient>
+          </defs>
+          <path class="cornice-mini-qr-modules" fill="url(#corniceMiniQrSheenBot)" d="M0,7h2v1h-2zM6,7h2v1h-2zM11,7h2v1h-2zM0,9h5v1h-5zM0,10h1v3h-1zM4,10h1v3h-1zM0,13h5v1h-5zM2,11h1v1h-1zM6,9h2v2h-2zM9,9h2v2h-2zM6,12h2v2h-2zM12,12h2v2h-2z" />
         </svg>
       </div>
-      <!-- Верхняя половина 16×16px QR (строки 0..7): строго тот же однородный тон, остаётся на гардине -->
-      <svg class="cornice-mini-qr-top" id="corniceMiniQrTop" viewBox="0 0 16 8" width="16" height="8" aria-hidden="true">
-        <path class="cornice-mini-qr-modules" d="M0,0h5v1h-5zM6,0h1v1h-1zM8,0h1v1h-1zM11,0h5v1h-5zM0,1h1v1h-1zM4,1h1v1h-1zM7,1h1v1h-1zM9,1h1v1h-1zM11,1h1v1h-1zM15,1h1v1h-1zM0,2h1v1h-1zM2,2h1v1h-1zM4,2h1v1h-1zM6,2h2v1h-2zM9,2h1v1h-1zM11,2h1v1h-1zM13,2h1v1h-1zM15,2h1v1h-1zM0,3h1v1h-1zM4,3h1v1h-1zM7,3h2v1h-2zM11,3h1v1h-1zM15,3h1v1h-1zM0,4h5v1h-5zM6,4h1v1h-1zM8,4h1v1h-1zM11,4h5v1h-5zM7,5h1v1h-1zM9,5h1v1h-1zM0,6h1v1h-1zM2,6h1v1h-1zM4,6h1v1h-1zM6,6h1v1h-1zM8,6h1v1h-1zM10,6h1v1h-1zM12,6h1v1h-1zM14,6h1v1h-1zM1,7h1v1h-1zM3,7h1v1h-1zM7,7h1v1h-1zM9,7h1v1h-1zM11,7h1v1h-1zM13,7h1v1h-1zM15,7h1v1h-1z" />
+      <!-- Верхняя половина концептуального 14×14px QR (строки 0..6, 7px на 10px-гардине) -->
+      <svg class="cornice-mini-qr-top" id="corniceMiniQrTop" viewBox="0 0 14 7" width="14" height="7" aria-hidden="true">
+        <defs>
+          <linearGradient id="corniceMiniQrSheenTop" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="14" y2="14">
+            <stop offset="0%" stop-color="#d4d5d8" stop-opacity="0.78" />
+            <stop offset="50%" stop-color="#eae9e5" stop-opacity="1" />
+            <stop offset="100%" stop-color="#d8d9dc" stop-opacity="0.82" />
+          </linearGradient>
+        </defs>
+        <path class="cornice-mini-qr-modules" fill="url(#corniceMiniQrSheenTop)" d="M0,0h5v1h-5zM0,1h1v3h-1zM4,1h1v3h-1zM0,4h5v1h-5zM2,2h1v1h-1zM9,0h5v1h-5zM9,1h1v3h-1zM13,1h1v3h-1zM9,4h5v1h-5zM11,2h1v1h-1zM6,0h2v2h-2zM6,3h2v2h-2zM0,6h2v1h-2zM6,6h2v1h-2zM11,6h2v1h-2z" />
       </svg>
     </div>
 
@@ -8042,8 +8909,120 @@
         </g>
       </svg>
       <div class="heatmap-lens-inner" id="heatmapLensInner"></div>
-      <!-- Утончённый металлический ободок (нейтральный дымчатый титан / тёплое сатинированное серебро-бронза, ~5px) с чистым читаемым часовым узором -->
-      <svg class="heatmap-lens-bezel" viewBox="0 0 200 200" aria-hidden="true">
+
+      <!-- Малый хлястик на 4:30 (пристыкованная лупа): тянешь/жмёшь -> вырастает ручка лупы -->
+      <svg class="lens-pull-tab-vis" viewBox="0 0 24 22" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="lensTabMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#b4b1a8"/>
+            <stop offset="48%" stop-color="#6e7076"/>
+            <stop offset="100%" stop-color="#3c3f46"/>
+          </linearGradient>
+          <linearGradient id="lensTabCore" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#222630"/>
+            <stop offset="100%" stop-color="#11141c"/>
+          </linearGradient>
+        </defs>
+        <path d="M 1 3.5 L 13.2 3.5 C 18.4 3.5 21.5 6.8 21.5 11 C 21.5 15.2 18.4 18.5 13.2 18.5 L 1 18.5 Z" fill="url(#lensTabCore)" stroke="url(#lensTabMetal)" stroke-width="1.75"/>
+        <path d="M 4 5.3 L 13 5.3 C 16.9 5.3 19.6 7.8 19.6 11 C 19.6 14.2 16.9 16.7 13 16.7 L 4 16.7" stroke="rgba(242, 240, 232, 0.24)" stroke-width="0.7" fill="none"/>
+        <polyline points="11.2,7.9 14.9,11 11.2,14.1" stroke="rgba(232, 230, 222, 0.90)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <button class="lens-pull-tab-hit" id="lensPullTab" type="button" aria-label="Вытянуть ручку лупы"></button>
+
+      <!-- Скульптурная телескопическая ручка лупы на 4:30 (вырастает при потягивании хлястика) -->
+      <svg class="lens-handle-vis" id="lensHandleVis" viewBox="0 0 74 26" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="lensHandleCollar" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#c6c3ba"/>
+            <stop offset="30%" stop-color="#8b8982"/>
+            <stop offset="68%" stop-color="#484b52"/>
+            <stop offset="100%" stop-color="#2c2f36"/>
+          </linearGradient>
+          <linearGradient id="lensHandleGrip" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#6e6b66"/>
+            <stop offset="18%" stop-color="#48474b"/>
+            <stop offset="52%" stop-color="#25272e"/>
+            <stop offset="86%" stop-color="#15171d"/>
+            <stop offset="100%" stop-color="#35363c"/>
+          </linearGradient>
+          <linearGradient id="lensHandleSheen" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="rgba(244, 240, 230, 0.08)"/>
+            <stop offset="36%" stop-color="rgba(244, 240, 230, 0.36)"/>
+            <stop offset="74%" stop-color="rgba(244, 240, 230, 0.16)"/>
+            <stop offset="100%" stop-color="rgba(244, 240, 230, 0)"/>
+          </linearGradient>
+        </defs>
+        <!-- Металлический цоколь и сужение у ободка -->
+        <path d="M 1 7.2 L 10.5 7.2 L 10.5 18.8 L 1 18.8 Z" fill="url(#lensHandleCollar)" stroke="rgba(12, 14, 20, 0.85)" stroke-width="0.9"/>
+        <line x1="4.8" y1="7.5" x2="4.8" y2="18.5" stroke="rgba(12, 14, 20, 0.55)" stroke-width="0.9"/>
+        <line x1="7.8" y1="7.5" x2="7.8" y2="18.5" stroke="rgba(240, 238, 230, 0.30)" stroke-width="0.7"/>
+        <path d="M 10.5 8.1 L 17.5 8.8 L 17.5 17.2 L 10.5 17.9 Z" fill="url(#lensHandleCollar)" stroke="rgba(12, 14, 20, 0.78)" stroke-width="0.8"/>
+        <!-- Скульптурное тело рукояти (эргономичное расширение к хвату и закруглённое навершие) -->
+        <path d="M 17 8.4 C 26 6.2, 46 4.4, 62.5 4.8 C 68.2 5.0, 72.2 8.2, 72.2 13 C 72.2 17.8, 68.2 21.0, 62.5 21.2 C 46 21.6, 26 19.8, 17 17.6 Z"
+              fill="url(#lensHandleGrip)" stroke="rgba(196, 193, 184, 0.44)" stroke-width="0.95"/>
+        <!-- Продольный сатиновый блик вдоль верхней грани -->
+        <path d="M 20 9.6 C 30 7.7, 47 6.6, 61.5 7.0" stroke="url(#lensHandleSheen)" stroke-width="1.6" stroke-linecap="round"/>
+        <!-- Кольцевые декоративные проточки и металлическое навершие -->
+        <path d="M 23.5 7.6 Q 24.8 13 23.5 18.4" stroke="rgba(216, 212, 202, 0.34)" stroke-width="0.9" fill="none"/>
+        <path d="M 25.4 7.4 Q 26.7 13 25.4 18.6" stroke="rgba(10, 12, 18, 0.62)" stroke-width="0.9" fill="none"/>
+        <path d="M 60.5 5.2 Q 62.5 13 60.5 20.8 L 62.8 20.8 C 68.0 20.6, 71.7 17.6, 71.7 13 C 71.7 8.4, 68.0 5.4, 62.8 5.2 Z"
+              fill="url(#lensHandleCollar)" opacity="0.88"/>
+        <path d="M 60.2 5.2 Q 62.2 13 60.2 20.8" stroke="rgba(10, 12, 18, 0.72)" stroke-width="0.95" fill="none"/>
+      </svg>
+      <button class="lens-handle-hit" id="lensHandle" type="button" aria-label="Перенести лупу за ручку"></button>
+
+      <!-- Вращаемый оптический ободок + оба противоположных ушка фокусировки (4:30 и 10:30) -->
+      <div class="heatmap-lens-rotary" id="heatmapLensRotary">
+        <!-- Деликатная микро-шкала фокусировки по внутренней кромке стекла -->
+        <svg class="lens-focus-dial" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46.2" fill="none" stroke="rgba(232, 230, 222, 0.45)" stroke-width="0.8" stroke-dasharray="1 5.05"/>
+          <path d="M 50 3.2 L 50 7.2 M 50 92.8 L 50 96.8" stroke="rgba(246, 240, 214, 0.85)" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        <!-- 10 радиальных блеклых лепестков-хлястиков растяжения по периметру (заполняются скриптом) -->
+        <div class="lens-resize-petals" id="lensResizePetals"></div>
+        <!-- Правый-нижний крупный хлястик фокусировки (4:30) с тонкой гравировкой ↔ -->
+        <svg class="lens-focus-ear-vis ear-a" viewBox="0 0 26 28" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="lensEarMetalA" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#a8a59d"/>
+              <stop offset="44%" stop-color="#62646b"/>
+              <stop offset="82%" stop-color="#3a3d45"/>
+              <stop offset="100%" stop-color="#787670"/>
+            </linearGradient>
+          </defs>
+          <path d="M 1 5.4 L 14.8 2.6 C 19.2 1.8 23.0 4.0 23.2 7.0 C 23.4 9.7 20.6 11.4 20.6 14 C 20.6 16.6 23.4 18.3 23.2 21.0 C 23.0 24.0 19.2 26.2 14.8 25.4 L 1 22.6 Z"
+                fill="url(#lensEarMetalA)" stroke="rgba(12, 14, 20, 0.88)" stroke-width="1.1" stroke-linejoin="round"/>
+          <path d="M 3.6 6.7 L 14.2 4.5 C 17.5 3.9 20.5 5.4 20.7 7.4 C 20.8 9.5 18.5 11.3 18.5 14 C 18.5 16.7 20.8 18.5 20.7 20.6 C 20.5 22.6 17.5 24.1 14.2 23.5 L 3.6 21.3"
+                stroke="rgba(244, 242, 234, 0.30)" stroke-width="0.7" fill="none"/>
+          <!-- Тонкая гравированная двусторонняя дуговая стрелка вращения ↔ -->
+          <path d="M 13.8 8.0 Q 15.6 14 13.8 20.0" stroke="rgba(14, 16, 22, 0.54)" stroke-width="1.35" stroke-linecap="round" fill="none"/>
+          <path d="M 11.6 10.0 L 13.8 7.5 L 16.0 9.6 M 11.6 18.0 L 13.8 20.5 L 16.0 18.4" stroke="rgba(14, 16, 22, 0.54)" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path d="M 13.4 7.7 Q 15.2 14 13.4 19.7" stroke="rgba(232, 230, 222, 0.52)" stroke-width="0.95" stroke-linecap="round" fill="none"/>
+          <path d="M 11.3 9.7 L 13.4 7.3 L 15.6 9.3 M 11.3 17.7 L 13.4 20.1 L 15.6 18.1" stroke="rgba(232, 230, 222, 0.52)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <!-- Левый-верхний симметричный крупный хлястик фокусировки (10:30) с тонкой гравировкой ↔ -->
+        <svg class="lens-focus-ear-vis ear-b" viewBox="0 0 26 28" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="lensEarMetalB" x1="100%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" stop-color="#a8a59d"/>
+              <stop offset="44%" stop-color="#62646b"/>
+              <stop offset="82%" stop-color="#3a3d45"/>
+              <stop offset="100%" stop-color="#787670"/>
+            </linearGradient>
+          </defs>
+          <path d="M 1 5.4 L 14.8 2.6 C 19.2 1.8 23.0 4.0 23.2 7.0 C 23.4 9.7 20.6 11.4 20.6 14 C 20.6 16.6 23.4 18.3 23.2 21.0 C 23.0 24.0 19.2 26.2 14.8 25.4 L 1 22.6 Z"
+                fill="url(#lensEarMetalB)" stroke="rgba(12, 14, 20, 0.88)" stroke-width="1.1" stroke-linejoin="round"/>
+          <path d="M 3.6 6.7 L 14.2 4.5 C 17.5 3.9 20.5 5.4 20.7 7.4 C 20.8 9.5 18.5 11.3 18.5 14 C 18.5 16.7 20.8 18.5 20.7 20.6 C 20.5 22.6 17.5 24.1 14.2 23.5 L 3.6 21.3"
+                stroke="rgba(244, 242, 234, 0.30)" stroke-width="0.7" fill="none"/>
+          <path d="M 13.8 8.0 Q 15.6 14 13.8 20.0" stroke="rgba(14, 16, 22, 0.54)" stroke-width="1.35" stroke-linecap="round" fill="none"/>
+          <path d="M 11.6 10.0 L 13.8 7.5 L 16.0 9.6 M 11.6 18.0 L 13.8 20.5 L 16.0 18.4" stroke="rgba(14, 16, 22, 0.54)" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path d="M 13.4 7.7 Q 15.2 14 13.4 19.7" stroke="rgba(232, 230, 222, 0.52)" stroke-width="0.95" stroke-linecap="round" fill="none"/>
+          <path d="M 11.3 9.7 L 13.4 7.3 L 15.6 9.3 M 11.3 17.7 L 13.4 20.1 L 15.6 18.1" stroke="rgba(232, 230, 222, 0.52)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <button class="lens-focus-ear-hit ear-a" id="lensFocusEarA" type="button" aria-label="Крутить лупу (правый хлястик)"></button>
+        <button class="lens-focus-ear-hit ear-b" id="lensFocusEarB" type="button" aria-label="Крутить лупу (левый хлястик)"></button>
+        <!-- Утончённый металлический ободок (нейтральный дымчатый титан / тёплое сатинированное серебро-бронза, ~5px) с чистым читаемым часовым узором -->
+        <svg class="heatmap-lens-bezel" viewBox="0 0 200 200" aria-hidden="true">
         <defs>
           <!-- Нейтральный благородный сатинированный металл (серебро-титан с намёком на тёплую бронзу — гармонирует с тёмными кнопками!) -->
           <linearGradient id="sbMetalBody" x1="14%" y1="10%" x2="86%" y2="90%">
@@ -8125,7 +9104,8 @@
         <!-- 5. Внутренний полированный рант + глубокий теневой уступ к стеклу -->
         <circle cx="100" cy="100" r="89.4" fill="none" stroke="url(#sbInnerRidge)" stroke-width="1.35"/>
         <circle cx="100" cy="100" r="87.8" fill="none" stroke="rgba(12, 15, 22, 0.86)" stroke-width="1.9"/>
-      </svg>
+        </svg>
+      </div>
       <div class="heatmap-lens-arrows">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 18 9 12 15 6"/>
@@ -8522,6 +9502,12 @@
       <div class="rec-dot"></div>
     </div>
 
+    <button type="button" class="cam-new-card-pill" id="camNewCardPill" data-ui="1" aria-label="Создать новую карточку из услышанного камерой">
+      <span class="cam-new-card-dot" aria-hidden="true"></span>
+      <span>+ Карточка</span>
+      <span class="cap-count-badge" id="camNewCardCount"></span>
+    </button>
+
     <div class="profile-room" id="profileRoom" data-ui="1">
       <div class="profile-room-top">
         <div class="profile-room-title">Профиль и Мастерская</div>
@@ -8771,7 +9757,41 @@
           </button>
         </div>
         <div class="card-capsule-body" style="padding:12px 14px;">
-          <textarea class="card-add-textarea" id="cardAddTextarea" placeholder="Вставь или напиши стихотворение…"></textarea>
+          <div class="card-capture-panel" id="cardCapturePanel">
+            <div class="card-capture-top">
+              <button type="button" class="card-cap-btn" id="cardCapMicBtn" aria-label="Записать слова с микрофона">
+                <span class="cap-rec-dot" aria-hidden="true"></span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" y1="19" x2="12" y2="22"/>
+                </svg>
+                <span id="cardCapMicLabel">Запись</span>
+              </button>
+              <button type="button" class="card-cap-btn" id="cardCapCamBtn" aria-label="Записать слова с камеры">
+                <span class="cap-rec-dot" aria-hidden="true"></span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 7l-7 5 7 5V7z"/>
+                  <rect x="1" y="5" width="15" height="14" rx="2.4" ry="2.4"/>
+                </svg>
+                <span id="cardCapCamLabel">Камера</span>
+              </button>
+              <div class="card-cap-cam-preview" id="cardCapCamPreview" aria-hidden="true">
+                <video id="cardCapCamVideo" autoplay muted playsinline></video>
+              </div>
+              <button type="button" class="card-cap-lang" id="cardCapLangBtn" title="Язык распознавания">RU</button>
+            </div>
+            <div class="card-capture-modes" id="cardCaptureModes" role="group" aria-label="Формат записи">
+              <button type="button" class="card-cap-chip active" data-cap-style="poem">Стих</button>
+              <button type="button" class="card-cap-chip" data-cap-style="song">Песня</button>
+              <button type="button" class="card-cap-chip" data-cap-style="quote">Фраза · Кино</button>
+            </div>
+            <div class="card-capture-live" id="cardCapLive" aria-live="polite">
+              <span class="card-capture-live-dot" aria-hidden="true"></span>
+              <span class="card-capture-live-text" id="cardCapLiveText">Слушаю…</span>
+            </div>
+          </div>
+          <textarea class="card-add-textarea" id="cardAddTextarea" placeholder="Вставь, напиши или надиктуй стих, песню, фразу из кино…"></textarea>
         </div>
         <div class="card-capsule-foot">
           <button class="card-capsule-btn" id="cardAddCancelBtn" type="button">Отмена</button>
@@ -9208,7 +10228,27 @@
       </button>
     </div>
 
+    <div class="capture-offer-toast" id="captureOfferToast" data-ui="1" aria-hidden="true">
+      <div class="capture-offer-head">
+        <div class="capture-offer-label" id="captureOfferLabel">Записать в новую карточку?</div>
+        <button type="button" class="capture-offer-close" id="captureOfferCloseBtn" aria-label="Скрыть">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="capture-offer-preview" id="captureOfferPreview"></div>
+      <div class="capture-offer-actions">
+        <button type="button" class="capture-offer-btn" id="captureOfferOpenBtn">Открыть</button>
+        <button type="button" class="capture-offer-btn primary" id="captureOfferSaveBtn">В Мозг</button>
+      </div>
+    </div>
+
     <div class="mic-controls" id="micControls" data-ui="1">
+      <button type="button" class="mic-new-card-pill" id="micNewCardPill" aria-label="Превратить услышанное в новую карточку">
+        <span>+ Новая карточка</span>
+        <span class="cap-count-badge" id="micNewCardCount"></span>
+      </button>
       <div class="mic-status-pill" id="micStatusPill"></div>
       <div class="swipe-track-up" id="swipeTrack">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -9812,6 +10852,12 @@
     const heatmapLens = document.getElementById('heatmapLens');
     const heatmapLensOptic = document.getElementById('heatmapLensOptic');
     const heatmapLensInner = document.getElementById('heatmapLensInner');
+    const heatmapLensRotary = document.getElementById('heatmapLensRotary');
+    const lensPullTab = document.getElementById('lensPullTab');
+    const lensHandle = document.getElementById('lensHandle');
+    const lensFocusEarA = document.getElementById('lensFocusEarA');
+    const lensFocusEarB = document.getElementById('lensFocusEarB');
+    const lensResizePetals = document.getElementById('lensResizePetals');
     const lensTether = document.getElementById('lensTether');
     const underDustCanvas = document.getElementById('underDustCanvas');
     const dustCanvas = document.getElementById('dustCanvas');
@@ -10310,6 +11356,43 @@
     }
 
     // Единая геометрия двусторонней тюли: 'right' (справа налево, [edgeX..w]) и 'left' (слева направо, [0..edgeX])
+    // При закрытии (парковке у правого края) штора встаёт строго по нижнему углу скоса QR-хлястика (19px),
+    // а тюль — ровно по верхнему углу скоса гардины (29px, ровно +10px — в точную ширину среза).
+    const CURTAIN_TAB_CORNER_PX = 19;
+    const TULLE_PEEK_PX = 10;
+    const TULLE_LEFT_MIN_PX = 20;
+    let lastCurtainLayoutW = 0;
+    let curtainIsParked = false;
+    let tulleIsParked = false;
+
+    function getCurtainParkPx(w) {
+      const width = w || appEl.clientWidth || window.innerWidth || 390;
+      let safeRight = 0;
+      const tabWrap = document.getElementById('corniceQrTabWrap');
+      if (tabWrap && appEl) {
+        const appRect = appEl.getBoundingClientRect();
+        const tabRect = tabWrap.getBoundingClientRect();
+        if (appRect.width > 0 && tabRect.width > 0) {
+          safeRight = Math.max(0, appRect.right - tabRect.right);
+        }
+      }
+      return Math.round(Math.min(width * 0.25, safeRight + CURTAIN_TAB_CORNER_PX));
+    }
+
+    function getMinCurtainRatio(w) {
+      const width = w || appEl.clientWidth || window.innerWidth || 390;
+      return getCurtainParkPx(width) / Math.max(1, width);
+    }
+
+    function getMinTulleRatio(w, side) {
+      const width = w || appEl.clientWidth || window.innerWidth || 390;
+      const s = side || state.tulleSide;
+      if (s === 'left') {
+        return Math.min(0.25, TULLE_LEFT_MIN_PX / Math.max(1, width));
+      }
+      return Math.min(0.32, (getCurtainParkPx(width) + TULLE_PEEK_PX) / Math.max(1, width));
+    }
+
     function getTulleEdgeX(w) {
       const width = w || appEl.clientWidth || window.innerWidth || 390;
       return state.tulleSide === 'left'
@@ -10443,8 +11526,27 @@
       justJumped: false,
       jumpTargetScrollTop: 0,
       jumpingUntil: 0,
-      jumpClassTimer: null
+      jumpClassTimer: null,
+      mode: 'docked', // 'docked' | 'handle' | 'carrying' | 'floating'
+      floatX: 0,
+      floatY: 0,
+      originPos: null,
+      floatScale: 1,
+      miniFolded: false,
+      atMax: false,
+      scaleDetentIdx: 0,
+      focusAngle: 0,
+      focusDetentIdx: 0,
+      returnAnimTimer: null,
+      rotWheelTimer: null,
+      petalsTuckTimer: null,
+      sizeAnimTimer: null,
+      bladesBloomTimer: null
     };
+
+    function isLensDetached() {
+      return lensState.mode === 'carrying' || lensState.mode === 'floating';
+    }
 
     function getHeatStorageKeyForText(poemText) {
       return 'stihiya_heat_' + simpleHash(String(poemText || ''));
@@ -10774,10 +11876,12 @@
       const wordCenterInApp = wordCenterX - appRect.left;
       const curtainEdgeX = appRect.left + (1 - state.curtainRatio) * appW;
 
-      if (state.curtainRatio >= 0.08 && wordCenterX >= curtainEdgeX - 4) {
+      const minCurtainGuard = Math.max(0.08, getMinCurtainRatio(appW) + 0.01);
+      const minTulleGuard = Math.max(0.08, getMinTulleRatio(appW) + 0.01);
+      if (state.curtainRatio >= minCurtainGuard && wordCenterX >= curtainEdgeX - 4) {
         return { level: 'blind', bonus };
       }
-      if (state.tulleRatio >= 0.08 && isXUnderTulle(wordCenterInApp, appW, 4) && !isWordOpenInTulle(wordIdx)) {
+      if (state.tulleRatio >= minTulleGuard && isXUnderTulle(wordCenterInApp, appW, 4) && !isWordOpenInTulle(wordIdx)) {
         if (state.tulleMaskMode === 'initials' || state.tulleBlur >= 4.5) {
           return { level: 'tulle', bonus };
         }
@@ -12157,6 +13261,11 @@
        пустая дорожка симметрично обтекает центральную строчку сверху и снизу, а цветные наросты и льдышки увеличиваются ещё сильнее и плавно сужаются к краям! */
     function drawLensOptic() {
       if (!heatmapLensOptic || !heatmapCanvas || !heatmapBarWrap || !lensState.visible) return;
+      if (isLensDetached()) {
+        const octx = heatmapLensOptic.getContext('2d');
+        if (octx) octx.clearRect(0, 0, heatmapLensOptic.width, heatmapLensOptic.height);
+        return;
+      }
       const barRect = heatmapBarWrap.getBoundingClientRect();
       const bw = barRect.width;
       const bh = barRect.height;
@@ -12528,7 +13637,197 @@
       heatmapAnimRaf = requestAnimationFrame(step);
     }
 
+    function getLensEarScale(sc) {
+      return 1 + Math.min(0.65, Math.max(0, (sc || 1) - 1) * 0.16);
+    }
+
+    function getMaxFloatScale() {
+      const vw = appEl.clientWidth || window.innerWidth || 390;
+      const vh = window.innerHeight || 800;
+      const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
+      const availW = vw - 22;
+      const availH = vh - safeTop - 34;
+      // Растягивается до любого влезающего в экран размера, всегда оставляя запас под все 10 хлястиков и оба ушка (чтобы всегда можно было схватить, уменьшить или убрать!)
+      const availMin = Math.min(availW, availH);
+      const earAllowance = availMin > 500 ? 74 : 62;
+      return Math.max(1.85, (availMin - earAllowance) / 83.22);
+    }
+
+    function clampFloatingLensCoords(x, y) {
+      const vw = appEl.clientWidth || window.innerWidth || 390;
+      const vh = window.innerHeight || 800;
+      const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
+      const sc = Math.max(1, lensState.floatScale || 1);
+      const earSc = getLensEarScale(sc);
+      const halfOuter = Math.round(74 * sc * 0.5623 + 22 * earSc);
+      const padX = Math.min(vw * 0.495, Math.max(52, halfOuter));
+      if (sc <= 1.08) {
+        // При базовом размере (1×) разрешаем дотянуть лупу вплотную до самой шкалы прогресса (~46px), чтобы она мягко прищёлкивалась обратно!
+        const minY = Math.max(42, safeTop + 42);
+        const maxY = Math.max(minY, vh - 56);
+        return {
+          x: Math.max(padX, Math.min(Math.max(padX, vw - padX), x)),
+          y: Math.max(minY, Math.min(maxY, y))
+        };
+      }
+      const availH = Math.max(120, vh - safeTop - 22);
+      const padY = Math.min(availH * 0.495, halfOuter);
+      const minY = Math.max(44, safeTop + 14 + padY);
+      const maxY = Math.max(minY, vh - 8 - padY);
+      return {
+        x: Math.max(padX, Math.min(Math.max(padX, vw - padX), x)),
+        y: Math.max(minY, Math.min(maxY, y))
+      };
+    }
+
+    function tuckLensPetalsBriefly(durationMs = 200) {
+      if (!heatmapLens) return;
+      heatmapLens.classList.add('lens-petals-tucked');
+      clearTimeout(lensState.petalsTuckTimer);
+      lensState.petalsTuckTimer = setTimeout(() => {
+        lensState.petalsTuckTimer = null;
+        if (heatmapLens) heatmapLens.classList.remove('lens-petals-tucked');
+      }, durationMs);
+    }
+
+    function setFloatingLensScale(nextScale, opts = {}) {
+      const maxS = getMaxFloatScale();
+      const minS = opts.allowRubberMin ? 0.50 : 1.0;
+      const clamped = Math.max(minS, Math.min(maxS, nextScale));
+      const prevAtMax = lensState.atMax;
+      const prevMiniFolded = lensState.miniFolded;
+      lensState.floatScale = clamped;
+      const sizePx = 74 * clamped;
+
+      // Плавный аналоговый заезд ВСЕХ лопастей и ушек внутрь ободка в диапазоне 0.92× -> 0.56×:
+      // лопасти не исчезают заранее, а физически задвигаются внутрь металла и при обратном растяжении ровно так же выезжают обратно!
+      const retractT = Math.max(0, Math.min(1, (0.92 - clamped) / (0.92 - 0.56)));
+      // Финальное мягкое растворение только на самом кончике (последние 14% хода: 0.86..1.0), пока он прячется за кромку ободка
+      const tailFade = retractT <= 0.86 ? 1 : Math.max(0, 1 - (retractT - 0.86) / 0.14);
+      const isRetracting = retractT > 0.01;
+      // Готовность перепрыгнуть мини-лупой на шкалу — когда лопасти уже почти целиком заехали внутрь (<= 0.64×, retractT >= 0.78)
+      const isNowMiniFolded = prevMiniFolded ? (clamped < 0.68) : (clamped <= 0.64);
+      lensState.miniFolded = isNowMiniFolded;
+
+      if (heatmapLens) {
+        if (opts.animate) {
+          heatmapLens.classList.add('lens-size-anim');
+          clearTimeout(lensState.sizeAnimTimer);
+          lensState.sizeAnimTimer = setTimeout(() => {
+            lensState.sizeAnimTimer = null;
+            if (heatmapLens) heatmapLens.classList.remove('lens-size-anim');
+          }, 260);
+        }
+        heatmapLens.style.setProperty('--lens-size', `${sizePx.toFixed(1)}px`);
+        heatmapLens.style.setProperty('--lens-ear-scale', getLensEarScale(clamped).toFixed(3));
+        heatmapLens.style.setProperty('--blade-retract', retractT.toFixed(4));
+        heatmapLens.style.setProperty('--blade-ear-op', tailFade.toFixed(3));
+        heatmapLens.style.setProperty('--blade-petal-op', (0.72 * tailFade).toFixed(3));
+        heatmapLens.style.setProperty('--blade-petal-active-op', (0.96 * tailFade).toFixed(3));
+        heatmapLens.style.setProperty('--blade-dial-op', (0.48 * Math.max(0, 1 - retractT * 1.15)).toFixed(3));
+        heatmapLens.classList.toggle('lens-retracting', isRetracting);
+        heatmapLens.classList.toggle('lens-mini-folding', retractT >= 0.92);
+        if (isRetracting) heatmapLens.classList.remove('lens-petals-tucked');
+
+        if (!prevMiniFolded && isNowMiniFolded && opts.haptic !== false) {
+          if (typeof Haptics !== 'undefined') Haptics.play('tick', { forceInSoft: true });
+          tgHaptic('selection');
+        } else if (prevMiniFolded && !isNowMiniFolded && opts.haptic !== false) {
+          if (typeof Haptics !== 'undefined') Haptics.play('light');
+          tgHaptic('selection');
+        }
+      }
+      // Гистерезис на пределе растяжения: при >= 94% от максимума галочки переворачиваются внутрь на сворачивание!
+      const isNowMax = prevAtMax ? (clamped >= maxS * 0.88) : (clamped >= maxS * 0.94);
+      lensState.atMax = isNowMax;
+      if (heatmapLens) heatmapLens.classList.toggle('lens-at-max', isNowMax);
+      if (!prevAtMax && isNowMax && opts.haptic !== false) {
+        if (typeof Haptics !== 'undefined') Haptics.play('latch');
+        tgHaptic('medium');
+      } else if (opts.haptic && !isRetracting) {
+        const sDetent = Math.round(clamped * 4);
+        if (sDetent !== lensState.scaleDetentIdx) {
+          lensState.scaleDetentIdx = sDetent;
+          if (typeof Haptics !== 'undefined') Haptics.play('tick', { forceInSoft: true });
+          tgHaptic('selection');
+        }
+      }
+      if (isLensDetached()) {
+        applyFloatingLensPos(lensState.floatX, lensState.floatY);
+      }
+      return clamped;
+    }
+
+    function applyFloatingLensPos(x, y) {
+      const c = clampFloatingLensCoords(x, y);
+      lensState.floatX = c.x;
+      lensState.floatY = c.y;
+      heatmapLens.style.left = `${c.x.toFixed(1)}px`;
+      heatmapLens.style.top = `${c.y.toFixed(1)}px`;
+      return c;
+    }
+
+    function setLensFocusAngle(deg, withDetent = false) {
+      lensState.focusAngle = deg;
+      if (heatmapLensRotary) {
+        heatmapLensRotary.style.setProperty('--lens-angle', `${deg.toFixed(2)}deg`);
+      }
+      if (withDetent) {
+        const detent = Math.round(deg / 15);
+        if (detent !== lensState.focusDetentIdx) {
+          lensState.focusDetentIdx = detent;
+          if (typeof Haptics !== 'undefined') Haptics.play('tick', { forceInSoft: true });
+          tgHaptic('selection');
+        }
+      }
+    }
+
+    function resetLensFreeState() {
+      clearTimeout(lensState.returnAnimTimer);
+      clearTimeout(lensState.rotWheelTimer);
+      clearTimeout(lensState.petalsTuckTimer);
+      clearTimeout(lensState.sizeAnimTimer);
+      clearTimeout(lensState.bladesBloomTimer);
+      lensState.returnAnimTimer = null;
+      lensState.rotWheelTimer = null;
+      lensState.petalsTuckTimer = null;
+      lensState.sizeAnimTimer = null;
+      lensState.bladesBloomTimer = null;
+      lensState.mode = 'docked';
+      lensState.floatScale = 1;
+      lensState.miniFolded = false;
+      lensState.atMax = false;
+      lensState.scaleDetentIdx = 4;
+      lensState.focusAngle = 0;
+      lensState.focusDetentIdx = 0;
+      if (heatmapLens) {
+        heatmapLens.classList.remove(
+          'lens-handle-pulling', 'lens-handle-out', 'lens-carrying',
+          'lens-floating', 'lens-rotating', 'lens-resizing', 'lens-at-max',
+          'lens-petals-tucked', 'lens-retracting', 'lens-mini-folding', 'lens-blades-blooming',
+          'lens-mini-flying', 'lens-size-anim', 'lens-snap-ready',
+          'lens-returning', 'lens-docking'
+        );
+        heatmapLens.style.setProperty('--lens-size', '74px');
+        heatmapLens.style.setProperty('--lens-ear-scale', '1');
+        heatmapLens.style.setProperty('--blade-retract', '0');
+        heatmapLens.style.removeProperty('--blade-ear-op');
+        heatmapLens.style.removeProperty('--blade-petal-op');
+        heatmapLens.style.removeProperty('--blade-petal-active-op');
+        heatmapLens.style.removeProperty('--blade-dial-op');
+        heatmapLens.style.removeProperty('--handle-pull');
+        heatmapLens.style.removeProperty('--handle-alpha');
+      }
+      if (heatmapLensRotary) {
+        heatmapLensRotary.style.setProperty('--lens-angle', '0deg');
+      }
+    }
+
     function positionLensEl(normP) {
+      if (isLensDetached()) {
+        applyFloatingLensPos(lensState.floatX, lensState.floatY);
+        return;
+      }
       const rect = heatmapBarWrap.getBoundingClientRect();
       const w = rect.width || 200;
       const padX = HEATMAP_PAD_X;
@@ -12700,9 +13999,13 @@
         hideHeatmapLens();
         return;
       }
+      if (isLensDetached()) return;
       if (!lensState.visible) {
         enterBrainMiniLens();
         return;
+      }
+      if (lensState.mode === 'handle') {
+        resetLensFreeState();
       }
       heatmapLens.classList.remove('brain-expanded', 'jumping', 'fading-out');
       heatmapLens.classList.add('visible', 'brain-mode', 'brain-mini');
@@ -12726,12 +14029,14 @@
 
     function scheduleBrainLensShrink() {
       clearTimeout(brainLensShrinkTimer);
+      if (isLensDetached()) return;
+      const delayMs = lensState.mode === 'handle' ? 6000 : 4000;
       brainLensShrinkTimer = setTimeout(() => {
         brainLensShrinkTimer = null;
-        if (!state.menuOpen && !lensState.dragging && heatmapLens.classList.contains('brain-expanded')) {
+        if (!state.menuOpen && !lensState.dragging && !isLensDetached() && heatmapLens.classList.contains('brain-expanded')) {
           shrinkBrainLensToMini(false);
         }
-      }, 4000);
+      }, delayMs);
     }
 
     function hideHeatmapLens() {
@@ -12744,6 +14049,7 @@
       clearTimeout(brainLensShrinkTimer);
       brainLensShrinkTimer = null;
       clearTimeout(lensState.jumpClassTimer);
+      resetLensFreeState();
       lensState.visible = false;
       lensState.dragging = false;
       lensState.pointerId = null;
@@ -12772,6 +14078,7 @@
       clearTimeout(brainLensShrinkTimer);
       brainLensShrinkTimer = null;
       clearTimeout(lensState.jumpClassTimer);
+      resetLensFreeState();
       const curP = getBarNormForCenteredPoem();
       lensState.visible = true;
       lensState.dragging = false;
@@ -12875,7 +14182,7 @@
     const ENABLE_MAIN_LENS_TETHER = false;
 
     function updateMainLensTether() {
-      if (!ENABLE_MAIN_LENS_TETHER || state.brainViewOpen || state.menuOpen || !lensState.visible || !heatmapLens.classList.contains('brain-expanded')) {
+      if (!ENABLE_MAIN_LENS_TETHER || state.brainViewOpen || state.menuOpen || !lensState.visible || lensState.mode !== 'docked' || !heatmapLens.classList.contains('brain-expanded')) {
         lensTether.classList.remove('active');
         return;
       }
@@ -13040,6 +14347,27 @@
           }
           return;
         }
+        // Спец-элементы хлястика, ручки, ушек вращения и лепестков растяжения обрабатываются собственным контроллером
+        if (targetEl === heatmapLens && e.target && e.target.closest && e.target.closest('#lensPullTab, #lensHandle, #lensFocusEarA, #lensFocusEarB, .lens-petal-hit')) {
+          return;
+        }
+        // Если лупа снята со шкалы: тап по шкале возвращает её домой на шкалу; перетаскивание стекла переносит лупу по экрану!
+        if (isLensDetached()) {
+          if (targetEl === heatmapBarWrap) {
+            e.stopPropagation();
+            e.preventDefault();
+            const br = heatmapBarWrap.getBoundingClientRect();
+            const tw = Math.max(10, br.width - HEATMAP_PAD_X * 2);
+            const tapP = Math.max(0, Math.min(1, (e.clientX - (br.left + HEATMAP_PAD_X)) / tw));
+            dockFloatingLensToBar(tapP, true);
+            return;
+          }
+          return;
+        }
+        // Если ручка была выдвинута на шкале, но пользователь нажал на стекло или шкалу — мягко убираем ручку и работаем со шкалой как обычно
+        if (lensState.mode === 'handle') {
+          resetLensFreeState();
+        }
         // Если тап/захват пришёлся по непрозрачной шторе — не перехватываем жест скрытой под ней полоской или лупой!
         const curtainLeftX = Math.round((1 - state.curtainRatio) * (window.innerWidth || 390));
         if (e.clientX >= curtainLeftX) return;
@@ -13201,9 +14529,669 @@
     bindHeatmapScrubTarget(heatmapBarWrap);
     bindHeatmapScrubTarget(heatmapLens);
 
+    /* ==================== ХЛЯСТИК, ВЫДВИЖНАЯ РУЧКА, СНЯТИЕ СО ШКАЛЫ И ДВА УШКА ФОКУСИРОВКИ ЛУПЫ ==================== */
+    function isPointOverHeatmapBar(cx, cy, pointerY) {
+      if (!heatmapBarWrap) return false;
+      const r = heatmapBarWrap.getBoundingClientRect();
+      if (r.width < 10) return false;
+      const barMidY = r.top + r.height * 0.5;
+      const inX = cx >= r.left - 18 && cx <= r.right + 18;
+      if (!inX) return false;
+      if (Math.abs(cy - barMidY) <= 28) return true;
+      if (Number.isFinite(pointerY) && pointerY <= r.bottom + 18 && pointerY >= r.top - 16) return true;
+      return false;
+    }
+
+    function getBarNormAtClientX(clientX) {
+      const r = heatmapBarWrap.getBoundingClientRect();
+      const tw = Math.max(10, r.width - HEATMAP_PAD_X * 2);
+      return Math.max(0, Math.min(1, (clientX - (r.left + HEATMAP_PAD_X)) / tw));
+    }
+
+    function dockFloatingLensToBar(targetNormP, animateFlight = true, opts = {}) {
+      clearTimeout(lensState.returnAnimTimer);
+      clearTimeout(lensState.petalsTuckTimer);
+      clearTimeout(lensState.sizeAnimTimer);
+      clearTimeout(lensState.bladesBloomTimer);
+      clearTimeout(brainLensShrinkTimer);
+      const fallbackPos = Number.isFinite(lensState.originPos) ? lensState.originPos : lensState.pos;
+      const nextP = Number.isFinite(targetNormP) ? Math.max(0, Math.min(1, targetNormP)) : fallbackPos;
+      const asMini = Boolean(opts && opts.asMini);
+      lensState.mode = 'docked';
+      lensState.pos = nextP;
+      lensState.floatScale = 1;
+      lensState.miniFolded = false;
+      lensState.atMax = false;
+      lensState.scaleDetentIdx = 4;
+      lensState.focusAngle = 0;
+      lensState.focusDetentIdx = 0;
+      heatmapLens.style.removeProperty('--handle-pull');
+      heatmapLens.style.removeProperty('--handle-alpha');
+      if (heatmapLensRotary) heatmapLensRotary.style.setProperty('--lens-angle', '0deg');
+
+      if (asMini) {
+        // Плавный перелёт в виде чистой 37px мини-лупы (без единой лопасти!) строго на исходную точку шкалы прогресса
+        const rect = heatmapBarWrap.getBoundingClientRect();
+        const w = rect.width || 200;
+        const padX = HEATMAP_PAD_X;
+        const trackW = Math.max(10, w - padX * 2);
+        const rawX = rect.left + padX + nextP * trackW;
+        const minX = rect.left + Math.min(w * 0.5, 17.5);
+        const maxX = rect.left + Math.max(w * 0.5, w - 17.5);
+        const targetX = Math.max(minX, Math.min(maxX, rawX));
+        const targetY = rect.top + rect.height * 0.5;
+
+        heatmapLens.classList.remove(
+          'lens-handle-pulling', 'lens-handle-out', 'lens-carrying',
+          'lens-floating', 'lens-rotating', 'lens-resizing', 'lens-at-max',
+          'lens-petals-tucked', 'lens-retracting', 'lens-mini-folding', 'lens-blades-blooming',
+          'lens-size-anim', 'lens-snap-ready', 'lens-returning', 'brain-expanded', 'fading-out'
+        );
+        heatmapLens.classList.add('visible', 'brain-mode', 'lens-docking', 'lens-mini-flying');
+        heatmapLens.style.setProperty('--lens-size', '37px');
+        heatmapLens.style.setProperty('--lens-ear-scale', '1');
+        heatmapLens.style.setProperty('--blade-retract', '1');
+        heatmapLens.style.left = `${targetX.toFixed(1)}px`;
+        heatmapLens.style.top = `${targetY.toFixed(1)}px`;
+        lensTether.classList.remove('active');
+        if (typeof Haptics !== 'undefined') Haptics.play('latch');
+        tgHaptic('medium');
+
+        const finishMiniLand = () => {
+          lensState.returnAnimTimer = null;
+          const prevTransition = heatmapLens.style.transition;
+          heatmapLens.style.transition = 'none';
+          heatmapLens.classList.remove('lens-mini-flying', 'lens-docking', 'brain-expanded', 'jumping', 'fading-out');
+          heatmapLens.classList.add('visible', 'brain-mode', 'brain-mini');
+          heatmapLens.style.setProperty('--lens-size', '74px');
+          heatmapLens.style.setProperty('--lens-ear-scale', '1');
+          heatmapLens.style.setProperty('--blade-retract', '0');
+          heatmapLens.style.removeProperty('--blade-ear-op');
+          heatmapLens.style.removeProperty('--blade-petal-op');
+          heatmapLens.style.removeProperty('--blade-petal-active-op');
+          heatmapLens.style.removeProperty('--blade-dial-op');
+          positionLensEl(nextP);
+          updateLensPreview(nextP);
+          void heatmapLens.offsetWidth;
+          heatmapLens.style.transition = prevTransition || '';
+          if (typeof drawLensOptic === 'function') drawLensOptic();
+          scheduleHeatmapRender();
+        };
+
+        if (animateFlight) {
+          lensState.returnAnimTimer = setTimeout(finishMiniLand, 310);
+        } else {
+          finishMiniLand();
+        }
+        return;
+      }
+
+      heatmapLens.classList.remove(
+        'lens-handle-pulling', 'lens-handle-out', 'lens-carrying',
+        'lens-floating', 'lens-rotating', 'lens-resizing', 'lens-at-max',
+        'lens-petals-tucked', 'lens-retracting', 'lens-mini-folding', 'lens-blades-blooming',
+        'lens-mini-flying', 'lens-size-anim', 'lens-snap-ready', 'brain-mini', 'fading-out'
+      );
+      heatmapLens.classList.add('visible', 'brain-mode', 'brain-expanded', 'lens-docking');
+      if (animateFlight) heatmapLens.classList.add('lens-returning');
+      heatmapLens.style.setProperty('--lens-size', '74px');
+      heatmapLens.style.setProperty('--lens-ear-scale', '1');
+      heatmapLens.style.setProperty('--blade-retract', '0');
+      heatmapLens.style.removeProperty('--blade-ear-op');
+      heatmapLens.style.removeProperty('--blade-petal-op');
+      heatmapLens.style.removeProperty('--blade-petal-active-op');
+      heatmapLens.style.removeProperty('--blade-dial-op');
+
+      positionLensEl(nextP);
+      updateLensPreview(nextP);
+      if (typeof Haptics !== 'undefined') Haptics.play('latch');
+      tgHaptic('medium');
+      animateLensOpticGlide(380);
+      scheduleHeatmapRender();
+      scheduleBrainLensShrink();
+
+      lensState.returnAnimTimer = setTimeout(() => {
+        lensState.returnAnimTimer = null;
+        heatmapLens.classList.remove('lens-returning', 'lens-docking');
+        if (lensState.visible && !isLensDetached() && typeof drawLensOptic === 'function') {
+          drawLensOptic();
+        }
+      }, 380);
+    }
+
+    function enterLensHandleExtended() {
+      clearTimeout(brainLensShrinkTimer);
+      clearTimeout(lensFadeTimer);
+      clearTimeout(lensHideTimer);
+      clearTimeout(lensState.returnAnimTimer);
+      lensState.returnAnimTimer = null;
+      lensState.visible = true;
+      lensState.mode = 'handle';
+      lensState.miniFolded = false;
+      heatmapLens.classList.remove(
+        'fading-out', 'brain-mini', 'jumping',
+        'lens-handle-pulling', 'lens-carrying', 'lens-floating',
+        'lens-rotating', 'lens-resizing', 'lens-mini-folding', 'lens-mini-flying',
+        'lens-blades-blooming', 'lens-petals-tucked', 'lens-at-max',
+        'lens-snap-ready', 'lens-returning', 'lens-docking'
+      );
+      heatmapLens.classList.add('visible', 'brain-mode', 'brain-expanded', 'lens-handle-out');
+      heatmapLens.style.setProperty('--lens-size', '74px');
+      heatmapLens.style.setProperty('--lens-ear-scale', '1');
+      heatmapLens.style.removeProperty('--handle-pull');
+      heatmapLens.style.removeProperty('--handle-alpha');
+      positionLensEl(lensState.pos);
+      updateLensPreview(lensState.pos);
+      lensTether.classList.remove('active');
+      animateLensOpticGlide(320);
+      scheduleBrainLensShrink();
+    }
+
+    function enterLensFloatingAt(x, y) {
+      clearTimeout(brainLensShrinkTimer);
+      clearTimeout(lensFadeTimer);
+      clearTimeout(lensHideTimer);
+      clearTimeout(lensState.returnAnimTimer);
+      lensState.returnAnimTimer = null;
+      lensState.visible = true;
+      lensState.mode = 'floating';
+      lensState.miniFolded = false;
+      heatmapLens.classList.remove(
+        'fading-out', 'brain-mini', 'jumping',
+        'lens-handle-pulling', 'lens-handle-out', 'lens-carrying',
+        'lens-retracting', 'lens-mini-folding', 'lens-mini-flying', 'lens-blades-blooming',
+        'lens-snap-ready', 'lens-returning', 'lens-docking'
+      );
+      heatmapLens.classList.add('visible', 'brain-mode', 'brain-expanded', 'lens-floating');
+      heatmapLens.style.setProperty('--blade-retract', '0');
+      heatmapLens.style.removeProperty('--blade-ear-op');
+      heatmapLens.style.removeProperty('--blade-petal-op');
+      heatmapLens.style.removeProperty('--blade-petal-active-op');
+      heatmapLens.style.removeProperty('--blade-dial-op');
+      heatmapLens.style.removeProperty('--handle-pull');
+      heatmapLens.style.removeProperty('--handle-alpha');
+      applyFloatingLensPos(x, y);
+      lensTether.classList.remove('active');
+      if (state.brainViewOpen) {
+        if (typeof CutoffBeam !== 'undefined') CutoffBeam.stopBrainLinkBeam(false);
+        if (typeof EmbeddedBrain3D !== 'undefined') EmbeddedBrain3D.clearFocus();
+      }
+      if (typeof drawLensOptic === 'function') drawLensOptic();
+      if (typeof Haptics !== 'undefined') Haptics.play('latch');
+      tgHaptic('medium');
+    }
+
+    (function initLoupeFreeMechanics() {
+      if (!heatmapLens || !lensPullTab || !lensHandle || !lensFocusEarA || !lensFocusEarB) return;
+
+      // 0) Генерируем 10 блеклых металлических лепестков-хлястиков растяжения по периметру (по 5 с каждой стороны между ушками 4:30 и 10:30)
+      const PETAL_ANGLES = [-103, -74, -45, -16, 13, 77, 106, 135, 164, 193];
+      const petalVisList = [];
+      if (lensResizePetals && !lensResizePetals.children.length) {
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+        PETAL_ANGLES.forEach((deg, idx) => {
+          const svg = document.createElementNS(SVG_NS, 'svg');
+          svg.setAttribute('class', 'lens-petal-vis');
+          svg.setAttribute('viewBox', '0 0 19 22');
+          svg.setAttribute('fill', 'none');
+          svg.setAttribute('aria-hidden', 'true');
+          svg.style.setProperty('--petal-angle', `${deg}deg`);
+          svg.innerHTML =
+            `<defs><linearGradient id="lensPetalG${idx}" x1="0%" y1="0%" x2="100%" y2="100%">` +
+              `<stop offset="0%" stop-color="rgba(128, 128, 126, 0.44)"/>` +
+              `<stop offset="52%" stop-color="rgba(68, 71, 78, 0.50)"/>` +
+              `<stop offset="100%" stop-color="rgba(34, 37, 44, 0.58)"/>` +
+            `</linearGradient></defs>` +
+            `<path d="M 1 3.2 L 8.4 2.4 C 14.3 2.2 17.6 5.9 17.6 11 C 17.6 16.1 14.3 19.8 8.4 19.6 L 1 18.8 Z" fill="url(#lensPetalG${idx})" stroke="rgba(182, 180, 172, 0.30)" stroke-width="0.85"/>` +
+            `<path d="M 2.6 4.4 L 8.3 3.7 C 13.0 3.6 16.0 6.7 16.0 11 C 16.0 15.3 13.0 18.4 8.3 18.3 L 2.6 17.6" stroke="rgba(232, 230, 222, 0.14)" stroke-width="0.55" fill="none"/>` +
+            `<g class="lens-petal-chev"><polyline points="9.2,8.1 12.6,11 9.2,13.9" stroke="rgba(220, 218, 210, 0.48)" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>`;
+          lensResizePetals.appendChild(svg);
+          petalVisList.push(svg);
+
+          const hit = document.createElement('button');
+          hit.type = 'button';
+          hit.className = 'lens-petal-hit';
+          hit.dataset.petalIdx = String(idx);
+          hit.setAttribute('aria-label', 'Растянуть или свернуть лупу');
+          hit.style.setProperty('--petal-angle', `${deg}deg`);
+          heatmapLensRotary.appendChild(hit);
+        });
+      }
+
+      const freeDrag = {
+        kind: null, // 'tab' | 'handle' | 'float-move' | 'rotate' | 'resize'
+        pid: null,
+        captureEl: null,
+        sx: 0,
+        sy: 0,
+        offsetX: 0,
+        offsetY: 0,
+        moved: false,
+        unclipped: false,
+        prevPtrAngle: 0,
+        startRadialDist: 0,
+        startScale: 1,
+        lastRadialDist: 0,
+        lastRadialTs: 0,
+        lastRadialVel: 0,
+        activePetalVis: null
+      };
+
+      const startCarryTransition = (clientX, clientY, curCx, curCy) => {
+        freeDrag.unclipped = true;
+        freeDrag.offsetX = curCx - clientX;
+        freeDrag.offsetY = curCy - clientY;
+        lensState.originPos = lensState.pos;
+        lensState.mode = 'carrying';
+        lensState.dragging = true;
+        clearTimeout(brainLensShrinkTimer);
+        heatmapLens.classList.remove('lens-handle-pulling', 'brain-mini', 'jumping', 'fading-out', 'lens-floating', 'lens-returning', 'lens-mini-folding', 'lens-mini-flying');
+        heatmapLens.classList.add('visible', 'brain-mode', 'brain-expanded', 'lens-handle-out', 'lens-carrying');
+        heatmapLens.style.removeProperty('--handle-pull');
+        heatmapLens.style.removeProperty('--handle-alpha');
+        lensTether.classList.remove('active');
+        applyFloatingLensPos(curCx, curCy);
+        if (typeof drawLensOptic === 'function') drawLensOptic();
+        if (typeof Haptics !== 'undefined') Haptics.play('latch');
+        tgHaptic('medium');
+      };
+
+      const getCurrentLensCenter = () => {
+        const lr = heatmapLens.getBoundingClientRect();
+        return {
+          cx: lr.left + lr.width * 0.5,
+          cy: lr.top + lr.height * 0.5
+        };
+      };
+
+      // 1) Малый хлястик на 4:30: нажал или потянул -> лупа раскрывается и вырастает ручка; потянул дальше -> снимается со шкалы в одно движение!
+      lensPullTab.addEventListener('pointerdown', (e) => {
+        if (state.menuOpen || !lensState.visible || lensState.mode !== 'docked') return;
+        const curtainLeftX = Math.round((1 - state.curtainRatio) * (window.innerWidth || 390));
+        if (!heatmapLens.classList.contains('brain-expanded') && e.clientX >= curtainLeftX) return;
+
+        e.stopPropagation();
+        e.preventDefault();
+        clearTimeout(brainLensShrinkTimer);
+        clearTimeout(lensFadeTimer);
+        clearTimeout(lensHideTimer);
+
+        const c = getCurrentLensCenter();
+        freeDrag.kind = 'tab';
+        freeDrag.pid = e.pointerId;
+        freeDrag.captureEl = lensPullTab;
+        freeDrag.sx = e.clientX;
+        freeDrag.sy = e.clientY;
+        freeDrag.offsetX = c.cx - e.clientX;
+        freeDrag.offsetY = c.cy - e.clientY;
+        freeDrag.moved = false;
+        freeDrag.unclipped = false;
+        lensState.dragging = true;
+
+        heatmapLens.classList.remove('fading-out', 'brain-mini', 'jumping');
+        heatmapLens.classList.add('visible', 'brain-mode', 'brain-expanded', 'lens-handle-pulling');
+        heatmapLens.style.setProperty('--handle-pull', '0.26');
+        heatmapLens.style.setProperty('--handle-alpha', '0.92');
+        positionLensEl(lensState.pos);
+        updateLensPreview(lensState.pos);
+        animateLensOpticGlide(260);
+        if (typeof Haptics !== 'undefined') Haptics.play('light');
+        tgHaptic('light');
+        try { lensPullTab.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      // 2) Скульптурная ручка на 4:30: тянешь в любую сторону -> снимаешь лупу со шкалы и несёшь в любое место!
+      lensHandle.addEventListener('pointerdown', (e) => {
+        if (state.menuOpen || !lensState.visible || (lensState.mode !== 'handle' && lensState.mode !== 'carrying')) return;
+        e.stopPropagation();
+        e.preventDefault();
+        clearTimeout(brainLensShrinkTimer);
+
+        const c = getCurrentLensCenter();
+        freeDrag.kind = 'handle';
+        freeDrag.pid = e.pointerId;
+        freeDrag.captureEl = lensHandle;
+        freeDrag.sx = e.clientX;
+        freeDrag.sy = e.clientY;
+        freeDrag.offsetX = c.cx - e.clientX;
+        freeDrag.offsetY = c.cy - e.clientY;
+        freeDrag.moved = false;
+        freeDrag.unclipped = (lensState.mode === 'carrying');
+        lensState.dragging = true;
+        try { lensHandle.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      // 3) Свободное перемещение уже снятой лупы за центр стекла (и возврат на шкалу, если поднести обратно к шкале!)
+      heatmapLens.addEventListener('pointerdown', (e) => {
+        if (state.menuOpen || lensState.mode !== 'floating') return;
+        if (e.target && e.target.closest && e.target.closest('#lensFocusEarA, #lensFocusEarB, #lensPullTab, #lensHandle, .lens-petal-hit')) return;
+        e.stopPropagation();
+        e.preventDefault();
+        const c = getCurrentLensCenter();
+        freeDrag.kind = 'float-move';
+        freeDrag.pid = e.pointerId;
+        freeDrag.captureEl = heatmapLens;
+        freeDrag.sx = e.clientX;
+        freeDrag.sy = e.clientY;
+        freeDrag.offsetX = c.cx - e.clientX;
+        freeDrag.offsetY = c.cy - e.clientY;
+        freeDrag.moved = false;
+        freeDrag.unclipped = true;
+        lensState.dragging = true;
+        heatmapLens.classList.remove('lens-returning');
+        try { heatmapLens.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      // 4) Оба противоположных крупных ушка (4:30 и 10:30): вращение кольца лупы для фокусировки!
+      const onFocusEarDown = (earEl) => (e) => {
+        if (state.menuOpen || lensState.mode !== 'floating') return;
+        e.stopPropagation();
+        e.preventDefault();
+        const c = getCurrentLensCenter();
+        freeDrag.kind = 'rotate';
+        freeDrag.pid = e.pointerId;
+        freeDrag.captureEl = earEl;
+        freeDrag.sx = e.clientX;
+        freeDrag.sy = e.clientY;
+        freeDrag.moved = false;
+        freeDrag.prevPtrAngle = Math.atan2(e.clientY - c.cy, e.clientX - c.cx) * (180 / Math.PI);
+        lensState.dragging = true;
+        heatmapLens.classList.add('lens-rotating');
+        if (typeof Haptics !== 'undefined') Haptics.play('light');
+        tgHaptic('selection');
+        try { earEl.setPointerCapture(e.pointerId); } catch (_) {}
+      };
+      lensFocusEarA.addEventListener('pointerdown', onFocusEarDown(lensFocusEarA));
+      lensFocusEarB.addEventListener('pointerdown', onFocusEarDown(lensFocusEarB));
+
+      // 5) 10 радиальных лепестков-хлястиков растяжения/сворачивания по периметру снятой лупы!
+      if (heatmapLensRotary) {
+        heatmapLensRotary.addEventListener('pointerdown', (e) => {
+          const hit = e.target && e.target.closest ? e.target.closest('.lens-petal-hit') : null;
+          if (!hit || state.menuOpen || lensState.mode !== 'floating') return;
+          e.stopPropagation();
+          e.preventDefault();
+          const c = getCurrentLensCenter();
+          const pIdx = Number(hit.dataset.petalIdx);
+          const pVis = Number.isFinite(pIdx) ? petalVisList[pIdx] : null;
+          freeDrag.kind = 'resize';
+          freeDrag.pid = e.pointerId;
+          freeDrag.captureEl = hit;
+          freeDrag.sx = e.clientX;
+          freeDrag.sy = e.clientY;
+          freeDrag.moved = false;
+          freeDrag.startRadialDist = Math.hypot(e.clientX - c.cx, e.clientY - c.cy);
+          freeDrag.lastRadialDist = freeDrag.startRadialDist;
+          freeDrag.lastRadialTs = performance.now();
+          freeDrag.lastRadialVel = 0;
+          freeDrag.startScale = lensState.floatScale || 1;
+          freeDrag.activePetalVis = pVis || null;
+          lensState.dragging = true;
+          heatmapLens.classList.remove('lens-size-anim');
+          heatmapLens.classList.add('lens-resizing');
+          if (pVis) pVis.classList.add('active');
+          if (typeof Haptics !== 'undefined') Haptics.play('light');
+          tgHaptic('selection');
+          try { hit.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+      }
+
+      // 6) Щипок двумя пальцами на Android прямо по снятой лупе (тоже растягивает/сворачивает с разворотом галочек и быстрым втягиванием!)
+      const pinchState = { active: false, startDist: 0, startScale: 1, lastDist: 0, lastTs: 0, lastVel: 0 };
+      heatmapLens.addEventListener('touchstart', (e) => {
+        if (state.menuOpen || lensState.mode !== 'floating' || !e.touches || e.touches.length !== 2) return;
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        if (d < 12) return;
+        e.preventDefault();
+        pinchState.active = true;
+        pinchState.startDist = d;
+        pinchState.lastDist = d;
+        pinchState.lastTs = performance.now();
+        pinchState.lastVel = 0;
+        pinchState.startScale = lensState.floatScale || 1;
+        freeDrag.kind = null;
+        lensState.dragging = true;
+        heatmapLens.classList.remove('lens-size-anim');
+        heatmapLens.classList.add('lens-resizing');
+      }, { passive: false });
+      heatmapLens.addEventListener('touchmove', (e) => {
+        if (!pinchState.active || !e.touches || e.touches.length < 2) return;
+        e.preventDefault();
+        const now = performance.now();
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        const dt = Math.max(8, now - pinchState.lastTs);
+        const vel = (d - pinchState.lastDist) / dt;
+        pinchState.lastDist = d;
+        pinchState.lastTs = now;
+        pinchState.lastVel = vel;
+        if (Math.abs(vel) > 0.45) tuckLensPetalsBriefly(180);
+        const nextScale = pinchState.startScale * (d / Math.max(12, pinchState.startDist));
+        setFloatingLensScale(nextScale, { allowRubberMin: true, haptic: true });
+      }, { passive: false });
+      const endPinch = () => {
+        if (!pinchState.active) return;
+        pinchState.active = false;
+        lensState.dragging = false;
+        heatmapLens.classList.remove('lens-resizing');
+        const maxS = getMaxFloatScale();
+        if (lensState.miniFolded || lensState.floatScale <= 0.64) {
+          dockFloatingLensToBar(lensState.originPos, true, { asMini: true });
+        } else if (pinchState.lastVel < -0.55) {
+          tuckLensPetalsBriefly(240);
+          if (pinchState.startScale > 1.15) {
+            setFloatingLensScale(1.0, { animate: true, haptic: false });
+            if (typeof Haptics !== 'undefined') Haptics.play('latch');
+          } else {
+            dockFloatingLensToBar(lensState.originPos, true, { asMini: true });
+          }
+        } else if (lensState.floatScale < 1.0) {
+          setFloatingLensScale(1.0, { animate: true, haptic: false });
+        } else if (lensState.floatScale >= maxS * 0.94) {
+          setFloatingLensScale(maxS, { animate: true, haptic: false });
+        }
+      };
+      heatmapLens.addEventListener('touchend', endPinch);
+      heatmapLens.addEventListener('touchcancel', endPinch);
+
+      window.addEventListener('pointermove', (e) => {
+        if (!freeDrag.kind || e.pointerId !== freeDrag.pid) return;
+        e.stopPropagation();
+        const dx = e.clientX - freeDrag.sx;
+        const dy = e.clientY - freeDrag.sy;
+        const dist = Math.hypot(dx, dy);
+
+        if (freeDrag.kind === 'tab') {
+          if (!freeDrag.unclipped) {
+            // Проекция по диагонали 4:30 (вниз-вправо) плавно вытягивает ручку в реальном времени
+            const proj = (dx + dy) * 0.7071;
+            const pullF = Math.max(0.26, Math.min(1, 0.26 + Math.max(0, proj, dist * 0.55) / 28));
+            heatmapLens.style.setProperty('--handle-pull', pullF.toFixed(3));
+            heatmapLens.style.setProperty('--handle-alpha', Math.min(1, 0.72 + pullF * 0.28).toFixed(3));
+            if (dist >= 6) freeDrag.moved = true;
+            if (dist >= 28 || Math.abs(dy) >= 24) {
+              const cur = getCurrentLensCenter();
+              startCarryTransition(e.clientX, e.clientY, cur.cx, cur.cy);
+            }
+            return;
+          }
+          const pos = applyFloatingLensPos(e.clientX + freeDrag.offsetX, e.clientY + freeDrag.offsetY);
+          heatmapLens.classList.toggle('lens-snap-ready', isPointOverHeatmapBar(pos.x, pos.y));
+          return;
+        }
+
+        if (freeDrag.kind === 'handle') {
+          if (!freeDrag.unclipped) {
+            if (dist >= 6) {
+              freeDrag.moved = true;
+              const cur = getCurrentLensCenter();
+              startCarryTransition(e.clientX, e.clientY, cur.cx, cur.cy);
+            }
+            return;
+          }
+          const pos = applyFloatingLensPos(e.clientX + freeDrag.offsetX, e.clientY + freeDrag.offsetY);
+          heatmapLens.classList.toggle('lens-snap-ready', isPointOverHeatmapBar(pos.x, pos.y));
+          return;
+        }
+
+        if (freeDrag.kind === 'float-move') {
+          if (dist >= 4) freeDrag.moved = true;
+          if (!freeDrag.moved) return;
+          const pos = applyFloatingLensPos(e.clientX + freeDrag.offsetX, e.clientY + freeDrag.offsetY);
+          heatmapLens.classList.toggle('lens-snap-ready', isPointOverHeatmapBar(pos.x, pos.y, e.clientY));
+          return;
+        }
+
+        if (freeDrag.kind === 'rotate') {
+          const c = getCurrentLensCenter();
+          const curAngle = Math.atan2(e.clientY - c.cy, e.clientX - c.cx) * (180 / Math.PI);
+          let delta = curAngle - freeDrag.prevPtrAngle;
+          while (delta > 180) delta -= 360;
+          while (delta < -180) delta += 360;
+          freeDrag.prevPtrAngle = curAngle;
+          if (Math.abs(delta) > 0.05) {
+            freeDrag.moved = true;
+            setLensFocusAngle(lensState.focusAngle + delta, true);
+          }
+          return;
+        }
+
+        if (freeDrag.kind === 'resize') {
+          const c = getCurrentLensCenter();
+          const now = performance.now();
+          const curDist = Math.hypot(e.clientX - c.cx, e.clientY - c.cy);
+          const radialDelta = curDist - freeDrag.startRadialDist;
+          if (Math.abs(radialDelta) >= 4 || dist >= 6) freeDrag.moved = true;
+          const dt = Math.max(8, now - freeDrag.lastRadialTs);
+          const vel = (curDist - freeDrag.lastRadialDist) / dt;
+          freeDrag.lastRadialDist = curDist;
+          freeDrag.lastRadialTs = now;
+          freeDrag.lastRadialVel = vel;
+          // При резком приближении/уменьшении остальные лепестки стремительно прячутся внутрь ободка!
+          if (Math.abs(vel) > 0.40) {
+            tuckLensPetalsBriefly(190);
+          }
+          // 1:1 физическое следование кромки лупы за пальцем (внешний радиус ободка = 74 * 0.5623 = 41.6px)
+          const nextScale = freeDrag.startScale + radialDelta / 41.6;
+          setFloatingLensScale(nextScale, { allowRubberMin: true, haptic: true });
+        }
+      });
+
+      const endFreeDrag = (e) => {
+        if (!freeDrag.kind || e.pointerId !== freeDrag.pid) return;
+        e.stopPropagation();
+        if (freeDrag.captureEl) {
+          try { freeDrag.captureEl.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        const kind = freeDrag.kind;
+        const wasUnclipped = freeDrag.unclipped;
+        const wasMoved = freeDrag.moved;
+        freeDrag.kind = null;
+        freeDrag.pid = null;
+        freeDrag.captureEl = null;
+        freeDrag.moved = false;
+        freeDrag.unclipped = false;
+        lensState.dragging = false;
+
+        if (kind === 'tab') {
+          if (wasUnclipped) {
+            if (isPointOverHeatmapBar(lensState.floatX, lensState.floatY)) {
+              dockFloatingLensToBar(getBarNormAtClientX(lensState.floatX), true);
+            } else {
+              enterLensFloatingAt(lensState.floatX, lensState.floatY);
+            }
+          } else {
+            // Короткий тап или лёгкая потяжка за хлястик -> ручка полностью выросла и ждёт переноса!
+            enterLensHandleExtended();
+          }
+          return;
+        }
+
+        if (kind === 'handle') {
+          if (wasUnclipped) {
+            if (isPointOverHeatmapBar(lensState.floatX, lensState.floatY)) {
+              dockFloatingLensToBar(getBarNormAtClientX(lensState.floatX), true);
+            } else {
+              enterLensFloatingAt(lensState.floatX, lensState.floatY);
+            }
+          } else if (!wasMoved) {
+            // Повторный чистый клик по выдвинутой ручке без переноса -> аккуратно убирает ручку обратно
+            resetLensFreeState();
+            heatmapLens.classList.add('visible', 'brain-mode', 'brain-expanded');
+            positionLensEl(lensState.pos);
+            scheduleBrainLensShrink();
+          } else {
+            scheduleBrainLensShrink();
+          }
+          return;
+        }
+
+        if (kind === 'float-move') {
+          heatmapLens.classList.remove('lens-snap-ready');
+          if (wasMoved && isPointOverHeatmapBar(lensState.floatX, lensState.floatY, e.clientY)) {
+            dockFloatingLensToBar(getBarNormAtClientX(lensState.floatX), true);
+          }
+          return;
+        }
+
+        if (kind === 'rotate') {
+          heatmapLens.classList.remove('lens-rotating');
+          return;
+        }
+
+        if (kind === 'resize') {
+          heatmapLens.classList.remove('lens-resizing');
+          if (freeDrag.activePetalVis) {
+            freeDrag.activePetalVis.classList.remove('active');
+            freeDrag.activePetalVis = null;
+          }
+          const maxS = getMaxFloatScale();
+          if (!wasMoved) {
+            // Короткий тап по лепестку: на максимуме (галочки внутрь) быстро сворачивает лупу обратно к 1×, иначе шагом расширяет
+            tuckLensPetalsBriefly(230);
+            if (lensState.atMax) {
+              setFloatingLensScale(1.0, { animate: true, haptic: false });
+              if (typeof Haptics !== 'undefined') Haptics.play('latch');
+              tgHaptic('medium');
+            } else {
+              const stepUp = Math.min(maxS, (lensState.floatScale || 1) + Math.max(0.55, (maxS - 1) * 0.34));
+              setFloatingLensScale(stepUp, { animate: true, haptic: true });
+            }
+            return;
+          }
+          // Если лупа сжата до мини-вида (лопасти плавно заехали внутрь ободка) -> при отпускании перепрыгивает на исходное место шкалы мини-лупой!
+          if (lensState.miniFolded || lensState.floatScale <= 0.64) {
+            dockFloatingLensToBar(lensState.originPos, true, { asMini: true });
+            return;
+          }
+          // Резкий рывок внутрь -> быстрое сворачивание (с крупной до 1×, либо с 1× прямо мини-лупой на исходное место шкалы!)
+          if (freeDrag.lastRadialVel < -0.52) {
+            tuckLensPetalsBriefly(240);
+            if (freeDrag.startScale > 1.15) {
+              setFloatingLensScale(1.0, { animate: true, haptic: false });
+              if (typeof Haptics !== 'undefined') Haptics.play('latch');
+              tgHaptic('medium');
+            } else {
+              dockFloatingLensToBar(lensState.originPos, true, { asMini: true });
+            }
+            return;
+          }
+          // Отпустили в промежутке (лопасти заехали лишь наполовину) -> плавно пружиним обратно к 1× и лопасти выезжают наружу!
+          if (lensState.floatScale < 1.0) {
+            setFloatingLensScale(1.0, { animate: true, haptic: false });
+          } else if (lensState.floatScale >= maxS * 0.94) {
+            setFloatingLensScale(maxS, { animate: true, haptic: false });
+          }
+        }
+      };
+
+      window.addEventListener('pointerup', endFreeDrag);
+      window.addEventListener('pointercancel', endFreeDrag);
+    })();
+
     // Тап в любую часть экрана вне полоски и лупы сразу плавно сворачивает раскрытую лупу обратно в мини-лупу
     document.addEventListener('pointerdown', (e) => {
       if (!lensState.visible || lensState.dragging) return;
+      if (isLensDetached()) return;
       if (state.brainViewOpen) return;
       if (!heatmapLens.classList.contains('brain-expanded')) return;
       if (e.target.closest('#heatmapBarWrap') || e.target.closest('#heatmapLens')) return;
@@ -13224,7 +15212,7 @@
           scheduleHeatmapRender();
           return;
         }
-        if (lensState.visible && !state.brainViewOpen && !state.menuOpen && !state.recording) {
+        if (lensState.visible && !isLensDetached() && !state.brainViewOpen && !state.menuOpen && !state.recording) {
           const p = getBarNormForCenteredPoem();
           lensState.pos = p;
           positionLensEl(p);
@@ -13365,7 +15353,7 @@
     /* Плавное следование мини-лупы за текущим произнесённым словом во время работы микрофона (развёрнутая лупа всегда хранит 3 полные строки!) */
     function setLiveLensTargetForWord(wordIdx) {
       if (!state.recording || state.menuOpen || state.brainViewOpen) return;
-      if (!lensState.visible || lensState.dragging || heatmapLens.classList.contains('brain-expanded')) return;
+      if (!lensState.visible || lensState.dragging || isLensDetached() || heatmapLens.classList.contains('brain-expanded')) return;
       if (!normWords.length) return;
       const clampedIdx = Math.max(0, Math.min(normWords.length - 1, wordIdx | 0));
       const p = wordNormPos[clampedIdx] !== undefined
@@ -13375,7 +15363,7 @@
       if (!lensLiveTrackRaf) {
         const tick = () => {
           lensLiveTrackRaf = null;
-          if (!state.recording || !lensState.visible || lensState.dragging ||
+          if (!state.recording || !lensState.visible || lensState.dragging || isLensDetached() ||
               heatmapLens.classList.contains('brain-expanded') || state.brainViewOpen || state.menuOpen) {
             return;
           }
@@ -13401,7 +15389,7 @@
       const trackW = Math.max(10, barRect.width - padX * 2);
       const exactBarX = barRect.left + padX + Math.max(0, Math.min(1, normX)) * trackW;
       const barMidY = barRect.top + barRect.height * 0.5;
-      if (lensState.visible && heatmapLens && !state.menuOpen) {
+      if (lensState.visible && !isLensDetached() && heatmapLens && !state.menuOpen) {
         const lr = heatmapLens.getBoundingClientRect();
         if (lr.width > 12 && lr.height > 12) {
           const lx = lr.left + lr.width * 0.5;
@@ -15170,12 +17158,16 @@
             const cardsOpen = Boolean(document.getElementById('poemCardsOverlay')?.classList.contains('open'));
             if (axis === 'tulle' && !state.menuOpen && !state.brainViewOpen && !cardsOpen && Math.abs(stepX) > 0.22) {
               // Провод влево (stepX < 0) при правом расположении тюли -> прикрывает тюль (увеличивает tulleRatio)
+              const w = appEl.clientWidth || window.innerWidth || 390;
+              const minCurtain = getMinCurtainRatio(w);
+              const minTulle = getMinTulleRatio(w);
+              const peekRatio = TULLE_PEEK_PX / Math.max(1, w);
               const dirSign = state.tulleSide === 'left' ? 1 : -1;
               const deltaRatio = (stepX / ORB_SIZE) * 1.48 * dirSign;
               const prevTulle = state.tulleRatio;
-              state.tulleRatio = Math.max(0.05, Math.min(1, state.tulleRatio + deltaRatio));
+              state.tulleRatio = Math.max(minTulle, Math.min(1, state.tulleRatio + deltaRatio));
               if (state.tulleSide !== 'left') {
-                state.curtainRatio = Math.min(state.curtainRatio, state.tulleRatio);
+                state.curtainRatio = Math.max(minCurtain, Math.min(state.curtainRatio, state.tulleRatio - peekRatio));
               }
               tulleDirty = true;
               applyCurtains(false);
@@ -15408,6 +17400,7 @@
         heatmapBarWrap.classList.add('orb-shift');
         setTimeout(resizeHeatmapCanvases, 270);
         AirGestures.start();
+        if (typeof VoiceCardCapture !== 'undefined') VoiceCardCapture.onLiveCameraStart();
 
         const AC = window.AudioContext || window.webkitAudioContext;
         mixAudioCtx = new AC();
@@ -15504,6 +17497,7 @@
     function stopLiveVideo() {
       state.liveVideoActive = false;
       if (typeof AirGestures !== 'undefined') AirGestures.stop();
+      if (typeof VoiceCardCapture !== 'undefined') VoiceCardCapture.onLiveCameraStop();
       liveVideoOrb.classList.remove('active');
       heatmapBarWrap.classList.remove('orb-shift');
       setTimeout(resizeHeatmapCanvases, 270);
@@ -17429,6 +19423,26 @@
     function applyCurtains(animate = false) {
       const w = appEl.clientWidth || window.innerWidth || 390;
       const isLeft = state.tulleSide === 'left';
+      const minCurtain = getMinCurtainRatio(w);
+      const minTulle = getMinTulleRatio(w);
+      const peekRatio = TULLE_PEEK_PX / Math.max(1, w);
+      if (lastCurtainLayoutW && Math.abs(lastCurtainLayoutW - w) >= 1) {
+        if (curtainIsParked) state.curtainRatio = minCurtain;
+        if (tulleIsParked) state.tulleRatio = minTulle;
+      }
+      lastCurtainLayoutW = w;
+      if (state.curtainRatio < minCurtain) state.curtainRatio = minCurtain;
+      if (!isLeft) {
+        const minTulleNow = state.curtainRatio >= 0.985
+          ? state.curtainRatio
+          : Math.min(1, Math.max(minTulle, state.curtainRatio + peekRatio));
+        if (state.tulleRatio < minTulleNow) state.tulleRatio = minTulleNow;
+      } else if (state.tulleRatio < minTulle) {
+        state.tulleRatio = minTulle;
+      }
+      curtainIsParked = state.curtainRatio <= minCurtain + 0.0015;
+      tulleIsParked = state.tulleRatio <= minTulle + 0.0015;
+
       tulleLayer.classList.toggle('side-left', isLeft);
       tullePanel.classList.toggle('side-left', isLeft);
       tulleLayer.classList.toggle('menu-anim', animate);
@@ -19238,36 +21252,36 @@
         }
       }
 
-      function openAddModal(colId) {
+      function openAddModal(colId, initialText = '') {
         addTargetCol = colId === 'heart' ? 'heart' : 'brain';
         if (addTitle) addTitle.textContent = addTargetCol === 'heart' ? 'Новый стих · в Сердце' : 'Новый стих · в Мозг';
-        if (addTextarea) addTextarea.value = '';
+        if (addTextarea) addTextarea.value = typeof initialText === 'string' ? initialText : '';
         if (addModal) {
           addModal.classList.add('open');
           addModal.setAttribute('aria-hidden', 'false');
+          if (typeof VoiceCardCapture !== 'undefined') VoiceCardCapture.onAddModalOpened(addTargetCol, initialText);
           setTimeout(() => { try { addTextarea.focus(); } catch (_) {} }, 120);
         }
       }
 
       function closeAddModal() {
+        if (typeof VoiceCardCapture !== 'undefined') VoiceCardCapture.onAddModalClosed();
         if (addModal) {
           addModal.classList.remove('open');
           addModal.setAttribute('aria-hidden', 'true');
         }
       }
 
-      function saveNewCardFromModal() {
-        const text = (addTextarea && addTextarea.value || '').trim();
-        if (!text) {
-          closeAddModal();
-          return;
-        }
+      function createCardDirect(rawText, colId = 'brain', activateMain = true) {
+        const text = (rawText || '').trim();
+        if (!text) return null;
+        const targetCol = colId === 'heart' ? 'heart' : 'brain';
         const now = Date.now();
         const newCard = {
-          id: makeId(addTargetCol === 'heart' ? 'h' : 'b'),
+          id: makeId(targetCol === 'heart' ? 'h' : 'b'),
           catId: currentCatId || 'poems',
           text,
-          col: addTargetCol,
+          col: targetCol,
           bgId: 'midnight',
           lastLineIdx: 0,
           lastScrollTop: 0,
@@ -19276,16 +21290,27 @@
           trashedAt: null
         };
         cards.unshift(newCard);
-        if (addTargetCol === 'brain') {
+        if (targetCol === 'brain' && activateMain) {
           activateCardOnMain(newCard.id);
         } else {
           saveStore();
         }
-        renderColumn(addTargetCol);
-        const sc = colScrollEls.get(addTargetCol);
+        renderColumn(targetCol);
+        const sc = colScrollEls.get(targetCol);
         if (sc) sc.scrollTop = 0;
-        closeAddModal();
         tgHaptic('medium');
+        return newCard;
+      }
+
+      function saveNewCardFromModal() {
+        const text = (addTextarea && addTextarea.value || '').trim();
+        if (!text) {
+          closeAddModal();
+          return;
+        }
+        createCardDirect(text, addTargetCol, true);
+        if (typeof VoiceCardCapture !== 'undefined') VoiceCardCapture.onCardSaved();
+        closeAddModal();
       }
 
       function openHeartSearch() {
@@ -20172,6 +22197,9 @@
         open,
         close,
         toggle,
+        openAddModal,
+        closeAddModal,
+        createCardDirect,
         isOpen: () => isOpen,
         isOpenedFromDrawer: () => openedFromDrawer,
         getCurrentCategoryId: () => currentCatId,
@@ -22522,15 +24550,21 @@
       }
 
       const curtainDelta = -dx / w;
+      const minCurtain = getMinCurtainRatio(w);
+      const minTulle = getMinTulleRatio(w);
+      const peekRatio = TULLE_PEEK_PX / Math.max(1, w);
       const prevTulle = state.tulleRatio;
       const prevCurtain = state.curtainRatio;
       if (gesture.mode === 'curtain') {
-        state.curtainRatio = Math.max(0.03, Math.min(1, gesture.startCurtain + curtainDelta));
+        state.curtainRatio = Math.max(minCurtain, Math.min(1, gesture.startCurtain + curtainDelta));
         if (!state.brainViewOpen && state.tulleSide === 'right') {
-          state.tulleRatio = Math.max(state.tulleRatio, state.curtainRatio);
+          const minTulleWithCurtain = state.curtainRatio >= 0.985
+            ? state.curtainRatio
+            : Math.min(1, state.curtainRatio + peekRatio);
+          state.tulleRatio = Math.max(state.tulleRatio, minTulleWithCurtain);
         }
         if (state.curtainRatio >= 0.85) triggerCurtainHUD();
-        if ((prevCurtain < 0.995 && state.curtainRatio >= 0.995) || (prevCurtain > 0.035 && state.curtainRatio <= 0.035)) {
+        if ((prevCurtain < 0.995 && state.curtainRatio >= 0.995) || (prevCurtain > minCurtain + 0.005 && state.curtainRatio <= minCurtain + 0.005)) {
           Haptics.play('edge');
         }
       } else {
@@ -22561,13 +24595,13 @@
         }
 
         const tulleDelta = state.tulleSide === 'left' ? (dx / w) : (-dx / w);
-        state.tulleRatio = Math.max(0.05, Math.min(1, gesture.startTulle + tulleDelta));
+        state.tulleRatio = Math.max(minTulle, Math.min(1, gesture.startTulle + tulleDelta));
         if (state.tulleSide === 'right') {
-          state.curtainRatio = Math.min(state.curtainRatio, state.tulleRatio);
+          state.curtainRatio = Math.max(minCurtain, Math.min(state.curtainRatio, state.tulleRatio - peekRatio));
         }
         if (prevTulle < 0.22 && state.tulleRatio >= 0.22) Haptics.play('latch');
         if (state.tulleRatio >= 0.22) triggerTulleHUD();
-        if ((prevTulle < 0.995 && state.tulleRatio >= 0.995) || (prevTulle > 0.055 && state.tulleRatio <= 0.055)) {
+        if ((prevTulle < 0.995 && state.tulleRatio >= 0.995) || (prevTulle > minTulle + 0.005 && state.tulleRatio <= minTulle + 0.005)) {
           Haptics.play('edge');
         }
       }
@@ -22721,6 +24755,7 @@
       appEl.addEventListener('wheel', (e) => {
         // Пока открыты карточки (хоть из хлястика, хоть из Студии) — тюль и задний экран 100% НЕ реагируют!
         if (typeof PoemCardsApp !== 'undefined' && PoemCardsApp.isOpen()) return;
+        if (typeof CorniceQrDrawer !== 'undefined' && CorniceQrDrawer.isWheelLocked()) return;
         if (gesture.active || e.ctrlKey) return;
         const tgt = e.target && e.target.closest ? e.target : null;
         if (tgt && tgt.closest('.create-btn-popup.visible, .magic-custom-popup.visible, .poem-cards-overlay.open, .card-capsule-modal.open')) return;
@@ -22753,6 +24788,22 @@
         }
 
         if (tgt && tgt.closest('textarea, input')) return;
+
+        // 1B) Если лупа снята со шкалы и курсор на ней -> скролл/свайп двумя пальцами плавно крутит кольцо фокусировки!
+        if (lensState.mode === 'floating' && tgt && tgt.closest('#heatmapLens')) {
+          e.preventDefault();
+          e.stopPropagation();
+          const stepDeg = (dx + dy) * 0.36;
+          if (Math.abs(stepDeg) > 0.05) {
+            heatmapLens.classList.add('lens-rotating');
+            setLensFocusAngle(lensState.focusAngle + stepDeg, true);
+            clearTimeout(lensState.rotWheelTimer);
+            lensState.rotWheelTimer = setTimeout(() => {
+              heatmapLens.classList.remove('lens-rotating');
+            }, 240);
+          }
+          return;
+        }
 
         // 2) Курсор лежит на строке шкалы прогресса или на линзе:
         //    - вверх/вниз -> скроллим стих (и линза катается по словам/строчкам!)
@@ -22878,15 +24929,18 @@
         tulleWheel.overPullAccum = 0;
 
         const prevTulle = state.tulleRatio;
+        const minCurtain = getMinCurtainRatio(w);
+        const minTulle = getMinTulleRatio(w);
+        const peekRatio = TULLE_PEEK_PX / Math.max(1, w);
         const tulleDelta = state.tulleSide === 'left' ? (-dx / effW) : (dx / effW);
-        state.tulleRatio = Math.max(0.05, Math.min(1, state.tulleRatio + tulleDelta));
+        state.tulleRatio = Math.max(minTulle, Math.min(1, state.tulleRatio + tulleDelta));
         if (state.tulleSide === 'right') {
-          state.curtainRatio = Math.min(state.curtainRatio, state.tulleRatio);
+          state.curtainRatio = Math.max(minCurtain, Math.min(state.curtainRatio, state.tulleRatio - peekRatio));
         }
 
         if (prevTulle < 0.22 && state.tulleRatio >= 0.22) Haptics.play('latch');
         if (state.tulleRatio >= 0.22) triggerTulleHUD();
-        if ((prevTulle < 0.995 && state.tulleRatio >= 0.995) || (prevTulle > 0.055 && state.tulleRatio <= 0.055)) {
+        if ((prevTulle < 0.995 && state.tulleRatio >= 0.995) || (prevTulle > minTulle + 0.005 && state.tulleRatio <= minTulle + 0.005)) {
           Haptics.play('edge');
         }
         applyCurtains(false);
@@ -23677,6 +25731,10 @@
       swipeTrack.classList.toggle('visible', lockTrackVisible);
       if (micStatusPill) {
         micStatusPill.classList.toggle('under-lock-track', lockTrackVisible);
+      }
+      const micNewCardPillEl = document.getElementById('micNewCardPill');
+      if (micNewCardPillEl) {
+        micNewCardPillEl.classList.toggle('under-lock-track', lockTrackVisible);
       }
       echoBtn.classList.toggle('active', state.echoPlaying);
       echoBtn.classList.toggle('waiting', state.echoWaiting);
@@ -24841,14 +26899,28 @@
 
         tinySessionEventsHandler = (evList) => {
           if (!state.recording || myToken !== sessionToken) return;
+          const modalDict = typeof VoiceCardCapture !== 'undefined' && VoiceCardCapture.isModalDictating();
           for (let i = 0; i < evList.length; i++) {
             const e = evList[i];
             if (e.type === 'partial') {
               const combined = (e.open || []).concat(e.tail || []);
-              if (combined.length) feedTinyWords(combined, 'partial');
+              if (combined.length) {
+                if (typeof VoiceCardCapture !== 'undefined') {
+                  const rawTxt = combined.map(w => (w && typeof w.text === 'string' ? w.text.trim() : '')).filter(Boolean).join(' ');
+                  if (rawTxt) VoiceCardCapture.onMainSpeech(rawTxt, false, 'tiny');
+                }
+                if (!modalDict) feedTinyWords(combined, 'partial');
+              }
             } else if (e.type === 'commit' || e.type === 'replace') {
-              if (e.words && e.words.length) feedTinyWords(e.words, e.type);
-              else lastPartialNorms = [];
+              if (e.words && e.words.length) {
+                if (typeof VoiceCardCapture !== 'undefined') {
+                  const rawTxt = e.words.map(w => (w && typeof w.text === 'string' ? w.text.trim() : '')).filter(Boolean).join(' ');
+                  if (rawTxt) VoiceCardCapture.onMainSpeech(rawTxt, true, 'tiny');
+                }
+                if (!modalDict) feedTinyWords(e.words, e.type);
+              } else {
+                lastPartialNorms = [];
+              }
             }
           }
         };
@@ -25037,9 +27109,15 @@
               }
               lastFinalIdx = p;
             }
+            const modalDict = typeof VoiceCardCapture !== 'undefined' && VoiceCardCapture.isModalDictating();
             for (let r = startR; r < event.results.length; r++) {
               const res = event.results[r];
               if (!res || !res.length) continue;
+              const rawCapture = ((res[0] && res[0].transcript) || '').trim();
+              if (rawCapture && typeof VoiceCardCapture !== 'undefined') {
+                VoiceCardCapture.onMainSpeech(rawCapture, Boolean(res.isFinal), 'ws_' + r);
+              }
+              if (modalDict) continue;
               const bestText = pickBestSpeechAlternative(res, state.spokenCount);
               if (!bestText) continue;
 
@@ -25172,6 +27250,13 @@
             if (!transcript) {
               if (data.is_final) lastUtteranceNorms = [];
               return;
+            }
+            if (typeof VoiceCardCapture !== 'undefined') {
+              VoiceCardCapture.onMainSpeech(transcript, Boolean(data.is_final), 'dg');
+              if (VoiceCardCapture.isModalDictating()) {
+                lastUtteranceNorms = data.is_final ? [] : transcript.split(/\s+/).map(normalizeWord).filter(Boolean);
+                return;
+              }
             }
             const norms = transcript.split(/\s+/).map(normalizeWord).filter(Boolean);
             const prevLen = lastUtteranceNorms.length;
@@ -25385,6 +27470,10 @@
 
         if (wasRecording && typeof SessionEcho !== 'undefined') {
           SessionEcho.finishRecording();
+        }
+
+        if (wasRecording && typeof VoiceCardCapture !== 'undefined') {
+          VoiceCardCapture.onMainMicStop({ matchedWords: readList.length });
         }
 
         updateVoiceUI();
@@ -26044,8 +28133,781 @@
       if (typeof SessionEcho !== 'undefined') {
         SessionEcho.startRecording();
       }
+      if (typeof VoiceCardCapture !== 'undefined') {
+        VoiceCardCapture.onMainMicStart();
+      }
       SpeechEngine.start();
     }
+
+    /* ==================== ЗАПИСЬ РЕЧИ В НОВУЮ КАРТОЧКУ (МИКРОФОН + КАМЕРА: СТИХ / ПЕСНЯ / КИНО) ==================== */
+    const VoiceCardCapture = (() => {
+      const panel = document.getElementById('cardCapturePanel');
+      const micCapBtn = document.getElementById('cardCapMicBtn');
+      const camCapBtn = document.getElementById('cardCapCamBtn');
+      const micCapLabel = document.getElementById('cardCapMicLabel');
+      const camCapLabel = document.getElementById('cardCapCamLabel');
+      const camPreviewWrap = document.getElementById('cardCapCamPreview');
+      const camPreviewVideo = document.getElementById('cardCapCamVideo');
+      const langBtn = document.getElementById('cardCapLangBtn');
+      const modesWrap = document.getElementById('cardCaptureModes');
+      const liveWrap = document.getElementById('cardCapLive');
+      const liveTextEl = document.getElementById('cardCapLiveText');
+      const addModal = document.getElementById('cardAddModal');
+      const addTextarea = document.getElementById('cardAddTextarea');
+
+      const micPill = document.getElementById('micNewCardPill');
+      const micPillCount = document.getElementById('micNewCardCount');
+      const camPill = document.getElementById('camNewCardPill');
+      const camPillCount = document.getElementById('camNewCardCount');
+
+      const offerToast = document.getElementById('captureOfferToast');
+      const offerLabel = document.getElementById('captureOfferLabel');
+      const offerPreview = document.getElementById('captureOfferPreview');
+      const offerOpenBtn = document.getElementById('captureOfferOpenBtn');
+      const offerSaveBtn = document.getElementById('captureOfferSaveBtn');
+      const offerCloseBtn = document.getElementById('captureOfferCloseBtn');
+
+      let lang = 'ru'; // 'ru' | 'en'
+      let style = 'poem'; // 'poem' | 'song' | 'quote'
+
+      // Общий буфер текущей сессии (микрофон / камера / прямая диктовка в модалке)
+      let sessionSource = null; // 'mic' | 'camera' | 'modal_mic' | 'modal_cam' | null
+      let segments = []; // [{ text, gapMs }]
+      let interimText = '';
+      let lastSegmentAt = 0;
+      let lastRawKey = '';
+      let basePrefix = '';
+      let userEditedTextarea = false;
+      let consumedIntoModal = false;
+      let modalDictating = false;
+      let modalStartedMainMic = false;
+
+      // Собственное распознавание Web Speech (для камеры и прямой диктовки в модалке)
+      let ownRec = null;
+      let ownRecKind = null; // 'camera' | 'modal' | null
+      let ownRecRestartTimer = null;
+      let ownRecRunId = 0;
+
+      // Поток камеры внутри модалки «Новый стих»
+      let modalCamStream = null;
+
+      // Состояние тоста-предложения
+      let offerText = '';
+      let offerTimer = null;
+
+      function isAddModalOpen() {
+        return Boolean(addModal && addModal.classList.contains('open'));
+      }
+
+      function getWebSpeechCtor() {
+        return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+      }
+
+      function getLangCode() {
+        return lang === 'en' ? 'en-US' : 'ru-RU';
+      }
+
+      function cleanSpaces(str) {
+        return (str || '').replace(/\s+/g, ' ').trim();
+      }
+
+      function capitalizeFirst(str) {
+        const s = cleanSpaces(str);
+        if (!s) return '';
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+
+      function countWords(str) {
+        const s = cleanSpaces(str);
+        if (!s) return 0;
+        return s.split(/\s+/).filter(Boolean).length;
+      }
+
+      // Срезаем кумулятивный повтор Android Chrome / TinyASR replace относительно хвоста предыдущих фраз
+      function stripCaptureOverlap(incomingRaw) {
+        const incoming = cleanSpaces(incomingRaw);
+        if (!incoming) return '';
+        if (!segments.length) return incoming;
+
+        const inWords = incoming.split(' ');
+        const inNorm = inWords.map(w => w.toLowerCase().replace(/[^a-zа-яё0-9]/gi, ''));
+
+        const tailWords = segments.slice(-4).map(s => s.text).join(' ').split(/\s+/).filter(Boolean);
+        const tailNorm = tailWords.map(w => w.toLowerCase().replace(/[^a-zа-яё0-9]/gi, ''));
+
+        // 1. Полное совпадение или суффикс-повтор последней фразы
+        const lastNormStr = segments[segments.length - 1].text.toLowerCase().replace(/[^a-zа-яё0-9\s]/gi, '').trim();
+        const inNormStr = inNorm.join(' ').trim();
+        if (!inNormStr || inNormStr === lastNormStr) return '';
+
+        // 2. Максимальное перекрытие хвоста уже записанного с началом нового
+        const maxOv = Math.min(tailNorm.length, inNorm.length, 16);
+        let bestOv = 0;
+        for (let k = maxOv; k >= 1; k--) {
+          let ok = true;
+          for (let j = 0; j < k; j++) {
+            if (tailNorm[tailNorm.length - k + j] !== inNorm[j]) { ok = false; break; }
+          }
+          if (ok) { bestOv = k; break; }
+        }
+        if (bestOv >= inWords.length) return '';
+        return bestOv > 0 ? inWords.slice(bestOv).join(' ') : incoming;
+      }
+
+      function formatSegments(segList, fmtStyle) {
+        if (!segList.length) return '';
+        if (fmtStyle === 'quote') {
+          let out = '';
+          for (let i = 0; i < segList.length; i++) {
+            const seg = segList[i];
+            const txt = cleanSpaces(seg.text);
+            if (!txt) continue;
+            if (!out) {
+              out = capitalizeFirst(txt);
+            } else if (seg.gapMs > 2200) {
+              const prevEnd = out.slice(-1);
+              if (!/[.!?…—]/.test(prevEnd)) out += '.';
+              out += '\n' + capitalizeFirst(txt);
+            } else {
+              const prevEnd = out.slice(-1);
+              out += ' ' + (/[.!?…]/.test(prevEnd) ? capitalizeFirst(txt) : txt);
+            }
+          }
+          return out;
+        }
+        // 'poem' и 'song' — каждая фраза с новой строки с заглавной буквы; длинная пауза — новая строфа
+        const stanzaGap = fmtStyle === 'song' ? 2500 : 3500;
+        let out = '';
+        for (let i = 0; i < segList.length; i++) {
+          const seg = segList[i];
+          const line = capitalizeFirst(seg.text);
+          if (!line) continue;
+          if (!out) {
+            out = line;
+          } else if (seg.gapMs > stanzaGap) {
+            out += '\n\n' + line;
+          } else {
+            out += '\n' + line;
+          }
+        }
+        return out;
+      }
+
+      function getFullFormattedText(includeInterim = false) {
+        const list = includeInterim && cleanSpaces(interimText)
+          ? segments.concat([{ text: cleanSpaces(interimText), gapMs: 0 }])
+          : segments;
+        const body = formatSegments(list, style);
+        if (!basePrefix) return body;
+        if (!body) return basePrefix;
+        const sep = basePrefix.endsWith('\n') ? '' : '\n';
+        return basePrefix + sep + body;
+      }
+
+      function getTotalCapturedWords() {
+        const segText = segments.map(s => s.text).join(' ');
+        const combined = cleanSpaces(segText + ' ' + interimText);
+        return countWords(combined);
+      }
+
+      function syncTextareaFromSegments() {
+        if (!addTextarea || !isAddModalOpen()) return;
+        const full = getFullFormattedText(false);
+        if (full || !userEditedTextarea) {
+          addTextarea.value = full;
+          addTextarea.scrollTop = addTextarea.scrollHeight;
+        }
+      }
+
+      function updateLiveUI() {
+        const words = getTotalCapturedWords();
+        const countLabel = words > 0 ? `${words} сл.` : '';
+
+        // 1. Плашка над главным микрофоном
+        if (micPill) {
+          const showMicPill = Boolean(state.recording && !isAddModalOpen());
+          micPill.classList.toggle('visible', showMicPill);
+          micPill.classList.toggle('has-words', words > 0);
+          if (micPillCount) {
+            micPillCount.textContent = countLabel;
+            micPillCount.classList.toggle('visible', words > 0);
+          }
+        }
+
+        // 2. Плашка под кругляшком камеры
+        if (camPill) {
+          const showCamPill = Boolean(state.liveVideoActive && !isAddModalOpen());
+          camPill.classList.toggle('visible', showCamPill);
+          camPill.classList.toggle('has-words', words > 0);
+          if (camPillCount) {
+            camPillCount.textContent = countLabel;
+            camPillCount.classList.toggle('visible', words > 0);
+          }
+        }
+
+        // 3. Панель внутри модалки «Новый стих»
+        const camActiveInModal = Boolean(modalCamStream) || (modalDictating && state.liveVideoActive);
+        const micActiveInModal = Boolean(modalDictating && !camActiveInModal);
+        if (panel) panel.classList.toggle('capturing', modalDictating);
+        if (micCapBtn) micCapBtn.classList.toggle('active', micActiveInModal);
+        if (camCapBtn) camCapBtn.classList.toggle('active', camActiveInModal);
+        if (micCapLabel) micCapLabel.textContent = micActiveInModal ? 'Стоп' : 'Запись';
+        if (camCapLabel) camCapLabel.textContent = camActiveInModal ? 'Стоп' : 'Камера';
+        if (camPreviewWrap) camPreviewWrap.classList.toggle('active', Boolean(modalCamStream));
+        if (langBtn) langBtn.textContent = lang.toUpperCase();
+
+        if (liveWrap && liveTextEl) {
+          if (modalDictating) {
+            liveWrap.classList.add('visible');
+            const preview = cleanSpaces(interimText);
+            if (preview) {
+              liveTextEl.textContent = `«${preview}»`;
+            } else {
+              const modeHint = style === 'song' ? 'Слушаю песню…' : (style === 'quote' ? 'Слушаю фразу…' : 'Слушаю стих…');
+              liveTextEl.textContent = words > 0 ? `${modeHint} (${words} сл.)` : modeHint;
+            }
+          } else {
+            liveWrap.classList.remove('visible');
+          }
+        }
+
+        if (modesWrap) {
+          modesWrap.querySelectorAll('.card-cap-chip').forEach((chip) => {
+            chip.classList.toggle('active', chip.dataset.capStyle === style);
+          });
+        }
+      }
+
+      function pushTranscript(rawText, isFinal, sourceTag = '') {
+        const cleaned = cleanSpaces(rawText);
+        if (!cleaned) return;
+        const now = Date.now();
+
+        if (isFinal) {
+          const deduped = stripCaptureOverlap(cleaned);
+          interimText = '';
+          if (deduped) {
+            const gapMs = lastSegmentAt > 0 ? (now - lastSegmentAt) : 0;
+            segments.push({ text: deduped, gapMs });
+            lastSegmentAt = now;
+            if (modalDictating && isAddModalOpen()) {
+              syncTextareaFromSegments();
+            }
+          }
+        } else {
+          // Убираем дубликат уже зафиксированного хвоста из interim-строки
+          const dedupedInterim = stripCaptureOverlap(cleaned);
+          interimText = dedupedInterim;
+          lastRawKey = sourceTag + ':' + cleaned;
+        }
+        updateLiveUI();
+      }
+
+      function flushInterimToSegments() {
+        const cleaned = cleanSpaces(interimText);
+        interimText = '';
+        if (!cleaned) return;
+        const deduped = stripCaptureOverlap(cleaned);
+        if (deduped) {
+          const now = Date.now();
+          const gapMs = lastSegmentAt > 0 ? (now - lastSegmentAt) : 0;
+          segments.push({ text: deduped, gapMs });
+          lastSegmentAt = now;
+        }
+      }
+
+      function resetSessionBuffer(src) {
+        sessionSource = src;
+        segments = [];
+        interimText = '';
+        lastSegmentAt = 0;
+        lastRawKey = '';
+        basePrefix = '';
+        userEditedTextarea = false;
+        consumedIntoModal = false;
+      }
+
+      function stopOwnRec() {
+        ownRecRunId++;
+        ownRecKind = null;
+        if (ownRecRestartTimer) {
+          clearTimeout(ownRecRestartTimer);
+          ownRecRestartTimer = null;
+        }
+        if (ownRec) {
+          const r = ownRec;
+          ownRec = null;
+          try { r.onresult = null; r.onerror = null; r.onend = null; r.stop(); } catch (_) {}
+          try { r.abort(); } catch (_) {}
+        }
+      }
+
+      function startOwnRec(kind) {
+        const Ctor = getWebSpeechCtor();
+        if (!Ctor) return false;
+        stopOwnRec();
+        ownRecKind = kind;
+        const myRun = ++ownRecRunId;
+        let lastFinalResultIdx = -1;
+
+        const spawn = () => {
+          if (myRun !== ownRecRunId || !ownRecKind) return;
+          if (state.recording) { stopOwnRec(); return; }
+          try {
+            const rec = new Ctor();
+            ownRec = rec;
+            rec.lang = getLangCode();
+            rec.continuous = true;
+            rec.interimResults = true;
+            rec.maxAlternatives = 1;
+
+            rec.onresult = (event) => {
+              if (myRun !== ownRecRunId || state.recording) return;
+              const startR = Math.max(0, typeof event.resultIndex === 'number' ? event.resultIndex : 0);
+              let latestInterim = '';
+              for (let r = startR; r < event.results.length; r++) {
+                const res = event.results[r];
+                if (!res || !res[0]) continue;
+                const txt = cleanSpaces(res[0].transcript || '');
+                if (!txt) continue;
+                if (res.isFinal) {
+                  if (r > lastFinalResultIdx) {
+                    lastFinalResultIdx = r;
+                    pushTranscript(txt, true, 'own_' + r);
+                  }
+                } else {
+                  latestInterim = latestInterim ? (latestInterim + ' ' + txt) : txt;
+                }
+              }
+              if (latestInterim) {
+                pushTranscript(latestInterim, false, 'own_i');
+              }
+            };
+
+            rec.onerror = (e) => {
+              if (myRun !== ownRecRunId) return;
+              const code = (e && e.error) || '';
+              if (code === 'not-allowed' || code === 'service-not-allowed') {
+                stopOwnRec();
+                if (kind === 'modal') {
+                  modalDictating = false;
+                  stopModalCamStream();
+                  updateLiveUI();
+                }
+              }
+            };
+
+            rec.onend = () => {
+              if (myRun !== ownRecRunId || !ownRecKind || state.recording) return;
+              flushInterimToSegments();
+              if (modalDictating && isAddModalOpen()) syncTextareaFromSegments();
+              updateLiveUI();
+              lastFinalResultIdx = -1;
+              ownRecRestartTimer = setTimeout(() => {
+                if (myRun === ownRecRunId && ownRecKind && !state.recording) spawn();
+              }, 240);
+            };
+
+            rec.start();
+          } catch (_) {
+            stopOwnRec();
+          }
+        };
+
+        spawn();
+        return true;
+      }
+
+      function stopModalCamStream() {
+        if (modalCamStream) {
+          try { modalCamStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+          modalCamStream = null;
+        }
+        if (camPreviewVideo) camPreviewVideo.srcObject = null;
+        if (camPreviewWrap) camPreviewWrap.classList.remove('active');
+      }
+
+      function hideOfferToast() {
+        if (offerTimer) { clearTimeout(offerTimer); offerTimer = null; }
+        offerText = '';
+        if (offerToast) {
+          offerToast.classList.remove('visible');
+          offerToast.setAttribute('aria-hidden', 'true');
+        }
+      }
+
+      function showOfferToast(text, source) {
+        const cleaned = (text || '').trim();
+        if (!cleaned || !offerToast) return;
+        if (offerTimer) clearTimeout(offerTimer);
+        if (typeof setMicStatus === 'function') setMicStatus('');
+        offerText = cleaned;
+        const wc = countWords(cleaned);
+        if (offerLabel) {
+          const srcName = source === 'camera' ? 'Камера услышала' : 'Микрофон услышал';
+          offerLabel.textContent = `${srcName} · ${wc} сл.`;
+        }
+        if (offerPreview) offerPreview.textContent = cleaned;
+        offerToast.classList.add('visible');
+        offerToast.setAttribute('aria-hidden', 'false');
+        offerTimer = setTimeout(hideOfferToast, 8500);
+      }
+
+      // --- Хуки главного микрофона ---
+      function onMainMicStart() {
+        hideOfferToast();
+        // Если работало фоновое распознавание камеры/модалки — уступаем основному микрофону без конфликта
+        if (ownRec) stopOwnRec();
+        if (!modalDictating) {
+          resetSessionBuffer('mic');
+        }
+        updateLiveUI();
+      }
+
+      function onMainSpeech(rawText, isFinal, sourceTag) {
+        if (!state.recording) return;
+        pushTranscript(rawText, isFinal, sourceTag);
+      }
+
+      function onMainMicStop(info = {}) {
+        flushInterimToSegments();
+        const matchedWords = info && typeof info.matchedWords === 'number' ? info.matchedWords : 0;
+        const finalText = getFullFormattedText(false);
+        const wc = countWords(finalText);
+
+        if (modalDictating) {
+          syncTextareaFromSegments();
+          modalDictating = false;
+          modalStartedMainMic = false;
+        } else if (!consumedIntoModal && !isAddModalOpen() && wc >= 3 && matchedWords === 0) {
+          showOfferToast(finalText, 'mic');
+        }
+
+        // Если при остановке микрофона живая камера всё ещё открыта — плавно возвращаем распознавание камере
+        if (state.liveVideoActive && !ownRec) {
+          startOwnRec('camera');
+        }
+        updateLiveUI();
+      }
+
+      // --- Хуки живой камеры (startLiveVideo / stopLiveVideo) ---
+      function onLiveCameraStart() {
+        hideOfferToast();
+        if (!state.recording && !modalDictating) {
+          resetSessionBuffer('camera');
+          startOwnRec('camera');
+        }
+        updateLiveUI();
+      }
+
+      function onLiveCameraStop() {
+        flushInterimToSegments();
+        if (ownRecKind === 'camera') stopOwnRec();
+        const finalText = getFullFormattedText(false);
+        const wc = countWords(finalText);
+
+        if (modalDictating && !state.recording && !modalCamStream) {
+          syncTextareaFromSegments();
+          modalDictating = false;
+        } else if (!consumedIntoModal && !isAddModalOpen() && wc >= 2 && !state.recording) {
+          showOfferToast(finalText, 'camera');
+        }
+        updateLiveUI();
+      }
+
+      // --- Прямая диктовка внутри модалки «Новый стих» ---
+      async function startModalCapture({ withCamera = false } = {}) {
+        hideOfferToast();
+        tgHaptic('light');
+
+        // Сохраняем уже набранный вручную текст как префикс
+        const curVal = addTextarea ? addTextarea.value : '';
+        if (userEditedTextarea || (!segments.length && curVal.trim())) {
+          basePrefix = curVal.trimEnd();
+          segments = [];
+          interimText = '';
+          userEditedTextarea = false;
+        }
+
+        if (withCamera && !state.liveVideoActive) {
+          try {
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+              modalCamStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 320 } },
+                audio: false
+              });
+              if (camPreviewVideo) {
+                camPreviewVideo.srcObject = modalCamStream;
+                await camPreviewVideo.play().catch(() => {});
+              }
+            }
+          } catch (_) {
+            stopModalCamStream();
+          }
+        } else if (!withCamera) {
+          stopModalCamStream();
+        }
+
+        modalDictating = true;
+        consumedIntoModal = true;
+        sessionSource = withCamera ? 'modal_cam' : 'modal_mic';
+
+        // Если главный микрофон уже активен — просто перехватываем его поток без конфликта
+        if (state.recording) {
+          if (!state.locked) {
+            state.locked = true;
+            updateVoiceUI();
+          }
+          updateLiveUI();
+          return;
+        }
+
+        // Если камера в фоне уже распознаёт — подхватываем её
+        if (ownRec && ownRecKind === 'camera') {
+          ownRecKind = 'modal';
+          updateLiveUI();
+          return;
+        }
+
+        // Иначе запускаем Web Speech API (или встроенный SpeechEngine/TinyASR в офлайне)
+        const startedOwn = startOwnRec('modal');
+        if (!startedOwn) {
+          if (typeof SpeechEngine !== 'undefined' && SpeechEngine.canUseTinyAsr()) {
+            modalStartedMainMic = true;
+            startVoice();
+            state.locked = true;
+            updateVoiceUI();
+          } else {
+            if (liveWrap && liveTextEl) {
+              liveWrap.classList.add('visible');
+              liveTextEl.textContent = 'Распознавание речи недоступно в этом браузере';
+            }
+            modalDictating = false;
+            stopModalCamStream();
+          }
+        }
+        updateLiveUI();
+      }
+
+      function stopModalCapture() {
+        flushInterimToSegments();
+        if (isAddModalOpen()) syncTextareaFromSegments();
+        modalDictating = false;
+        stopModalCamStream();
+        if (ownRecKind === 'modal') {
+          if (state.liveVideoActive) {
+            ownRecKind = 'camera';
+          } else {
+            stopOwnRec();
+          }
+        }
+        if (modalStartedMainMic && state.recording) {
+          modalStartedMainMic = false;
+          stopVoice({ clearStatus: true });
+        }
+        updateLiveUI();
+      }
+
+      function onAddModalOpened(_colId, initialText) {
+        hideOfferToast();
+        if (!modalDictating) {
+          if (initialText && segments.length && cleanSpaces(getFullFormattedText(false)) === cleanSpaces(initialText)) {
+            userEditedTextarea = false;
+          } else {
+            basePrefix = (initialText || '').trimEnd();
+            segments = [];
+            interimText = '';
+            userEditedTextarea = Boolean(initialText);
+          }
+        }
+        updateLiveUI();
+      }
+
+      function onAddModalClosed() {
+        stopModalCapture();
+        updateLiveUI();
+      }
+
+      function onCardSaved() {
+        consumedIntoModal = true;
+        segments = [];
+        interimText = '';
+        basePrefix = '';
+        hideOfferToast();
+        if (typeof setMicStatus === 'function') {
+          setMicStatus('Карточка добавлена', 2200);
+        }
+      }
+
+      // Переход из живой плашки (микрофон или камера) прямо в модалку «Новый стих» с продолжением диктовки
+      function openModalFromLiveCapture(source) {
+        tgHaptic('medium');
+        hideOfferToast();
+        flushInterimToSegments();
+        consumedIntoModal = true;
+        modalDictating = true;
+        if (source === 'mic' && state.recording && !state.locked) {
+          state.locked = true;
+          updateVoiceUI();
+        }
+        const prefill = getFullFormattedText(false);
+        if (typeof PoemCardsApp !== 'undefined' && PoemCardsApp.openAddModal) {
+          PoemCardsApp.openAddModal('brain', prefill);
+        }
+        updateLiveUI();
+      }
+
+      // --- Привязка кликов ---
+      if (micPill) {
+        micPill.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+        micPill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openModalFromLiveCapture('mic');
+        });
+      }
+
+      if (camPill) {
+        camPill.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+        camPill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openModalFromLiveCapture('camera');
+        });
+      }
+
+      if (micCapBtn) {
+        micCapBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const camInModal = Boolean(modalCamStream) || (modalDictating && state.liveVideoActive);
+          if (modalDictating && !camInModal) {
+            stopModalCapture();
+          } else {
+            startModalCapture({ withCamera: false });
+          }
+        });
+      }
+
+      if (camCapBtn) {
+        camCapBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const camInModal = Boolean(modalCamStream) || (modalDictating && state.liveVideoActive);
+          if (modalDictating && camInModal) {
+            stopModalCapture();
+          } else {
+            startModalCapture({ withCamera: true });
+          }
+        });
+      }
+
+      if (langBtn) {
+        langBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          tgHaptic('light');
+          lang = lang === 'ru' ? 'en' : 'ru';
+          if (ownRec && ownRecKind) {
+            startOwnRec(ownRecKind);
+          }
+          updateLiveUI();
+        });
+      }
+
+      if (modesWrap) {
+        modesWrap.addEventListener('click', (e) => {
+          const btn = e.target.closest('.card-cap-chip');
+          if (!btn || !btn.dataset.capStyle) return;
+          e.stopPropagation();
+          tgHaptic('light');
+          style = btn.dataset.capStyle;
+          if (!userEditedTextarea && segments.length && isAddModalOpen()) {
+            syncTextareaFromSegments();
+          }
+          updateLiveUI();
+        });
+      }
+
+      if (addTextarea) {
+        addTextarea.addEventListener('input', () => {
+          userEditedTextarea = true;
+          basePrefix = addTextarea.value;
+          segments = [];
+        });
+      }
+
+      if (offerCloseBtn) {
+        offerCloseBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          hideOfferToast();
+        });
+      }
+
+      if (offerOpenBtn) {
+        offerOpenBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const txt = offerText;
+          hideOfferToast();
+          if (typeof PoemCardsApp !== 'undefined' && PoemCardsApp.openAddModal) {
+            PoemCardsApp.openAddModal('brain', txt);
+          }
+        });
+      }
+
+      if (offerSaveBtn) {
+        offerSaveBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const txt = offerText;
+          hideOfferToast();
+          if (txt && typeof PoemCardsApp !== 'undefined' && PoemCardsApp.createCardDirect) {
+            PoemCardsApp.createCardDirect(txt, 'brain', true);
+            onCardSaved();
+          }
+        });
+      }
+
+      // Методы для автоматических тестов и отладки
+      function injectTranscriptForTest(text, isFinal = true, gapMs = 800) {
+        if (isFinal && lastSegmentAt > 0 && typeof gapMs === 'number') {
+          lastSegmentAt = Date.now() - gapMs;
+        }
+        pushTranscript(text, isFinal, 'test');
+      }
+
+      function triggerOfferForTest(text, source = 'camera') {
+        showOfferToast(text, source);
+      }
+
+      updateLiveUI();
+
+      return {
+        onMainMicStart,
+        onMainSpeech,
+        onMainMicStop,
+        onLiveCameraStart,
+        onLiveCameraStop,
+        onAddModalOpened,
+        onAddModalClosed,
+        onCardSaved,
+        startModalCapture,
+        stopModalCapture,
+        openModalFromLiveCapture,
+        hideOfferToast,
+        isModalDictating: () => modalDictating,
+        injectTranscriptForTest,
+        triggerOfferForTest,
+        getState: () => ({
+          lang,
+          style,
+          sessionSource,
+          modalDictating,
+          wordCount: getTotalCapturedWords(),
+          segmentCount: segments.length,
+          interimText,
+          formatted: getFullFormattedText(false),
+          offerVisible: Boolean(offerToast && offerToast.classList.contains('visible')),
+          micPillVisible: Boolean(micPill && micPill.classList.contains('visible')),
+          camPillVisible: Boolean(camPill && camPill.classList.contains('visible'))
+        })
+      };
+    })();
+    window.VoiceCardCapture = VoiceCardCapture;
 
     let studioAudio = null;
     let studioBlobUrl = null;
@@ -27246,8 +30108,9 @@
           if (hit) {
             if (r.sel === '#magicHubModal' && !state.magicHubOpen) continue;
         if (r.sel === '#profileRoom' && !state.profileOpen) continue;
-            if (r.sel === '#curtainLayer' && state.curtainRatio <= 0.05) continue;
-            if (r.sel === '#tulleLayer' && state.tulleRatio <= 0.06) continue;
+            const vwCur = appEl.clientWidth || window.innerWidth || 390;
+            if (r.sel === '#curtainLayer' && state.curtainRatio <= getMinCurtainRatio(vwCur) + 0.006) continue;
+            if (r.sel === '#tulleLayer' && state.tulleRatio <= getMinTulleRatio(vwCur) + 0.006) continue;
             seenSel.add(r.sel);
             found.push({ sel: r.sel, el: hit, label: r.label, highlightable: r.highlightable });
           }
@@ -28733,10 +31596,11 @@
       function pushBack() {
         if (!active) return;
         wordsPushed += 1;
-        state.curtainRatio = Math.max(0.06, state.curtainRatio - 0.042);
-        state.tulleRatio = Math.max(state.tulleRatio - 0.03, state.curtainRatio + 0.04);
-        applyCurtains(false);
         const w = appEl.clientWidth || window.innerWidth || 390;
+        const minC = getMinCurtainRatio(w);
+        state.curtainRatio = Math.max(minC, state.curtainRatio - 0.042);
+        state.tulleRatio = Math.max(state.tulleRatio - 0.03, state.curtainRatio + Math.max(0.04, TULLE_PEEK_PX / Math.max(1, w)));
+        applyCurtains(false);
         const h = window.innerHeight || 800;
         const edgeX = (1 - state.curtainRatio) * w;
         if (typeof spawnMagicSparks === 'function') {
@@ -28747,9 +31611,12 @@
       function onWin() {
         if (!active) return;
         stop(false);
-        state.curtainRatio = 0.06;
-        applyCurtains(true);
         const w = appEl.clientWidth || window.innerWidth || 390;
+        state.curtainRatio = getMinCurtainRatio(w);
+        if (state.tulleSide === 'right') {
+          state.tulleRatio = Math.max(getMinTulleRatio(w, 'right'), Math.min(state.tulleRatio, getMinTulleRatio(w, 'right') + 0.02));
+        }
+        applyCurtains(true);
         const h = window.innerHeight || 800;
         if (typeof spawnMagicSparks === 'function') {
           spawnMagicSparks(w * 0.5, h * 0.42, 24, 3.8);
@@ -32376,6 +35243,10 @@
       let suppressClickUntil = 0;
       let wheelAccum = 0;
       let wheelResetTimer = null;
+      let wheelLockUntil = 0;
+      let wheelLockMaxUntil = 0;
+      let wheelLockLastTs = 0;
+      let wheelLockDir = 0;
       let elevateTimer = null;
 
       // Рисуем чёткий квадратный QR-код (заглушка 21×21 с настоящей геометрией поисковых квадратов)
@@ -32558,6 +35429,32 @@
           setOpen(!isOpen, true);
         });
 
+        function armWheelInertiaLock(dir) {
+          const now = performance.now();
+          wheelLockDir = dir;
+          wheelLockLastTs = now;
+          wheelLockUntil = now + 240;
+          wheelLockMaxUntil = now + 1800;
+        }
+
+        // Гасим всю остаточную инерцию тачпада после закрытия/открытия QR, чтобы текст стиха под ним не дёргался
+        window.addEventListener('wheel', (e) => {
+          if (!wheelLockMaxUntil) return;
+          const now = performance.now();
+          const dir = Math.sign(e.deltaY);
+          const inHardLock = now < wheelLockUntil;
+          const inInertiaTail = now < wheelLockMaxUntil && (now - wheelLockLastTs < 120) && (dir === 0 || dir === wheelLockDir);
+          if (inHardLock || inInertiaTail) {
+            wheelLockLastTs = now;
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+            return;
+          }
+          wheelLockMaxUntil = 0;
+          wheelLockUntil = 0;
+        }, { capture: true, passive: false });
+
         // Свайп двумя пальцами по тачпаду вверх/вниз над хлястиком или QR-кубиком
         drawer.addEventListener('wheel', (e) => {
           if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
@@ -32568,9 +35465,11 @@
           wheelResetTimer = setTimeout(() => { wheelAccum = 0; }, 180);
           if (!isOpen && wheelAccum < -24) {
             wheelAccum = 0;
+            armWheelInertiaLock(-1);
             setOpen(true, true);
           } else if (isOpen && wheelAccum > 24) {
             wheelAccum = 0;
+            armWheelInertiaLock(1);
             setOpen(false, true);
           }
         }, { passive: false });
@@ -32592,7 +35491,8 @@
         open: () => setOpen(true, true),
         close: () => setOpen(false, true),
         toggle: () => setOpen(!isOpen, true),
-        isOpen: () => isOpen
+        isOpen: () => isOpen,
+        isWheelLocked: () => Boolean(wheelLockMaxUntil && (performance.now() < wheelLockUntil || (performance.now() < wheelLockMaxUntil && (performance.now() - wheelLockLastTs < 120))))
       };
     })();
 
