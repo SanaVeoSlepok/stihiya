@@ -11,8 +11,10 @@ self.addEventListener('fetch', (ev) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  const isHtmlNav = req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
+
   ev.respondWith(
-    fetch(req).then((res) => {
+    fetch(req, isHtmlNav ? { cache: 'no-cache' } : undefined).then((res) => {
       if (!res || res.status === 0 || res.type === 'opaque') return res;
       const headers = new Headers(res.headers);
       headers.set('Cross-Origin-Opener-Policy', 'same-origin');

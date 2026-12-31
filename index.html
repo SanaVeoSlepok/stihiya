@@ -1111,21 +1111,21 @@
       filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.66));
     }
 
-    /* Малый хлястик на 4:30 у пристыкованной лупы (потянуть или нажать -> вырастает ручка лупы!) */
+    /* Изящный мини-хлястик на 4:30 у пристыкованной лупы (тонкое сужающееся ювелирное ушко в металле ободка) */
     .lens-pull-tab-vis {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 24px;
+      width: 19px;
       height: 22px;
       margin-left: 0;
       margin-top: -11px;
       transform-origin: 0 50%;
-      transform: rotate(45deg) translateX(35px) scale(1);
+      transform: rotate(45deg) translateX(38.5px) scale(1);
       z-index: 3;
       pointer-events: none;
-      opacity: 0.96;
-      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.72));
+      opacity: 0.92;
+      filter: drop-shadow(0 1.5px 3.5px rgba(0, 0, 0, 0.68));
       transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -1133,11 +1133,11 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 34px;
-      height: 34px;
-      margin-left: -17px;
-      margin-top: -17px;
-      transform: rotate(45deg) translateX(48px);
+      width: 44px;
+      height: 44px;
+      margin-left: -22px;
+      margin-top: -22px;
+      transform: rotate(45deg) translateX(50px);
       z-index: 10;
       border: none;
       background: transparent;
@@ -1148,15 +1148,23 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    /* В мини-состоянии (scale 0.5) увеличиваем хит-бокс хлястика до 68px (34px на экране), чтобы палец на Android попадал с первого касания */
+    .heatmap-lens.brain-mode.brain-mini .lens-pull-tab-hit {
+      width: 68px;
+      height: 68px;
+      margin-left: -34px;
+      margin-top: -34px;
+      transform: rotate(45deg) translateX(60px);
+    }
+
     .heatmap-lens.brain-mode.brain-expanded:not(.lens-handle-pulling):not(.lens-handle-out):not(.lens-carrying):not(.lens-floating) .lens-pull-tab-vis {
-      transform: rotate(45deg) translateX(37.5px) scale(0.68);
-      opacity: 0.78;
+      transform: rotate(45deg) translateX(39px) scale(0.76);
+      opacity: 0.74;
     }
 
     .heatmap-lens:not(.visible) .lens-pull-tab-vis,
     .heatmap-lens:not(.visible) .lens-pull-tab-hit,
     .heatmap-lens.lens-handle-pulling .lens-pull-tab-vis,
-    .heatmap-lens.lens-handle-pulling .lens-pull-tab-hit,
     .heatmap-lens.lens-handle-out .lens-pull-tab-vis,
     .heatmap-lens.lens-handle-out .lens-pull-tab-hit,
     .heatmap-lens.lens-carrying .lens-pull-tab-vis,
@@ -1165,6 +1173,12 @@
     .heatmap-lens.lens-floating .lens-pull-tab-hit {
       opacity: 0;
       pointer-events: none;
+    }
+
+    /* Во время активного потягивания на Android НЕ снимаем pointer-events с захватившего палец элемента, иначе часть мобильных браузеров срывает pointercapture */
+    .heatmap-lens.lens-handle-pulling .lens-pull-tab-hit {
+      opacity: 0;
+      pointer-events: auto;
     }
 
     .heatmap-lens.lens-handle-out .lens-pull-tab-vis,
@@ -1326,7 +1340,7 @@
     }
 
     .heatmap-lens.lens-mini-flying {
-      z-index: 68;
+      z-index: 79;
       opacity: 1;
       pointer-events: none;
       transform: translate3d(-50%, -50%, 0) scale(1) !important;
@@ -1447,6 +1461,28 @@
       pointer-events: auto;
     }
 
+    /* Увеличенные сенсорные зоны захвата для пальцев на Android/iOS без изменения визуального вида */
+    @media (pointer: coarse) {
+      .lens-handle-hit {
+        width: 96px;
+        height: 48px;
+        margin-top: -24px;
+      }
+      .lens-focus-ear-hit {
+        width: 48px;
+        height: 48px;
+        margin-left: -24px;
+        margin-top: -24px;
+      }
+      .lens-petal-hit {
+        width: 34px;
+        height: 34px;
+        margin-left: -17px;
+        margin-top: -17px;
+        transform: rotate(var(--petal-angle, 0deg)) translateX(calc(var(--lens-size) * 0.5623 + 11px * var(--lens-ear-scale, 1))) scale(var(--lens-ear-scale, 1));
+      }
+    }
+
     .heatmap-lens.lens-size-anim {
       transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), height 0.24s cubic-bezier(0.22, 1, 0.36, 1), left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease !important;
     }
@@ -1475,12 +1511,12 @@
       opacity: 0.88;
     }
 
-    /* Состояния снятой и свободно размещённой лупы */
+    /* Состояния снятой и свободно размещённой лупы (строго поверх кнопок в углах, гардины и палочки, но под модалками z=82) */
     .heatmap-lens.lens-handle-pulling,
     .heatmap-lens.lens-handle-out,
     .heatmap-lens.lens-carrying,
     .heatmap-lens.lens-floating {
-      z-index: 68;
+      z-index: 79;
       opacity: 1;
       pointer-events: auto;
       transform: translate3d(-50%, -50%, 0) scale(1);
@@ -1554,10 +1590,19 @@
       transform: translate3d(-50%, -50%, 0) scale(1);
     }
 
-    /* В раскрытом большом состоянии линза поднимается ПОВЕРХ кнопок Творческой студии и Профиля (z=68 > 65), не затрагивая саму линзу и ободок; в мини-состоянии остаётся на z=28 под шторой и кнопками */
+    /* В раскрытом большом состоянии линза поднимается ПОВЕРХ кнопок Творческой студии и Профиля (z=68 > 65);
+       в снятом/переносимом состоянии — на z=79 строго поверх всех угловых кнопок, гардины и выдвижной палочки (76), но под модалками (82) */
     .heatmap-lens.visible:not(.brain-mini),
     .heatmap-lens.brain-mode.brain-expanded {
       z-index: 68;
+    }
+
+    .heatmap-lens.brain-mode.lens-handle-pulling,
+    .heatmap-lens.brain-mode.lens-handle-out,
+    .heatmap-lens.brain-mode.lens-carrying,
+    .heatmap-lens.brain-mode.lens-floating,
+    .heatmap-lens.brain-mode.lens-mini-flying {
+      z-index: 79;
     }
 
     /* Плавное 1-секундное затухание лупы (стартует через 3с бездействия или сразу при тапе по экрану) */
@@ -8910,22 +8955,28 @@
       </svg>
       <div class="heatmap-lens-inner" id="heatmapLensInner"></div>
 
-      <!-- Малый хлястик на 4:30 (пристыкованная лупа): тянешь/жмёшь -> вырастает ручка лупы -->
-      <svg class="lens-pull-tab-vis" viewBox="0 0 24 22" fill="none" aria-hidden="true">
+      <!-- Изящный ювелирный мини-хлястик на 4:30 (пристыкованная лупа): тянешь/жмёшь -> вырастает ручка лупы -->
+      <svg class="lens-pull-tab-vis" viewBox="0 0 20 22" fill="none" aria-hidden="true">
         <defs>
           <linearGradient id="lensTabMetal" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#b4b1a8"/>
-            <stop offset="48%" stop-color="#6e7076"/>
-            <stop offset="100%" stop-color="#3c3f46"/>
+            <stop offset="0%" stop-color="#a8a59d"/>
+            <stop offset="46%" stop-color="#686a70"/>
+            <stop offset="84%" stop-color="#3c3f46"/>
+            <stop offset="100%" stop-color="#76746e"/>
           </linearGradient>
           <linearGradient id="lensTabCore" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#222630"/>
-            <stop offset="100%" stop-color="#11141c"/>
+            <stop offset="0%" stop-color="#262932"/>
+            <stop offset="55%" stop-color="#171a22"/>
+            <stop offset="100%" stop-color="#0f1219"/>
           </linearGradient>
         </defs>
-        <path d="M 1 3.5 L 13.2 3.5 C 18.4 3.5 21.5 6.8 21.5 11 C 21.5 15.2 18.4 18.5 13.2 18.5 L 1 18.5 Z" fill="url(#lensTabCore)" stroke="url(#lensTabMetal)" stroke-width="1.75"/>
-        <path d="M 4 5.3 L 13 5.3 C 16.9 5.3 19.6 7.8 19.6 11 C 19.6 14.2 16.9 16.7 13 16.7 L 4 16.7" stroke="rgba(242, 240, 232, 0.24)" stroke-width="0.7" fill="none"/>
-        <polyline points="11.2,7.9 14.9,11 11.2,14.1" stroke="rgba(232, 230, 222, 0.90)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Плавное облегающее ободок сужающееся ушко-капля без грубых углов -->
+        <path d="M 0.6 2.2 C 3.4 3.4, 6.2 5.1, 10.6 6.2 C 14.9 7.2, 17.2 9.0, 17.2 11.0 C 17.2 13.0, 14.9 14.8, 10.6 15.8 C 6.2 16.9, 3.4 18.6, 0.6 19.8 Z" fill="url(#lensTabCore)" stroke="url(#lensTabMetal)" stroke-width="1.15" stroke-linejoin="round"/>
+        <!-- Тончайший сатиновый блик по внутренней фаске -->
+        <path d="M 2.4 4.2 C 4.9 5.3, 7.2 6.5, 10.6 7.3 C 13.9 8.1, 15.6 9.5, 15.6 11.0 C 15.6 12.5, 13.9 13.9, 10.6 14.7 C 7.2 15.5, 4.9 16.7, 2.4 17.8" stroke="rgba(242, 240, 232, 0.22)" stroke-width="0.55" fill="none"/>
+        <!-- Деликатная микро-гравировка галочки -->
+        <polyline points="8.9,8.7 12.1,11.0 8.9,13.3" stroke="rgba(12, 14, 20, 0.55)" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.35 0.4)"/>
+        <polyline points="8.9,8.7 12.1,11.0 8.9,13.3" stroke="rgba(226, 224, 216, 0.68)" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <button class="lens-pull-tab-hit" id="lensPullTab" type="button" aria-label="Вытянуть ручку лупы"></button>
 
@@ -13645,38 +13696,22 @@
       const vw = appEl.clientWidth || window.innerWidth || 390;
       const vh = window.innerHeight || 800;
       const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
-      const availW = vw - 22;
-      const availH = vh - safeTop - 34;
-      // Растягивается до любого влезающего в экран размера, всегда оставляя запас под все 10 хлястиков и оба ушка (чтобы всегда можно было схватить, уменьшить или убрать!)
-      const availMin = Math.min(availW, availH);
-      const earAllowance = availMin > 500 ? 74 : 62;
-      return Math.max(1.85, (availMin - earAllowance) / 83.22);
+      // Лепестки растягиваются так, чтобы от кромки или угла экрана дотягиваться ровно до середины экрана (50% меньшей стороны),
+      // при этом в центре экрана вся увеличенная лупа с лепестками целиком влезает в рамки экрана!
+      const halfMin = Math.min(vw, vh - safeTop) * 0.50;
+      const petalTipAllowance = halfMin > 260 ? 25.5 : 23.5;
+      return Math.max(1.85, (halfMin - petalTipAllowance) / 41.61);
     }
 
     function clampFloatingLensCoords(x, y) {
       const vw = appEl.clientWidth || window.innerWidth || 390;
       const vh = window.innerHeight || 800;
       const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
-      const sc = Math.max(1, lensState.floatScale || 1);
-      const earSc = getLensEarScale(sc);
-      const halfOuter = Math.round(74 * sc * 0.5623 + 22 * earSc);
-      const padX = Math.min(vw * 0.495, Math.max(52, halfOuter));
-      if (sc <= 1.08) {
-        // При базовом размере (1×) разрешаем дотянуть лупу вплотную до самой шкалы прогресса (~46px), чтобы она мягко прищёлкивалась обратно!
-        const minY = Math.max(42, safeTop + 42);
-        const maxY = Math.max(minY, vh - 56);
-        return {
-          x: Math.max(padX, Math.min(Math.max(padX, vw - padX), x)),
-          y: Math.max(minY, Math.min(maxY, y))
-        };
-      }
-      const availH = Math.max(120, vh - safeTop - 22);
-      const padY = Math.min(availH * 0.495, halfOuter);
-      const minY = Math.max(44, safeTop + 14 + padY);
-      const maxY = Math.max(minY, vh - 8 - padY);
+      // Центр линзы может доходить ровно до кромок экрана:
+      // по сторонам линза уходит за экран максимум на половину (50%), а в любом из 4 углов — остаётся минимум четвертина (25%) внутри угла!
       return {
-        x: Math.max(padX, Math.min(Math.max(padX, vw - padX), x)),
-        y: Math.max(minY, Math.min(maxY, y))
+        x: Math.max(0, Math.min(vw, x)),
+        y: Math.max(safeTop, Math.min(vh, y))
       };
     }
 
@@ -14532,13 +14567,17 @@
     /* ==================== ХЛЯСТИК, ВЫДВИЖНАЯ РУЧКА, СНЯТИЕ СО ШКАЛЫ И ДВА УШКА ФОКУСИРОВКИ ЛУПЫ ==================== */
     function isPointOverHeatmapBar(cx, cy, pointerY) {
       if (!heatmapBarWrap) return false;
+      // Крупную увеличенную лупу не присасываем к шкале при позиционировании у верхнего края/углов (она возвращается сворачиванием или тапом по шкале)
+      if (lensState.mode === 'floating' && (lensState.floatScale || 1) > 1.35) return false;
       const r = heatmapBarWrap.getBoundingClientRect();
       if (r.width < 10) return false;
-      const barMidY = r.top + r.height * 0.5;
-      const inX = cx >= r.left - 18 && cx <= r.right + 18;
+      const inX = cx >= r.left - 8 && cx <= r.right + 8;
       if (!inX) return false;
-      if (Math.abs(cy - barMidY) <= 28) return true;
-      if (Number.isFinite(pointerY) && pointerY <= r.bottom + 18 && pointerY >= r.top - 16) return true;
+      // Если центр лупы завели прямо на верхнюю кромку экрана (на половину за край), не перехватываем в шкалу
+      if (cy < r.top - 6) return false;
+      const barMidY = r.top + r.height * 0.5;
+      if (Math.abs(cy - barMidY) <= 26) return true;
+      if (Number.isFinite(pointerY) && pointerY <= r.bottom + 14 && pointerY >= r.top - 6 && cy <= r.bottom + 24) return true;
       return false;
     }
 
