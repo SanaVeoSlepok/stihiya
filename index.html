@@ -13636,17 +13636,35 @@
 
       const words = [];
       if (wordEls && wordEls.length) {
+        // Один раз измеряем ширины символов на оффскрине — 0 DOM reflow во время перетаскивания!
+        const mCtx = heatmapLensOptic ? heatmapLensOptic.getContext('2d') : null;
+        if (mCtx) mCtx.font = `${fontSize}px ${fontFam}`;
         for (let i = 0; i < wordEls.length; i++) {
           const el = wordEls[i];
           if (!el) continue;
           const wr = el.getBoundingClientRect();
           if (wr.width <= 0 && wr.height <= 0) continue;
+          const txt = el.textContent || '';
+          const chars = [];
+          if (mCtx && txt.length) {
+            const rawTotal = mCtx.measureText(txt).width || wr.width || 1;
+            const fitK = wr.width > 1 ? (wr.width / rawTotal) : 1;
+            let acc = 0;
+            for (let ci = 0; ci < txt.length; ci++) {
+              const ch = txt.charAt(ci);
+              const cw = (mCtx.measureText(ch).width || (fontSize * 0.5)) * fitK;
+              chars.push({ ch, cx: acc + cw * 0.5, w: cw });
+              acc += cw;
+            }
+          }
           words.push({
             el,
             x: wr.left,
             docY: wr.top + scrollTop0,
             w: wr.width,
-            h: wr.height
+            h: wr.height,
+            txt,
+            chars
           });
         }
       }
@@ -13730,10 +13748,132 @@
       return opticSceneCache;
     }
 
-    let opticTulleBlurCanvas = null;
+    let opticWorldTulleCanvas = null;
+    let opticWorldTulleTmpA = null;
+    let opticWorldTulleTmpB = null;
+    let opticWorldTulleKey = '';
+    let opticWorldTulleBuildCount = 0;
+
+    // Миро-зафиксированный (world-locked) кэш бархатных гауссовых ореолов за тюлью:
+    // рендерится 1 раз при смене скролла/размытия/стиха и НЕ перерисовывается при движении линзы -> 0% ряби и «бегающих пикселей»!
+    function getOpticWorldTulleCanvas(scene, bgCan, scrollTop, blurAmt) {
+      const { vw, vh, fontSize, fontFam } = scene;
+      const isHeat = Boolean(poemDisplay && poemDisplay.classList.contains('heatmap-active'));
+      const key = `${opticSceneCacheVersion}_${vw}_${vh}_${Math.round(scrollTop)}_${Math.round(blurAmt * 2)}_${state.poem}_${state.bgId}_${fontSize}_${scene.words.length}_${state.spokenCount}_${isHeat ? 1 : 0}`;
+      if (opticWorldTulleCanvas && opticWorldTulleKey === key) return opticWorldTulleCanvas;
+
+      if (!opticWorldTulleCanvas) opticWorldTulleCanvas = document.createElement('canvas');
+      if (!opticWorldTulleTmpA) opticWorldTulleTmpA = document.createElement('canvas');
+      if (!opticWorldTulleTmpB) opticWorldTulleTmpB = document.createElement('canvas');
+
+      // Половинное мировое разрешение с запасом-отступом для чистого гауссового размытия без потемнения кромок
+      const scaleOut = 0.5;
+      const wOut = Math.max(120, Math.round(vw * scaleOut));
+      const hOut = Math.max(200, Math.round(vh * scaleOut));
+      const pad = 12;
+      const wPad = wOut + pad * 2;
+      const hPad = hOut + pad * 2;
+
+      if (opticWorldTulleTmpA.width !== wPad || opticWorldTulleTmpA.height !== hPad) {
+        opticWorldTulleTmpA.width = wPad;
+        opticWorldTulleTmpA.height = hPad;
+      }
+      if (opticWorldTulleCanvas.width !== wOut || opticWorldTulleCanvas.height !== hOut) {
+        opticWorldTulleCanvas.width = wOut;
+        opticWorldTulleCanvas.height = hOut;
+      }
+
+      const ctxA = opticWorldTulleTmpA.getContext('2d');
+      ctxA.setTransform(1, 0, 0, 1, 0, 0);
+      ctxA.fillStyle = '#090b10';
+      ctxA.fillRect(0, 0, wPad, hPad);
+      ctxA.save();
+      ctxA.translate(pad, pad);
+      ctxA.scale(wOut / vw, hOut / vh);
+      if (bgCan && bgCan.width > 0 && bgCan.height > 0) {
+        ctxA.imageSmoothingEnabled = true;
+        ctxA.imageSmoothingQuality = 'high';
+        const sw = bgCan.width;
+        const sh = bgCan.height;
+        const pW = pad / scaleOut + 4;
+        ctxA.drawImage(bgCan, 0, 0, vw, vh);
+        ctxA.drawImage(bgCan, 0, 0, 2, sh, -pW, 0, pW, vh);
+        ctxA.drawImage(bgCan, sw - 2, 0, 2, sh, vw, 0, pW, vh);
+        ctxA.drawImage(bgCan, 0, 0, sw, 2, -pW, -pW, vw + pW * 2, pW);
+        ctxA.drawImage(bgCan, 0, sh - 2, sw, 2, -pW, vh, vw + pW * 2, pW);
+      }
+      if (!state.brainViewOpen && scene.words.length) {
+        ctxA.font = `${fontSize}px ${fontFam}`;
+        ctxA.textBaseline = 'top';
+        for (let i = 0; i < scene.words.length; i++) {
+          const item = scene.words[i];
+          const wy = item.docY - scrollTop;
+          if (wy + item.h < -24 || wy > vh + 24) continue;
+          const el = item.el;
+          const txt = el.textContent;
+          if (!txt) continue;
+          let fill = 'rgba(255, 255, 255, 0.96)';
+          if (el.classList.contains('current')) fill = '#fff296';
+          else if (el.classList.contains('passed')) fill = '#f3c64f';
+          else if (el.classList.contains('missed')) fill = '#e28d8d';
+          else if (isHeat) {
+            const hc = el.style.getPropertyValue('--heat-color');
+            if (hc) fill = hc;
+          }
+          ctxA.fillStyle = fill;
+          ctxA.fillText(txt, item.x, wy + 1);
+        }
+      }
+      ctxA.restore();
+
+      const ctxOut = opticWorldTulleCanvas.getContext('2d');
+      ctxOut.setTransform(1, 0, 0, 1, 0, 0);
+      ctxOut.imageSmoothingEnabled = true;
+      ctxOut.imageSmoothingQuality = 'high';
+      ctxOut.clearRect(0, 0, wOut, hOut);
+
+      // Настоящий GPU-гауссов blur (1:1 как CSS backdrop-filter тюли — 0 квадратных пикселей даже на 460px линзе!)
+      const hasNativeFilter = typeof ctxOut.filter === 'string';
+      if (hasNativeFilter) {
+        const gaussPx = Math.max(1.1, blurAmt * scaleOut * 0.92);
+        ctxOut.save();
+        ctxOut.filter = `blur(${gaussPx.toFixed(2)}px)`;
+        ctxOut.drawImage(opticWorldTulleTmpA, -pad, -pad);
+        ctxOut.restore();
+      } else {
+        // Плавный фоллбек для старых WebView без ctx.filter: мягкая пирамида + 5-точечный гауссов кернел
+        const divB = Math.max(2.0, 1.3 + blurAmt * 0.34);
+        const wB = Math.max(40, Math.round(vw / divB));
+        const hB = Math.max(72, Math.round(vh / divB));
+        if (opticWorldTulleTmpB.width !== wB || opticWorldTulleTmpB.height !== hB) {
+          opticWorldTulleTmpB.width = wB;
+          opticWorldTulleTmpB.height = hB;
+        }
+        const ctxB = opticWorldTulleTmpB.getContext('2d');
+        ctxB.setTransform(1, 0, 0, 1, 0, 0);
+        ctxB.imageSmoothingEnabled = true;
+        ctxB.imageSmoothingQuality = 'high';
+        ctxB.clearRect(0, 0, wB, hB);
+        ctxB.drawImage(opticWorldTulleTmpA, pad, pad, wOut, hOut, 0, 0, wB, hB);
+        const rOff = Math.max(1.2, blurAmt * 0.28);
+        ctxOut.save();
+        ctxOut.globalAlpha = 1;
+        ctxOut.drawImage(opticWorldTulleTmpB, 0, 0, wB, hB, 0, 0, wOut, hOut);
+        ctxOut.globalAlpha = 0.22;
+        ctxOut.drawImage(opticWorldTulleTmpB, 0, 0, wB, hB, -rOff, 0, wOut, hOut);
+        ctxOut.drawImage(opticWorldTulleTmpB, 0, 0, wB, hB, rOff, 0, wOut, hOut);
+        ctxOut.drawImage(opticWorldTulleTmpB, 0, 0, wB, hB, 0, -rOff, wOut, hOut);
+        ctxOut.drawImage(opticWorldTulleTmpB, 0, 0, wB, hB, 0, rOff, wOut, hOut);
+        ctxOut.restore();
+      }
+
+      opticWorldTulleKey = key;
+      opticWorldTulleBuildCount++;
+      return opticWorldTulleCanvas;
+    }
 
     // Циклический оптический зум по повороту на 360°:
-    // 0° -> 180°: плавно приближает (1.00× -> 2.05× — естественная читаемость без лишних искажений и с длинными строчками!)
+    // 0° -> 180°: плавно приближает в центре купола (1.00× -> 2.05×), по краям утончённо сходит к естественному масштабу!
     // 180° -> 360°: плавно снимает приближение обратно к 1.00× (и так бесконечно по кругу!)
     function getFloatingOpticZoom() {
       if (!lensState.opticZoomOn || lensState.mode !== 'floating') return 1;
@@ -13756,7 +13896,8 @@
       // Детерминированный чётный размер без clientWidth-флуктуаций ±1px на дробных DPR Android (2.625×/2.75×)
       const size = Math.max(36, Math.round(74 * (lensState.floatScale || 1) * 0.5) * 2);
       const R = size * 0.5;
-      const dpr = Math.max(1.5, Math.min(window.devicePixelRatio || 1, 2.0));
+      const rawDpr = Math.max(1.5, Math.min(window.devicePixelRatio || 1, 2.0));
+      const dpr = size > 360 ? Math.min(rawDpr, 1.65) : rawDpr;
       const targetPx = Math.round(size * dpr);
       if (heatmapLensOptic.width !== targetPx || heatmapLensOptic.height !== targetPx) {
         heatmapLensOptic.width = targetPx;
@@ -13777,7 +13918,15 @@
       const { vw, vh, winW, safeTop, safeRight, fontFam, fontSize, qrOpen } = scene;
       let cx = Number.isFinite(overrideCx) ? overrideCx : (Number.isFinite(lensState.floatX) ? lensState.floatX : vw * 0.5);
       let cy = Number.isFinite(overrideCy) ? overrideCy : (Number.isFinite(lensState.floatY) ? lensState.floatY : vh * 0.5);
-      const srcR = R / Math.max(1, zoom);
+
+      // Настоящая сферическая выпуклая оптика (хрустальный купол):
+      // - В центре (u = 0): буква самая крупная (baseGain * (1 + domeD) = 2.04×), чёткая и воздушная!
+      // - К краям (u -> 1): соседние буквы и слова плавно уменьшаются и утончаются по куполу -> помещается длиннее строка!
+      const domeD = 0.36 * wave;
+      const baseGain = 1 + wave * 0.50; // 1.00 -> 1.50 (видимый радиус мира L = R / 1.50 — на ~36% шире плоского 2.05×!)
+      const bgGain = baseGain * (1 + domeD * 0.32); // гармоничный масштаб подложки под куполом
+      const L = R / Math.max(1, baseGain);
+      const srcR = L;
 
       const smoothEdge = (edge0, edge1, x) => {
         const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -13785,33 +13934,156 @@
       };
       const edgeZoomBlend = Math.min(1, Math.max(0, (zoom - 1) / 0.30));
 
-      // Единый ровный линейный горизонтальный панорамный коэффициент kX (1.00 -> до 1.48):
-      // первые буквы всех строчек и правый край/QR спокойно попадают внутрь ПОЛНОГО круга линзы,
-      // не нужно утаскивать пол-линзы за край экрана! И ноль нелинейных «рывков» по горизонтали!
+      // Умный зажим по ВИДИМЫМ кромкам линзы внутри экрана [visLeft..visRight]:
+      // 1) 100% видимого стекла всегда заполнено живым фоном — чёрный край экрана НИКОГДА не проглядывает (даже на 456px линзе и в углах!)
+      // 2) При сдвиге линзы влево (даже наполовину за экран) первые буквы всех строчек остаются прямо перед глазами!
       const midX = vw * 0.5;
-      const cxTouch = Math.min(R, vw * 0.36);
+      const visLeft = Math.max(0, cx - R);
+      const visRight = Math.min(vw, cx + R);
+      const minSrcCx = Math.min(midX, ((cx - visLeft) + 2) / Math.max(1, bgGain));
+      const maxSrcCx = Math.max(midX, vw - ((visRight - cx) + 2) / Math.max(1, bgGain));
+      const cxTouch = Math.min(R, vw * 0.34);
       const halfSpan = Math.max(24, midX - cxTouch);
-      const leftInnerPad = Math.min(14, Math.max(6, R * 0.14));
-      const srcCxAtTouch = 8 + Math.max(0, cxTouch - leftInnerPad) / Math.max(1, zoom);
-      const rawKX = Math.max(1, Math.min(1.48, (midX - srcCxAtTouch) / halfSpan));
+      const desiredLeftSrcCx = Math.min(midX, Math.max(minSrcCx, 18 + Math.min(L, vw * 0.34) * 0.52));
+      const rawKX = Math.max(1, Math.min(1.26, (midX - desiredLeftSrcCx) / halfSpan));
       const kX = 1 + (rawKX - 1) * edgeZoomBlend;
       let srcCx = midX + (cx - midX) * kX;
-      let srcCy = cy;
+      if (edgeZoomBlend > 0.01) {
+        srcCx = srcCx + (Math.max(minSrcCx, Math.min(maxSrcCx, srcCx)) - srcCx) * edgeZoomBlend;
+      }
 
+      let srcCy = cy;
       if (edgeZoomBlend > 0.001) {
-        // Верхняя кромка (гардина + Stihia.pro): плавно держим в видимой верхней зоне линзы
+        // Верхняя кромка (гардина + Stihia.pro): прижимаем к самой верхней кромке стекла (padTop = 0 -> никакой чёрной щели сверху!)
         const topRimDist = (cy - R) - safeTop;
-        const topT = smoothEdge(40, 4, topRimDist) * edgeZoomBlend;
+        const topT = smoothEdge(40, 2, topRimDist) * edgeZoomBlend;
         if (topT > 0.001) {
           const visTop = Math.max(safeTop, cy - R);
-          const padTop = Math.min(14, Math.max(6, R * 0.17)) * wave;
-          const targetTopSy = visTop + padTop;
-          const srcCyTop = safeTop + (cy - targetTopSy) / zoom;
+          const srcCyTop = safeTop + (cy - visTop) / Math.max(1, baseGain * (1 + domeD * 0.45));
           if (srcCyTop < srcCy) {
             srcCy = srcCy + (srcCyTop - srcCy) * topT;
           }
         }
       }
+
+      // Точная аналитическая сферическая проекция точки мира (wx, wy) -> экранные координаты линзы (sx, sy) + локальный якобиан!
+      const projectDome = (wx, wy) => {
+        const dx = wx - srcCx;
+        const dy = wy - srcCy;
+        const ux = dx / L;
+        const uy = dy / L;
+        const u2 = ux * ux + uy * uy;
+        const denom = 1 + domeD * u2;
+        const radMul = (1 + domeD) / denom;
+        const sx = R + dx * baseGain * radMul;
+        const sy = R + dy * baseGain * radMul;
+        // Точная горизонтальная производная ∂sx/∂wx — буква утончается строго синхронно с межбуквенным шагом (0 наложений!)
+        const dSxDx = baseGain * radMul * (1 - (2 * domeD * ux * ux) / denom);
+        const scX = Math.max(baseGain * 0.56, dSxDx);
+        const scY = baseGain * radMul * Math.max(0.74, 1 - 0.14 * wave * Math.min(1.2, u2));
+        return { sx, sy, u2, scX, scY };
+      };
+
+      const edgeBleed = Math.max(300, Math.ceil(size));
+      // Вспомогательная отрисовка живого фона с бесшовным продлением ВСЕХ 4 кромок и углов (0% чёрных полей при любом размере линзы!)
+      const drawClampedBg = (ctx2d, imgCanvas) => {
+        if (!imgCanvas || imgCanvas.width <= 0 || imgCanvas.height <= 0) return;
+        ctx2d.imageSmoothingEnabled = true;
+        ctx2d.imageSmoothingQuality = 'high';
+        const sw = imgCanvas.width;
+        const sh = imgCanvas.height;
+        ctx2d.drawImage(imgCanvas, 0, 0, vw, vh);
+        ctx2d.drawImage(imgCanvas, 0, 0, 2, sh, -edgeBleed, 0, edgeBleed, vh);
+        ctx2d.drawImage(imgCanvas, sw - 2, 0, 2, sh, vw, 0, edgeBleed, vh);
+        ctx2d.drawImage(imgCanvas, 0, 0, sw, 2, 0, -edgeBleed, vw, edgeBleed);
+        ctx2d.drawImage(imgCanvas, 0, sh - 2, sw, 2, 0, vh, vw, edgeBleed);
+        ctx2d.drawImage(imgCanvas, 0, 0, 2, 2, -edgeBleed, -edgeBleed, edgeBleed, edgeBleed);
+        ctx2d.drawImage(imgCanvas, sw - 2, 0, 2, 2, vw, -edgeBleed, edgeBleed, edgeBleed);
+        ctx2d.drawImage(imgCanvas, 0, sh - 2, 2, 2, -edgeBleed, vh, edgeBleed, edgeBleed);
+        ctx2d.drawImage(imgCanvas, sw - 2, sh - 2, 2, 2, vw, vh, edgeBleed, edgeBleed);
+      };
+
+      // Рисует чёткие векторные буквы с выпуклым сферическим искажением (в центре крупные, вокруг мягко уменьшаются и утончаются!)
+      const drawDomeWords = (ctx2d, clipLeftX, clipRightX) => {
+        if (state.brainViewOpen || !scene.words.length) return;
+        const scrollTop = scrollContainer ? scrollContainer.scrollTop : 0;
+        const minX = Math.max(clipLeftX - 24, srcCx - L * 1.15);
+        const maxX = Math.min(clipRightX + 24, srcCx + L * 1.15);
+        const minY = srcCy - L * 1.15;
+        const maxY = srcCy + L * 1.15;
+        const isHeat = poemDisplay && poemDisplay.classList.contains('heatmap-active');
+
+        ctx2d.save();
+        ctx2d.font = `${fontSize}px ${fontFam}`;
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'middle';
+
+        for (let i = 0; i < scene.words.length; i++) {
+          const item = scene.words[i];
+          const wy = item.docY - scrollTop;
+          if (wy + item.h < minY || wy > maxY || item.x + item.w < minX || item.x > maxX) continue;
+          const el = item.el;
+          const liveTxt = el.textContent;
+          if (!liveTxt) continue;
+
+          let fill = 'rgba(255, 255, 255, 0.94)';
+          if (el.classList.contains('current')) fill = '#fff296';
+          else if (el.classList.contains('passed')) fill = '#f3c64f';
+          else if (el.classList.contains('missed')) fill = '#e28d8d';
+          else if (isHeat) {
+            const hc = el.style.getPropertyValue('--heat-color');
+            if (hc) fill = hc;
+          }
+
+          const chY = wy + item.h * 0.5 + 0.5;
+          const chars = (item.chars && item.chars.length === liveTxt.length) ? item.chars : null;
+
+          if (chars) {
+            for (let ci = 0; ci < chars.length; ci++) {
+              const chObj = chars[ci];
+              const chX = item.x + chObj.cx;
+              if (chX < clipLeftX - 2 || chX > clipRightX + 2) continue;
+              const p = projectDome(chX, chY);
+              if (p.u2 > 1.18) continue;
+              // Лёгкое благородное приглушение самых крайних букв у ободка — центр сияет акцентом!
+              const edgeFade = p.u2 > 0.72 ? Math.max(0.54, 1 - (p.u2 - 0.72) * 0.95) : 1;
+              ctx2d.save();
+              ctx2d.globalAlpha = contentAlpha * edgeFade;
+              ctx2d.translate(p.sx, p.sy);
+              ctx2d.scale(p.scX, p.scY);
+              ctx2d.fillStyle = 'rgba(0, 0, 0, 0.70)';
+              ctx2d.fillText(chObj.ch, 0.55, 0.80);
+              ctx2d.fillStyle = fill;
+              ctx2d.fillText(chObj.ch, 0, 0);
+              ctx2d.restore();
+            }
+          } else {
+            const wxMid = item.x + item.w * 0.5;
+            if (wxMid < clipLeftX - 4 || wxMid > clipRightX + 4) continue;
+            const p = projectDome(wxMid, chY);
+            if (p.u2 > 1.18) continue;
+            ctx2d.save();
+            ctx2d.translate(p.sx, p.sy);
+            ctx2d.scale(p.scX, p.scY);
+            ctx2d.fillStyle = 'rgba(0, 0, 0, 0.70)';
+            ctx2d.fillText(liveTxt, 0.55, 0.80);
+            ctx2d.fillStyle = fill;
+            ctx2d.fillText(liveTxt, 0, 0);
+            ctx2d.restore();
+          }
+        }
+        ctx2d.restore();
+      };
+
+      // Вспомогательная кривая границы (например, край тюли или шторы) в сферической проекции купола!
+      const traceCurvedVerticalEdge = (ctx2d, worldX, yTop, yBot, steps = 14, continuePath = false) => {
+        for (let si = 0; si <= steps; si++) {
+          const wy = yTop + (yBot - yTop) * (si / steps);
+          const p = projectDome(worldX, wy);
+          if (si === 0 && !continuePath) ctx2d.moveTo(p.sx, p.sy);
+          else ctx2d.lineTo(p.sx, p.sy);
+        }
+      };
 
       octx.save();
       octx.beginPath();
@@ -13824,184 +14096,204 @@
 
         const bgCan = (typeof getCachedBackground === 'function') ? getCachedBackground(vw, vh) : null;
         const scrollTop = scrollContainer ? scrollContainer.scrollTop : 0;
-        const minX = srcCx - srcR - 48;
-        const maxX = srcCx + srcR + 48;
-        const minY = srcCy - srcR - 36;
-        const maxY = srcCy + srcR + 36;
-        const isHeat = poemDisplay && poemDisplay.classList.contains('heatmap-active');
 
-        const drawBgAndWordsTo = (ctx2d, withShadow) => {
-          if (bgCan && bgCan.width > 0 && bgCan.height > 0) {
-            ctx2d.imageSmoothingEnabled = true;
-            ctx2d.imageSmoothingQuality = 'high';
-            ctx2d.drawImage(bgCan, 0, 0, vw, vh);
-          }
-          if (!state.brainViewOpen && scene.words.length) {
-            ctx2d.font = `${fontSize}px ${fontFam}`;
-            ctx2d.textBaseline = 'top';
-            for (let i = 0; i < scene.words.length; i++) {
-              const item = scene.words[i];
-              const wy = item.docY - scrollTop;
-              if (wy + item.h < minY || wy > maxY || item.x + item.w < minX || item.x > maxX) continue;
-              const el = item.el;
-              const txt = el.textContent;
-              if (!txt) continue;
-
-              let fill = 'rgba(255, 255, 255, 0.93)';
-              if (el.classList.contains('current')) fill = '#fff296';
-              else if (el.classList.contains('passed')) fill = '#f3c64f';
-              else if (el.classList.contains('missed')) fill = '#e28d8d';
-              else if (isHeat) {
-                const hc = el.style.getPropertyValue('--heat-color');
-                if (hc) fill = hc;
-              }
-              if (withShadow) {
-                ctx2d.fillStyle = 'rgba(0, 0, 0, 0.72)';
-                ctx2d.fillText(txt, item.x + 0.65, wy + 1.85);
-              }
-              ctx2d.fillStyle = fill;
-              ctx2d.fillText(txt, item.x, wy + 1);
-            }
-          }
-        };
-
-        // 1. Базовый чёткий слой (живой фон + чёткие слова открытого экрана)
+        // 1. Базовый живой фон с бесшовным продлением кромок (0% чёрной рамки!)
         octx.fillStyle = '#090b10';
         octx.fillRect(0, 0, size, size);
         octx.save();
         octx.translate(R, R);
-        octx.scale(zoom, zoom);
+        octx.scale(bgGain, bgGain);
         octx.translate(-srcCx, -srcCy);
+        drawClampedBg(octx, bgCan);
+        octx.restore();
 
-        drawBgAndWordsTo(octx, true);
+        // Определяем зоны открытого экрана, тюли и чёрной шторы
+        const stageTop = 11 + safeTop;
+        const tEdge = typeof getTulleEdgeX === 'function' ? getTulleEdgeX(vw) : (1 - state.tulleRatio) * vw;
+        const cEdge = (1 - state.curtainRatio) * vw;
+        const tulleX0 = state.tulleSide === 'left' ? 0 : tEdge;
+        const tulleX1 = state.tulleSide === 'left' ? Math.min(tEdge, cEdge) : cEdge;
+        const openX0 = state.tulleSide === 'left' ? tEdge : -edgeBleed;
+        const openX1 = state.tulleSide === 'left' ? cEdge : Math.min(tEdge, cEdge);
+        const tulleVisible = !state.brainViewOpen && state.tulleRatio > 0.02 && (tulleX1 - tulleX0) > 1 && tulleX1 >= (srcCx - L * 1.1) && tulleX0 <= (srcCx + L * 1.1);
 
-        // 2. Зона тюли и шторы: за тюлью линза НЕ раскрывает текст — показывает точно такие же
-        //    увеличенные мягкие ореолы и складки тюли (кроме открытых «просветов» и «мазков»!)
-        if (!state.brainViewOpen) {
-          const stageTop = 11 + safeTop;
-          const tEdge = typeof getTulleEdgeX === 'function' ? getTulleEdgeX(vw) : (1 - state.tulleRatio) * vw;
-          const cEdge = (1 - state.curtainRatio) * vw;
-          const tulleX0 = state.tulleSide === 'left' ? 0 : tEdge;
-          const tulleX1 = state.tulleSide === 'left' ? Math.min(tEdge, cEdge) : cEdge;
-          const tulleVisible = state.tulleRatio > 0.02 && (tulleX1 - tulleX0) > 1 && tulleX1 >= (srcCx - srcR) && tulleX0 <= (srcCx + srcR);
+        // 2. Чёткие сферически-увеличенные буквы на ОТКРЫТОЙ части экрана
+        if (!state.brainViewOpen && openX1 > openX0) {
+          drawDomeWords(octx, openX0, openX1);
+        }
 
-          if (tulleVisible) {
-            const blurAmt = Number.isFinite(state.tulleBlur) ? state.tulleBlur : 6;
-            const paintFrostedTulleRegion = () => {
-              if (blurAmt > 0.5) {
-                // Сверхбыстрый 0.06мс буфер мягких увеличенных ореолов (без тормозного ctx.filter на Android!)
-                if (!opticTulleBlurCanvas) opticTulleBlurCanvas = document.createElement('canvas');
-                const blurDiv = Math.max(2.6, 1.55 + blurAmt * 0.78);
-                const bSize = Math.max(12, Math.min(46, Math.round(size / blurDiv)));
-                if (opticTulleBlurCanvas.width !== bSize || opticTulleBlurCanvas.height !== bSize) {
-                  opticTulleBlurCanvas.width = bSize;
-                  opticTulleBlurCanvas.height = bSize;
-                }
-                const bctx = opticTulleBlurCanvas.getContext('2d');
-                bctx.setTransform(1, 0, 0, 1, 0, 0);
-                bctx.fillStyle = '#090b10';
-                bctx.fillRect(0, 0, bSize, bSize);
-                const scB = bSize / size;
-                bctx.save();
-                bctx.translate(bSize * 0.5, bSize * 0.5);
-                bctx.scale(zoom * scB, zoom * scB);
-                bctx.translate(-srcCx, -srcCy);
-                drawBgAndWordsTo(bctx, false);
-                bctx.restore();
+        // 3. Зона матовой тюли: МИРО-ЗАФИКСИРОВАННЫЕ бархатные ореолы (0% мерцания пикселей при движении!)
+        if (tulleVisible) {
+          const blurAmt = Number.isFinite(state.tulleBlur) ? state.tulleBlur : 6;
+          const worldTulleCan = blurAmt > 0.5 ? getOpticWorldTulleCanvas(scene, bgCan, scrollTop, blurAmt) : null;
+          const yLo = Math.max(stageTop, srcCy - L * 1.25);
+          const yHi = Math.min(vh + 40, srcCy + L * 1.25);
 
-                // Рисуем мягкие увеличенные ореолы поверх чёткого слоя в области тюли
-                octx.save();
-                octx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                octx.imageSmoothingEnabled = true;
-                octx.imageSmoothingQuality = 'high';
-                octx.drawImage(opticTulleBlurCanvas, 0, 0, bSize, bSize, 0, 0, size, size);
-                octx.restore();
-              }
-
-              // Матовая дымка самой тюли + увеличенные вертикальные складки (1:1 с .tulle-folds!)
-              octx.fillStyle = 'rgba(15, 21, 35, 0.38)';
-              octx.fillRect(tulleX0, stageTop, tulleX1 - tulleX0, vh - stageTop);
-
-              const foldStart = Math.floor((Math.max(tulleX0, srcCx - srcR) - tulleX0) / 32) * 32 + tulleX0;
-              const foldEnd = Math.min(tulleX1, srcCx + srcR + 32);
-              for (let fx = foldStart; fx < foldEnd; fx += 32) {
-                octx.fillStyle = 'rgba(255, 255, 255, 0.036)';
-                octx.fillRect(fx, stageTop, 10, vh - stageTop);
-                octx.fillStyle = 'rgba(0, 0, 0, 0.12)';
-                octx.fillRect(fx + 12, stageTop, 12, vh - stageTop);
-              }
-            };
-
-            octx.save();
+          // Клипуем строго по изогнутой куполом границе тюли (если граница попадает в линзу; иначе вся линза целиком в зоне тюли!)
+          const tEdgeInsideLens = Math.abs(tEdge - srcCx) < L * 1.18;
+          const clipToTulleZone = () => {
+            if (!tEdgeInsideLens) return;
             octx.beginPath();
-            octx.rect(tulleX0, stageTop, tulleX1 - tulleX0, vh - stageTop);
+            const pTop = projectDome(tEdge, yLo);
+            const pBot = projectDome(tEdge, yHi);
+            if (state.tulleSide === 'left') {
+              octx.moveTo(-20, -20);
+              octx.lineTo(pTop.sx, -20);
+              traceCurvedVerticalEdge(octx, tEdge, yLo, yHi, 14, true);
+              octx.lineTo(pBot.sx, size + 20);
+              octx.lineTo(-20, size + 20);
+            } else {
+              octx.moveTo(size + 20, -20);
+              octx.lineTo(pTop.sx, -20);
+              traceCurvedVerticalEdge(octx, tEdge, yLo, yHi, 14, true);
+              octx.lineTo(pBot.sx, size + 20);
+              octx.lineTo(size + 20, size + 20);
+            }
+            octx.closePath();
             octx.clip();
+          };
 
-            paintFrostedTulleRegion();
-
-            // Если включены «Просветы» (полосы) или нарисованы «Мазки» кистью — в прозрачных окнах проявляем чёткий увеличенный текст!
-            const hasStripes = state.tulleStripeMode && state.tulleStripeMode !== 'off' && poemLineEntries && poemLineEntries.length > 0;
-            const hasBrush = typeof brushStrokes !== 'undefined' && brushStrokes.length > 0;
-            if (hasStripes) {
-              octx.save();
-              octx.beginPath();
-              for (let li = 0; li < poemLineEntries.length; li++) {
-                const isOpenLine = state.tulleStripeMode === 'odd' ? (li % 2 === 0) : (li % 2 === 1);
-                if (!isOpenLine) continue;
-                const ent = poemLineEntries[li];
-                const lyTop = scene.scTop + ent.top - scrollTop - 3;
-                const lyBot = scene.scTop + (ent.bottom !== undefined ? ent.bottom : (ent.top + Math.max(18, fontSize * 1.45))) - scrollTop + 3;
-                if (lyBot < minY || lyTop > maxY) continue;
-                const lx0 = scene.scLeft + (ent.left !== undefined ? ent.left : 18) - 10;
-                const lx1 = scene.scLeft + (ent.right !== undefined ? ent.right : (vw - 44)) + 16;
-                octx.rect(lx0, lyTop, Math.max(0, lx1 - lx0), lyBot - lyTop);
-              }
-              octx.clip();
-              drawBgAndWordsTo(octx, true);
-              octx.restore();
+          const paintWorldLockedTulle = () => {
+            octx.save();
+            octx.translate(R, R);
+            octx.scale(bgGain, bgGain);
+            octx.translate(-srcCx, -srcCy);
+            if (worldTulleCan) {
+              drawClampedBg(octx, worldTulleCan);
+            } else {
+              drawClampedBg(octx, bgCan);
             }
-            if (hasBrush) {
-              for (let bi = 0; bi < brushStrokes.length; bi++) {
-                const s = brushStrokes[bi];
-                const sMinY = scene.scTop + s.minY - scrollTop - s.r;
-                const sMaxY = scene.scTop + s.maxY - scrollTop + s.r;
-                const sMinX = scene.scLeft + s.minX - s.r;
-                const sMaxX = scene.scLeft + s.maxX + s.r;
-                if (sMaxY < minY || sMinY > maxY || sMaxX < minX || sMinX > maxX) continue;
-                octx.save();
-                octx.beginPath();
-                for (let pi = 0; pi < s.points.length; pi++) {
-                  const px = scene.scLeft + s.points[pi].x;
-                  const py = scene.scTop + s.points[pi].y - scrollTop;
-                  octx.moveTo(px + s.r, py);
-                  octx.arc(px, py, s.r, 0, Math.PI * 2);
-                }
-                octx.clip();
-                if (s.mode === 'erase') {
-                  drawBgAndWordsTo(octx, true);
-                } else {
-                  paintFrostedTulleRegion();
-                }
-                octx.restore();
-              }
-            }
+            // Мягкая матовая вуаль и вертикальные складки тюли (зафиксированы в мировых координатах — 0 мерцания!)
+            octx.fillStyle = 'rgba(15, 21, 35, 0.27)';
+            octx.fillRect(tulleX0 - edgeBleed, stageTop, (tulleX1 - tulleX0) + edgeBleed * 2, vh - stageTop + edgeBleed);
 
+            const foldStart = Math.floor((Math.max(tulleX0, srcCx - L * 1.25) - tulleX0) / 32) * 32 + tulleX0;
+            const foldEnd = Math.min(tulleX1 + edgeBleed, srcCx + L * 1.25 + 32);
+            for (let fx = foldStart; fx < foldEnd; fx += 32) {
+              octx.fillStyle = 'rgba(255, 255, 255, 0.036)';
+              octx.fillRect(fx, stageTop, 10, vh - stageTop + edgeBleed);
+              octx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+              octx.fillRect(fx + 12, stageTop, 12, vh - stageTop + edgeBleed);
+            }
             octx.restore();
 
-            // Светящаяся кромка тюли (золотистая или морозно-голубая при отсечке)
-            const isFrostedEdge = tulleLayer && tulleLayer.classList.contains('frosted');
-            octx.fillStyle = isFrostedEdge ? 'rgba(214, 236, 255, 0.56)' : 'rgba(252, 246, 186, 0.38)';
-            octx.fillRect(state.tulleSide === 'left' ? (tEdge - 1) : tEdge, stageTop, 1.2, vh - stageTop);
-          }
+            if (!worldTulleCan) {
+              drawDomeWords(octx, tulleX0, tulleX1);
+            }
+          };
 
-          // Непрозрачная тёмная штора (полностью скрывает всё за собой)
-          if (cEdge < vw - 1 && cEdge <= srcCx + srcR) {
-            octx.fillStyle = '#111318';
-            octx.fillRect(cEdge, stageTop, vw - cEdge + 40, vh - stageTop);
-            octx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-            octx.fillRect(cEdge, stageTop, 1.1, vh - stageTop);
+          octx.save();
+          clipToTulleZone();
+          paintWorldLockedTulle();
+
+          // Открытые «Просветы» (полосы) и «Мазки» кистью: в прозрачных окнах проявляем чёткие купольные буквы!
+          const hasStripes = state.tulleStripeMode && state.tulleStripeMode !== 'off' && poemLineEntries && poemLineEntries.length > 0;
+          const hasBrush = typeof brushStrokes !== 'undefined' && brushStrokes.length > 0;
+          if (hasStripes) {
+            octx.save();
+            octx.beginPath();
+            for (let li = 0; li < poemLineEntries.length; li++) {
+              const isOpenLine = state.tulleStripeMode === 'odd' ? (li % 2 === 0) : (li % 2 === 1);
+              if (!isOpenLine) continue;
+              const ent = poemLineEntries[li];
+              const lyTop = scene.scTop + ent.top - scrollTop - 3;
+              const lyBot = scene.scTop + (ent.bottom !== undefined ? ent.bottom : (ent.top + Math.max(18, fontSize * 1.45))) - scrollTop + 3;
+              if (lyBot < srcCy - L * 1.2 || lyTop > srcCy + L * 1.2) continue;
+              const pTL = projectDome(scene.scLeft + (ent.left !== undefined ? ent.left : 18) - 10, lyTop);
+              const pBR = projectDome(scene.scLeft + (ent.right !== undefined ? ent.right : (vw - 44)) + 16, lyBot);
+              octx.rect(Math.min(pTL.sx, pBR.sx), Math.min(pTL.sy, pBR.sy), Math.abs(pBR.sx - pTL.sx), Math.abs(pBR.sy - pTL.sy));
+            }
+            octx.clip();
+            octx.save();
+            octx.translate(R, R);
+            octx.scale(bgGain, bgGain);
+            octx.translate(-srcCx, -srcCy);
+            drawClampedBg(octx, bgCan);
+            octx.restore();
+            drawDomeWords(octx, tulleX0, tulleX1);
+            octx.restore();
+          }
+          if (hasBrush) {
+            for (let bi = 0; bi < brushStrokes.length; bi++) {
+              const s = brushStrokes[bi];
+              const sMinY = scene.scTop + s.minY - scrollTop - s.r;
+              const sMaxY = scene.scTop + s.maxY - scrollTop + s.r;
+              const sMinX = scene.scLeft + s.minX - s.r;
+              const sMaxX = scene.scLeft + s.maxX + s.r;
+              if (sMaxY < srcCy - L * 1.2 || sMinY > srcCy + L * 1.2 || sMaxX < srcCx - L * 1.2 || sMinX > srcCx + L * 1.2) continue;
+              octx.save();
+              octx.beginPath();
+              for (let pi = 0; pi < s.points.length; pi++) {
+                const p = projectDome(scene.scLeft + s.points[pi].x, scene.scTop + s.points[pi].y - scrollTop);
+                const radP = s.r * p.scY;
+                octx.moveTo(p.sx + radP, p.sy);
+                octx.arc(p.sx, p.sy, radP, 0, Math.PI * 2);
+              }
+              octx.clip();
+              if (s.mode === 'erase') {
+                octx.save();
+                octx.translate(R, R);
+                octx.scale(bgGain, bgGain);
+                octx.translate(-srcCx, -srcCy);
+                drawClampedBg(octx, bgCan);
+                octx.restore();
+                drawDomeWords(octx, tulleX0, tulleX1);
+              } else {
+                paintWorldLockedTulle();
+              }
+              octx.restore();
+            }
+          }
+          octx.restore();
+
+          // Светящаяся кромка тюли, плавно изогнутая по хрустальному куполу!
+          if (tEdgeInsideLens) {
+            const isFrostedEdge = tulleLayer && tulleLayer.classList.contains('frosted');
+            octx.save();
+            octx.beginPath();
+            traceCurvedVerticalEdge(octx, tEdge, yLo, yHi, 14);
+            octx.strokeStyle = isFrostedEdge ? 'rgba(214, 236, 255, 0.58)' : 'rgba(252, 246, 186, 0.44)';
+            octx.lineWidth = 1.35 * Math.min(1.6, baseGain);
+            octx.stroke();
+            octx.restore();
           }
         }
+
+        // Непрозрачная тёмная штора (тоже в единой проекции купола, полностью скрывает всё за собой)
+        if (!state.brainViewOpen && cEdge < vw - 1 && cEdge <= srcCx + L * 1.15) {
+          const yLo = Math.max(stageTop, srcCy - L * 1.25);
+          const yHi = Math.min(vh + 40, srcCy + L * 1.25);
+          const cEdgeInsideLens = Math.abs(cEdge - srcCx) < L * 1.18;
+          octx.save();
+          octx.fillStyle = '#111318';
+          if (cEdgeInsideLens) {
+            const pTopC = projectDome(cEdge, yLo);
+            const pBotC = projectDome(cEdge, yHi);
+            octx.beginPath();
+            octx.moveTo(size + 20, -20);
+            octx.lineTo(pTopC.sx, -20);
+            traceCurvedVerticalEdge(octx, cEdge, yLo, yHi, 14, true);
+            octx.lineTo(pBotC.sx, size + 20);
+            octx.lineTo(size + 20, size + 20);
+            octx.closePath();
+            octx.fill();
+            octx.beginPath();
+            traceCurvedVerticalEdge(octx, cEdge, yLo, yHi, 14);
+            octx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+            octx.lineWidth = 1.2;
+            octx.stroke();
+          } else {
+            octx.fillRect(0, 0, size, size);
+          }
+          octx.restore();
+        }
+
+        // 3б–3в. Шкала прогресса, металлическая гардина Stihia.pro и правый QR-хлястик (в чистой геометрии без перекосов!)
+        const uiZoom = baseGain * (1 + domeD * 0.45);
+        octx.save();
+        octx.translate(R, R);
+        octx.scale(uiZoom, uiZoom);
+        octx.translate(-srcCx, -srcCy);
 
         // 3б. Увеличенная шкала прогресса, если линза проходит над ней
         if (scene.barRect && heatmapCanvas && heatmapCanvas.width > 0) {
@@ -14056,27 +14348,27 @@
             metalV.addColorStop(0.68, 'rgba(12, 15, 22, 0.08)');
             metalV.addColorStop(1.00, 'rgba(8, 10, 16, 0.20)');
 
-            // Мягкая тень под гардиной
+            // Мягкая тень под гардиной (с запасом по краям, чтобы нигде не было чёрного обрыва даже на 456px линзе)
             const sh = octx.createLinearGradient(0, cr.bottom, 0, cr.bottom + 7);
             sh.addColorStop(0, 'rgba(0, 0, 0, 0.62)');
             sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
             octx.fillStyle = sh;
-            octx.fillRect(cLeft, cr.bottom, cWidth, 7);
+            octx.fillRect(cLeft - edgeBleed, cr.bottom, cWidth + edgeBleed * 2, 7);
 
             const qrRight = cRight - safeRight;
             const qrLeft = qrRight - 32;
 
             octx.beginPath();
-            octx.moveTo(cLeft, cr.top);
-            octx.lineTo(cRight, cr.top);
+            octx.moveTo(cLeft - edgeBleed, cr.top);
+            octx.lineTo(cRight + edgeBleed, cr.top);
             if (!qrOpen && qrLeft > cLeft + 20) {
-              octx.lineTo(cRight, cr.bottom + 10);
+              octx.lineTo(cRight + edgeBleed, cr.bottom + 10);
               octx.lineTo(qrLeft + 14.5, cr.bottom + 10);
               octx.bezierCurveTo(qrLeft + 8.5, cr.bottom + 10, qrLeft + 7, cr.bottom, qrLeft + 1, cr.bottom);
             } else {
-              octx.lineTo(cRight, cr.bottom);
+              octx.lineTo(cRight + edgeBleed, cr.bottom);
             }
-            octx.lineTo(cLeft, cr.bottom);
+            octx.lineTo(cLeft - edgeBleed, cr.bottom);
             octx.closePath();
             octx.fillStyle = metalH;
             octx.fill();
@@ -14087,15 +14379,15 @@
 
             // Верхний сатиновый блик и нижняя тёмная кромка гардины и скоса
             octx.fillStyle = 'rgba(242, 240, 234, 0.48)';
-            octx.fillRect(cLeft, cr.top, cWidth, 0.9);
+            octx.fillRect(cLeft - edgeBleed, cr.top, cWidth + edgeBleed * 2, 0.9);
             octx.beginPath();
-            octx.moveTo(cLeft, cr.bottom - 0.45);
+            octx.moveTo(cLeft - edgeBleed, cr.bottom - 0.45);
             if (!qrOpen && qrLeft > cLeft + 20) {
               octx.lineTo(qrLeft + 1, cr.bottom - 0.45);
               octx.bezierCurveTo(qrLeft + 7, cr.bottom - 0.45, qrLeft + 8.5, cr.bottom + 9.55, qrLeft + 14.5, cr.bottom + 9.55);
-              octx.lineTo(cRight, cr.bottom + 9.55);
+              octx.lineTo(cRight + edgeBleed, cr.bottom + 9.55);
             } else {
-              octx.lineTo(cRight, cr.bottom - 0.45);
+              octx.lineTo(cRight + edgeBleed, cr.bottom - 0.45);
             }
             octx.strokeStyle = 'rgba(8, 10, 14, 0.88)';
             octx.lineWidth = 1.0;
@@ -14592,11 +14884,13 @@
       const vw = appEl.clientWidth || window.innerWidth || 390;
       const vh = window.innerHeight || 800;
       const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
-      // Лепестки растягиваются так, чтобы от кромки или угла экрана дотягиваться ровно до середины экрана (50% меньшей стороны),
-      // при этом в центре экрана вся увеличенная лупа с лепестками целиком влезает в рамки экрана!
-      const halfMin = Math.min(vw, vh - safeTop) * 0.50;
-      const petalTipAllowance = halfMin > 260 ? 25.5 : 23.5;
-      return Math.max(1.85, (halfMin - petalTipAllowance) / 41.61);
+      const availH = Math.max(320, vh - safeTop);
+      // Позволяем растягивать линзу ~в 1.5 раза крупнее прежнего: на портретном телефоне хрустальное стекло
+      // может достигать ~1.16× ширины экрана (слегка заходя за левую и правую кромки сразу, занимая всю середину),
+      // при этом верхние/нижние лепестки и диагональные ушки вращения всегда остаются в пределах экрана по высоте!
+      const maxByWidth = (vw * 1.16) / 74;
+      const maxByHeight = Math.max(1.85, (availH * 0.50 - 28) / 41.61);
+      return Math.max(1.85, Math.min(maxByWidth, maxByHeight));
     }
 
     function clampFloatingLensCoords(x, y) {
@@ -15803,7 +16097,7 @@
           key: 'size',
           title: 'Масштаб',
           icons: [
-            { id: 'max', title: 'До середины', svg: ic('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>'), isActive: () => lensState.atMax, run: () => { setFloatingLensScale(getMaxFloatScale(), { animate: true, haptic: true }); showLensBadge('Максимум', 1100); } },
+            { id: 'max', title: 'На весь экран', svg: ic('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>'), isActive: () => lensState.atMax, run: () => { setFloatingLensScale(getMaxFloatScale(), { animate: true, haptic: true }); showLensBadge('Максимум', 1100); } },
             { id: 'one', title: '1×', svg: ic('<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>'), isActive: () => (lensState.floatScale || 1) <= 1.05, run: () => { setFloatingLensScale(1.0, { animate: true, haptic: true }); showLensBadge('1×', 1000); } }
           ]
         },
@@ -16820,6 +17114,7 @@
           showLensBadge(z <= 1.03 ? '1.0×' : `${z.toFixed(1)}×${isBack ? ' ↓' : ' ↑'}`, 950);
         },
         getOrder: () => petalOrder.slice(),
+        getOpticTulleBuildCount: () => opticWorldTulleBuildCount,
         getDefs: () => PETAL_DEFS.map(d => ({ key: d.key, title: d.title, count: d.icons.length })),
         getState: () => ({
           order: petalOrder.slice(),
